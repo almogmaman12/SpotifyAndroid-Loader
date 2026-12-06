@@ -25,6 +25,7 @@ public final class AddonRuntime {
     private static String lastTrack, lastContext;
     private static String cachedPlaylistUri;
     private static JSONObject cachedPlaylist;
+    private static PlaylistScan cachedScan;
     private static long cachedAt;
     private static boolean playlistBusy;
     private static long lastToast = -3000;
@@ -38,7 +39,7 @@ public final class AddonRuntime {
             PlayerBridge.removeStateListener(LISTENER);
             active = new ArrayList<>();
             lastTrack = null; lastContext=null;
-            cachedPlaylist=null; cachedPlaylistUri=null;
+            cachedPlaylist=null; cachedScan=null; cachedPlaylistUri=null;
             context = app;
             try {
                 if (!InstalledPatches.extensions()) return;
@@ -99,6 +100,9 @@ public final class AddonRuntime {
 
     /** A single asynchronous, bounded playlist snapshot. It never blocks the bridge. */
     private static void dispatch(Context app,List<AddonStore.Entry> scripts,JSONObject track,long ticket,String contextUri){
+        if(scripts.stream().anyMatch(e->e.addon.api>=5 && e.addon.permissions.contains("playlist.read"))){
+            dispatchScan(app,scripts,track,ticket,contextUri);return;
+        }
         java.util.function.BooleanSupplier current=()->ticket==generation && InstalledPatches.extensions();
         boolean needsPlaylist=scripts.stream().anyMatch(e->e.addon.permissions.contains("playlist.read"));
         if(!needsPlaylist || contextUri==null || !contextUri.matches("spotify:playlist:[A-Za-z0-9]{22}")){
@@ -127,7 +131,7 @@ public final class AddonRuntime {
                     for(String uri:page.uris)if(uris.length()<32 && uri.matches("spotify:track:[A-Za-z0-9]{22}"))uris.put(uri);
                     JSONObject snapshot=new JSONObject().put("uri",contextUri).put("total",page.length).put("loading",page.loading).put("tracks",uris);
                     if(current.getAsBoolean()){
-                        cachedPlaylistUri=contextUri;cachedPlaylist=snapshot;cachedAt=SystemClock.elapsedRealtime();
+                        cachedPlaylistUri=contextUri;cachedPlaylist=snapshot;cachedScan=null;cachedAt=SystemClock.elapsedRealtime();
                         track.put("playlist",snapshot);
                     }
                 }catch(Exception e){Log.w("SpotifyAndroid","Playlist snapshot failed",e);}
@@ -135,6 +139,52 @@ public final class AddonRuntime {
             }
             public void failed(String reason){finish.run();}
         });
+    }
+
+    private static void dispatchScan(Context app,List<AddonStore.Entry> scripts,JSONObject track,long ticket,String contextUri){
+        java.util.function.BooleanSupplier current=()->ticket==generation && InstalledPatches.extensions();
+        if(contextUri==null || !contextUri.matches("spotify:playlist:[A-Za-z0-9]{22}")){
+            ScriptDispatcher.dispatch(app,scripts,track,current);return;
+        }
+        if(contextUri.equals(cachedPlaylistUri) && cachedScan!=null && SystemClock.elapsedRealtime()-cachedAt<60000){
+            addScan(track,cachedScan);
+            ScriptDispatcher.dispatch(app,scripts,track,current);return;
+        }
+        if(playlistBusy){ScriptDispatcher.dispatch(app,scripts,track,current);return;}
+        playlistBusy=true;
+        PlaylistScan scan=new PlaylistScan(contextUri);
+        java.util.concurrent.atomic.AtomicBoolean finished=new java.util.concurrent.atomic.AtomicBoolean();
+        Runnable finish=()->{
+            if(!finished.compareAndSet(false,true))return;
+            playlistBusy=false;
+            if(!current.getAsBoolean() || !contextUri.equals(lastContext) || !track.optString("uri").equals(lastTrack))return;
+            if(scan.complete()){cachedScan=scan;cachedPlaylistUri=contextUri;cachedAt=SystemClock.elapsedRealtime();cachedPlaylist=null;}
+            addScan(track,scan);ScriptDispatcher.dispatch(app,scripts,track,current);
+        };
+        PlayerBridge.postDelayed(finish,5000);
+        readPage(contextUri,scan,finished,()->current.getAsBoolean() && contextUri.equals(lastContext),finish);
+    }
+    private static void readPage(String uri,PlaylistScan scan,java.util.concurrent.atomic.AtomicBoolean finished,
+                                 java.util.function.BooleanSupplier current,Runnable finish){
+        if(finished.get())return;
+        if(!current.getAsBoolean()){finish.run();return;}
+        PlayerBridge.call(Esperanto.PLAYLIST,"Get",Esperanto.playlistGet(uri,scan.size(),PlaylistScan.PAGE),new PlayerBridge.Result(){
+            public void done(byte[] body){
+                if(finished.get())return;
+                try{
+                    if(scan.accept(Esperanto.parsePlaylistGet(body)))PlayerBridge.post(()->readPage(uri,scan,finished,current,finish));
+                    else finish.run();
+                }catch(Exception e){Log.w("SpotifyAndroid","Playlist scan failed",e);finish.run();}
+            }
+            public void failed(String reason){finish.run();}
+        });
+    }
+    private static void addScan(JSONObject track,PlaylistScan scan){
+        try{
+            JSONObject snapshot=scan.snapshot(track.getString("uri"));
+            track.put("playlistScan",snapshot.getJSONObject("scan"));snapshot.remove("scan");
+            track.put("playlist",snapshot);
+        }catch(JSONException e){Log.w("SpotifyAndroid","Playlist snapshot failed",e);}
     }
 
     private static String bounded(String value) { return value == null ? "" : value.substring(0, Math.min(value.length(), 256)); }
@@ -156,7 +206,7 @@ public final class AddonRuntime {
         if (now - lastToast < 3000) return;
         lastToast = now;
         List<AddonStore.Entry> scripts = new ArrayList<>();
-        for (AddonStore.Entry entry : active) if (entry.addon.script != null && (trackChanged || entry.addon.api==4)) scripts.add(entry);
+        for (AddonStore.Entry entry : active) if (entry.addon.script != null && (trackChanged || entry.addon.api>=4)) scripts.add(entry);
         long scriptTicket = generation;
         if (!scripts.isEmpty()) {
             try {

@@ -1,0 +1,14 @@
+{
+  "api": 5,
+  "runtime": "javascript-v5",
+  "id": "playlist-position-test",
+  "name": "Playlist Position Test",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "playlist.read",
+    "notifications.show",
+    "logs.write"
+  ],
+  "script": "Spotify.Events.on('trackChanged', () => { const p=Spotify.Playlists.current(); if(!p){Spotify.Logs.info('No supported playlist context');return;} const msg=p.position==null?'Position unavailable: '+p.positionStatus+' ('+p.scanned+'/'+p.total+' scanned)':'Playable playlist position '+p.position+' of '+p.total; Spotify.Logs.info(msg); Spotify.Notifications.toast(msg); });"
+}

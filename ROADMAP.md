@@ -28,7 +28,7 @@ This is the project's living roadmap. All development is on `main`; use small, r
 | 0.5 Settings and playback | Device-tested | API 3, toggle/text controls, skip-next, update discovery; timeout and rollback verified |
 | 0.6 Advanced APIs | Device-tested, signing pending | API 4, native controls and pages, playlist snapshots, context playback implementation, signed update policy, diagnostics, catalog metadata; user confirmed general UI and snapshot functionality, but full native command and signed OTA coverage remains open |
 | 0.7 Interface redesign | Published, 10/10 device checks passed | New installed, marketplace, update, source, review and developer screens; one-time demo cleanup |
-| 0.8 Spotify integration | Planned | Full playback, timeline, queue, library, lyrics and events |
+| 0.8 Spotify integration | In development | Full playback, timeline, queue, library, lyrics and events |
 | 0.9 UI extension framework | Planned | Player buttons, menus, sheets, pages, widgets, themes |
 | 0.10 Developer platform | Planned | Development server, live reload, console, SDK, profiling, emulator |
 | 0.11 Marketplace ecosystem | Planned | Discovery, verified publishers, publishing, reviews |
@@ -58,7 +58,7 @@ This is the project's living roadmap. All development is on `main`; use small, r
 - [ ] Verify native play-context command on-device.
 - [ ] Play/resume, pause, previous track and seek, with distinct permission-gated commands.
 - [ ] Current playback position (milliseconds), duration, progress, playing/paused state, shuffle and repeat state.
-- [ ] Expose current playlist position separately from playback time and shuffled queue position; handle repeated tracks using stable track identity where available.
+- [ ] Expose current playlist position separately from playback time and shuffled queue position; handle repeated tracks using stable track identity where available. **In progress:** API 5 bounded playable-list scan, unique-URI position and neighbor access implemented; actual duplicate occurrence identity, full pagination, raw row order and device validation outstanding.
 - [ ] Volume read/control; distinguish app/device volume and never exceed documented native capabilities.
 
 ### Queue, playlists, library and lyrics

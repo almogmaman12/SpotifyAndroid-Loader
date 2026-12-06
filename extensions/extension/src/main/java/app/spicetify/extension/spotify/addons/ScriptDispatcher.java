@@ -24,8 +24,8 @@ public final class ScriptDispatcher {
     private static final AtomicBoolean BUSY = new AtomicBoolean();
     private ScriptDispatcher() {}
 
-    public static void dispatch(Context context, List<AddonStore.Entry> entries, JSONObject track, BooleanSupplier current) {
-        if (!BUSY.compareAndSet(false, true)) return;
+    public static boolean dispatch(Context context, List<AddonStore.Entry> entries, JSONObject track, BooleanSupplier current) {
+        if (!BUSY.compareAndSet(false, true)) return false;
         WORKER.execute(() -> {
             try {
                 AddonStore store = new AddonStore(context);
@@ -38,6 +38,10 @@ public final class ScriptDispatcher {
                         JSONObject input=new JSONObject(track.toString());
                         if(entry.addon.api<4){input.remove("contextUri");input.remove("playlist");input.remove("contextChanged");input.remove("trackChanged");}
                         else if(!entry.addon.permissions.contains("playlist.read"))input.remove("playlist");
+                        if(entry.addon.api<5 || !entry.addon.permissions.contains("playlist.read"))input.remove("playlistScan");
+                        if(entry.addon.api<5 || !entry.addon.permissions.contains("library.read"))input.remove("library");
+                        if(entry.addon.api<5)input.remove("event");
+                        if("timer".equals(track.optString("event")) && !entry.addon.permissions.contains("events.timer"))continue;
                         ScriptResult result = ScriptSandbox.evaluate(context, entry.addon, input, store.storage(entry), store.settings(entry));
                         if (!current.getAsBoolean() || !store.record(entry, result)) continue;
                         if (result.skip) AddonRuntime.requestSkip(context,entry,track.getString("uri"),current);
@@ -62,5 +66,6 @@ public final class ScriptDispatcher {
                 }
             } finally { BUSY.set(false); }
         });
+        return true;
     }
 }

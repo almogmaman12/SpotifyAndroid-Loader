@@ -30,7 +30,7 @@ final class ScriptResult {
     static ScriptResult parse(AddonPackage addon, String raw) throws JSONException {
         if (raw == null || raw.length() > 16384) throw new JSONException("Invalid result size");
         JSONObject obj = new JSONObject(raw);
-        if (obj.length() != (addon.api == 4 ? 5 : addon.api == 3 ? 4 : 3)) throw new JSONException("Invalid result");
+        if (obj.length() != (addon.api >= 4 ? 5 : addon.api == 3 ? 4 : 3)) throw new JSONException("Invalid result");
         boolean skip = false;
         if (addon.api >= 3) {
             Object command = obj.get("skip");
@@ -39,7 +39,7 @@ final class ScriptResult {
             if (skip && !addon.permissions.contains("player.skip")) throw new JSONException("Playback permission denied");
         }
         String play="";
-        if(addon.api==4){
+        if(addon.api>=4){
             play=text(obj,"play",80);
             if(!play.isEmpty() && (!addon.permissions.contains("player.play") || !play.matches("spotify:(playlist|album):[A-Za-z0-9]{22}")))throw new JSONException("Invalid play context");
             if(skip && !play.isEmpty())throw new JSONException("One playback command per event");
