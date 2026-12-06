@@ -17,22 +17,23 @@ final class AddonSettings {
     static void build(SpicetifySettingsScreen screen, LinearLayout content) {
         AddonStore store = new AddonStore(screen);
         content.removeAllViews();
-        SpotifyStyle.infoRow(content, "Loader 0.1 · API 1",
-                "Experimental rules runtime. JavaScript and automatic updates are not available yet.");
+        SpotifyStyle.infoRow(content, "Loader 0.2 · API 1",
+                "Rules and experimental isolated JavaScript. Automatic updates are not available yet.");
         SpotifyStyle.toggleRow(content, "Safe mode", "Pause all downloaded add-ons without deleting them.",
                 store.safeMode(), (button, on) -> change(screen, content, () -> store.setSafeMode(on)));
         SpotifyStyle.actionRow(content, "Install or update from GitHub",
                 "Use a commit-pinned raw JSON link. Review the package before installing.", view -> install(screen, content, store));
+        SpotifyStyle.actionRow(content, "Refresh status", "Show current add-on state and recent errors.", view -> build(screen, content));
         SpotifyStyle.sectionTitle(content, "Installed add-ons", true);
-        if (store.list().isEmpty()) SpotifyStyle.infoRow(content, "No add-ons installed", "Install a compatible rules-v1 package.");
+        if (store.list().isEmpty()) SpotifyStyle.infoRow(content, "No add-ons installed", "Install a compatible rules-v1 or javascript-v1 package.");
         for (AddonStore.Entry entry : store.list()) {
             String id = entry.addon.id;
             SpotifyStyle.toggleRow(content, entry.addon.name, id + " · v" + entry.addon.version +
-                    " · player.read, notifications.show" + (store.safeMode() ? " · paused" : ""),
+                    " · " + entry.addon.runtime + " · player.read, notifications.show" + (store.safeMode() ? " · paused" : "") + (entry.error.isEmpty() ? "" : "\n" + entry.error),
                     entry.enabled, (button, on) -> {
                         if (!on) change(screen, content, () -> store.setEnabled(id, false));
                         else new AlertDialog.Builder(screen).setTitle("Enable " + entry.addon.name)
-                                .setMessage("Allow local track change detection and toast notifications? No external requests or JavaScript.")
+                                .setMessage("Allow local track change detection and toast notifications? " + (entry.addon.script != null ? "Runs JavaScript in the Android sandbox, if supported." : "No JavaScript."))
                                 .setPositiveButton("Enable", (d, w) -> change(screen, content, () -> store.setEnabled(id, true)))
                                 .setNegativeButton("Cancel", (d,w) -> build(screen, content))
                                 .setOnCancelListener(d -> build(screen, content)).show();
@@ -72,7 +73,7 @@ final class AddonSettings {
                                 if (!content.isAttachedToWindow()) return;
                                 new AlertDialog.Builder(screen).setTitle(addon.name + " · v" + addon.version)
                                         .setMessage("Publisher: " + AddonSource.publisher(source) + "\nID: " + addon.id +
-                                                "\nPermissions: player.read, notifications.show\nMessage: " + addon.message +
+                                                "\nPermissions: player.read, notifications.show\nRuntime: " + addon.runtime + (addon.script == null ? "\nMessage: " + addon.message : "\nJavaScript source:\n" + addon.script) +
                                                 "\nSHA-256 (download fingerprint, not a signature):\n" + hash +
                                                 "\nInstalls disabled. Enable separately after review.")
                                         .setNegativeButton("Cancel", null).setPositiveButton("Install", (dialog, which) ->

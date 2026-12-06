@@ -1,0 +1,12 @@
+{
+  "api": 1,
+  "runtime": "javascript-v1",
+  "id": "javascript-notifier",
+  "name": "JavaScript Notifier",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "notifications.show"
+  ],
+  "script": "Spotify.Events.on('trackChanged', track => {\n  const id = track.uri.split(':').pop();\n  Spotify.Notifications.toast('JS track: ' + id);\n});"
+}

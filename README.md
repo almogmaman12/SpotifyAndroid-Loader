@@ -1,6 +1,6 @@
 # SpotifyAndroid Loader
 
-Experimental add-on platform built on the upstream Spicetify Android patches. See the [loader development and installation guide](docs/addons.md) and [first add-on](examples/track-notifier/addon.json). The initial runtime supports restricted declarative rules, not JavaScript yet.
+Experimental add-on platform built on the upstream Spicetify Android patches. See the [loader development and installation guide](docs/addons.md) and [first add-on](examples/track-notifier/addon.json). The loader supports restricted declarative rules and an experimental [JavaScript SDK](sdk/README.md). The sandbox requires on-device verification.
 
 ## Upstream Spicetify Android patches
 

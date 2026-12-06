@@ -1,0 +1,55 @@
+package app.spicetify.extension.spotify.addons;
+
+import android.content.Context;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
+import android.widget.Toast;
+import java.util.List;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BooleanSupplier;
+
+/** One bounded worker, no backlog; player callbacks never wait for downloaded code. */
+public final class ScriptDispatcher {
+    private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(task -> {
+        Thread thread = new Thread(task, "SpotifyAndroid JavaScript");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private static final AtomicBoolean BUSY = new AtomicBoolean();
+    private ScriptDispatcher() {}
+
+    public static void dispatch(Context context, List<AddonStore.Entry> entries, String uri, BooleanSupplier current) {
+        if (!BUSY.compareAndSet(false, true)) return;
+        WORKER.execute(() -> {
+            try {
+                AddonStore store = new AddonStore(context);
+                boolean notified = false;
+                for (AddonStore.Entry entry : entries) {
+                    if (!current.getAsBoolean()) break;
+                    if (!store.isCurrent(entry)) continue;
+                    try {
+                        if (Build.VERSION.SDK_INT < 26) throw new IllegalStateException("Requires Android 8+");
+                        String message = ScriptSandbox.evaluate(context, entry.addon.script, uri);
+                        if (!notified && !message.isEmpty() && current.getAsBoolean() && store.isCurrent(entry)) {
+                            new Handler(Looper.getMainLooper()).post(() -> {
+                                if (current.getAsBoolean() && store.isCurrent(entry))
+                                    Toast.makeText(context, entry.addon.name + ": " + message, Toast.LENGTH_SHORT).show();
+                            });
+                            notified = true;
+                        }
+                    } catch (Exception | LinkageError error) {
+                        Log.w("SpotifyAndroid", "JavaScript evaluation failed: " + entry.addon.id, error);
+                        if (current.getAsBoolean()) {
+                            try { store.failIfCurrent(entry, "JavaScript failed (" + error.getClass().getSimpleName() + "). Re-enable to retry."); }
+                            catch (Exception persistError) { Log.w("SpotifyAndroid", "Could not disable failed add-on", persistError); }
+                        }
+                    }
+                }
+            } finally { BUSY.set(false); }
+        });
+    }
+}

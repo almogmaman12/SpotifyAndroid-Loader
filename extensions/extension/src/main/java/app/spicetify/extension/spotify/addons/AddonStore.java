@@ -20,8 +20,9 @@ public final class AddonStore {
         public final AddonPackage addon;
         public final String source;
         public final boolean enabled, canRollback;
-        private Entry(AddonPackage addon, String source, boolean enabled, boolean canRollback) {
-            this.addon = addon; this.source = source; this.enabled = enabled; this.canRollback = canRollback;
+        public final String error;
+        private Entry(AddonPackage addon, String source, boolean enabled, boolean canRollback, String error) {
+            this.addon = addon; this.source = source; this.enabled = enabled; this.canRollback = canRollback; this.error = error;
         }
     }
 
@@ -44,7 +45,7 @@ public final class AddonStore {
                     if (!key.equals(PREFIX + addon.id)) continue;
                     String source = row.getString("source");
                     AddonSource.publisher(source);
-                    entries.add(new Entry(addon, source, row.getBoolean("enabled"), row.has("previous")));
+                    entries.add(new Entry(addon, source, row.getBoolean("enabled"), row.has("previous"), row.optString("error", "")));
                 } catch (JSONException | IllegalArgumentException | ClassCastException ignored) {
                     // A malformed entry must never prevent the others from being loaded.
                 }
@@ -79,7 +80,32 @@ public final class AddonStore {
             JSONObject row = require(id);
             AddonPackage.parse(row.getString("package"));
             row.put("enabled", enabled);
+            if (enabled) row.remove("error");
             write(id, row);
+        }
+    }
+
+    /** Never let an old worker disable a different package version or an updated source. */
+    public void failIfCurrent(Entry expected, String reason) throws JSONException {
+        synchronized (LOCK) {
+            JSONObject row = read(expected.addon.id);
+            if (row == null || !row.getBoolean("enabled") ||
+                    !expected.addon.json().equals(row.getString("package")) ||
+                    !expected.source.equals(row.getString("source"))) return;
+            row.put("enabled", false).put("error", reason);
+            write(expected.addon.id, row);
+        }
+    }
+
+    public boolean isCurrent(Entry expected) {
+        synchronized (LOCK) {
+            if (safeMode()) return false;
+            try {
+                JSONObject row = read(expected.addon.id);
+                return row != null && row.getBoolean("enabled") &&
+                        expected.source.equals(row.getString("source")) &&
+                        expected.addon.json().equals(row.getString("package"));
+            } catch (JSONException | ClassCastException ignored) { return false; }
         }
     }
 

@@ -1,6 +1,10 @@
-# SpotifyAndroid Loader — experimental 0.1
+# SpotifyAndroid Loader — experimental 0.2
 
 This fork retains upstream Spicetify patches and their GPL-3.0 licensing. The add-on manager is available when **Spicetify extensions** is selected in Morphe.
+
+## JavaScript preview (0.2)
+
+The rules runtime remains supported. The [JavaScript SDK](../sdk/README.md) and [JavaScript Notifier](../examples/javascript-notifier/addon.json) are experimental. On Android 8+ with a suitable System WebView, scripts run in the out-of-process AndroidX JavaScriptEngine, with a 16 MiB heap, one-second evaluation timeout, bounded output, and automatic disabling on failures. AndroidX dependency injection into real Spotify still needs device verification. No automatic updates, signature verification, network or privileged native access. The extension build now targets minSdk 26 for the sandbox dependency.
 
 ## First milestone
 
@@ -17,7 +21,7 @@ Use the [example](../examples/track-notifier/addon.json). In GitHub, open the fi
 
 ## Package API 1
 
-The example is the complete format. IDs are lowercase ASCII (1–64 characters), names up to 80 characters, version a positive integer. Package limit 32 KiB, 16 installed add-ons. The only runtime is rules-v1; only trackChanged → toast is supported, with a plain text message up to 120 characters. No script, HTML, reflection, network calls, dynamic native code or raw player data are exposed to packages. Initial player state, episodes and advertisements do not trigger rules. Rule evaluation uses the existing player state bridge.
+The example is the complete format. IDs are lowercase ASCII (1–64 characters), names up to 80 characters, version a positive integer. Package limit 32 KiB, 16 installed add-ons. For rules-v1, only trackChanged → toast is supported, with a plain text message up to 120 characters. No script, HTML, reflection, network calls, dynamic native code or raw player data are exposed to packages. Initial player state, episodes and advertisements do not trigger rules. Rule evaluation uses the existing player state bridge.
 
 ## Threat model and limits
 
@@ -30,4 +34,4 @@ Only HTTPS raw.githubusercontent.com links pinned to a Git commit are accepted; 
 3. Version a permission-gated player/events/storage API, add fault isolation and automatic rollback; then publish TypeScript SDK and signed packages.
 4. GitHub catalog, update checks, developer tooling and add-on marketplace.
 
-No JavaScript execution, signed package verification, automatic OTA discovery or automatic crash recovery are implemented in 0.1.
+Signed package verification, automatic OTA discovery and automatic rollback remain unimplemented. JavaScript failures disable the current package; users may manually roll back.
