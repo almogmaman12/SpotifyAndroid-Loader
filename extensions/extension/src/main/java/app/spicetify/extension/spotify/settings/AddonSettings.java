@@ -29,7 +29,7 @@ final class AddonSettings {
         java.util.List<AddonStore.Entry> entries=store.list();
         int active=0;for(AddonStore.Entry e:entries)if(e.enabled && !store.safeMode())active++;
         LinearLayout overview=AddonUi.card(content);
-        AddonUi.infoRow(overview,"Your add-ons","Manage your Spotify experience · Loader 0.7");
+        AddonUi.infoRow(overview,"Your add-ons","Manage your Spotify experience · Loader 0.8");
         LinearLayout stats=AddonUi.line(screen);
         AddonUi.chip(stats,entries.size()+" installed",false);
         AddonUi.chip(stats,active+" active",active>0);
@@ -451,6 +451,8 @@ final class AddonSettings {
             case "player.skip":return "Request skipping the current song.";
             case "player.play":return "Request starting a playlist or album.";
             case "playlist.read":return "Read a bounded snapshot of the current playlist.";
+            case "library.read":return "Read up to 64 saved playlists and albums.";
+            case "events.timer":return "Receive a periodic event while Spotify is running."
             case "storage.local":return "Keep private add-on data on this device.";
             case "logs.write":return "Write local diagnostic logs.";
             case "notifications.show":return "Show short on-screen notifications.";

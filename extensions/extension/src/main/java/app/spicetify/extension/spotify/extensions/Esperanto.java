@@ -279,11 +279,13 @@ final class Esperanto {
      * 26 ignore_pinning}}. A length of 0 would be an empty page. It asks for no predefined playlists,
      * so the Library's own Liked Songs row stays out.
      */
-    static byte[] yourLibraryAll() {
+    static byte[] yourLibraryAll() { return yourLibraryPage(Integer.MAX_VALUE); }
+
+    static byte[] yourLibraryPage(int limit) {
         Wire.Writer filters = new Wire.Writer();
         filters.bytes(1, packedVarints(FILTER_PLAYLIST, FILTER_ALBUM));
         Wire.Writer header = new Wire.Writer();
-        header.varint(12, Integer.MAX_VALUE);
+        header.varint(12, limit);
         header.message(14, filters);
         header.bool(17, true);
         header.bool(25, true);

@@ -40,3 +40,6 @@ API 4 supports declarative custom pages with information rows and references to 
 
 ## Loader 0.7 interface refresh
 The public catalogs are intentionally empty until production add-ons are published. All first-party development fixture IDs are removed once from existing installs when their repository and exact fixture path match. Third-party add-ons are untouched. The examples remain in the repository for SDK documentation and regression tests, and can still be explicitly installed for development. The manager now uses selected navigation chips, summary and package cards, dedicated add-on details, inline marketplace search, loading/empty/error states, and grouped controls. No Spotify player or home-screen changes are made by this interface refresh.
+
+## Loader 0.8 development
+API 5 introduces bounded playlist scanning, a unique playable-list position (not shuffle queue order), playlist pages, previous/next playlist tracks, a bounded saved-playlist/album snapshot and best-effort startup/timer events. These features need real-device verification; playback time, native pause/resume/seek/previous, true queue, playlist mutation, saved songs/artists and lyrics are still pending. Development fixtures remain unlisted.

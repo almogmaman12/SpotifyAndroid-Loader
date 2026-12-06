@@ -66,13 +66,13 @@ This is the project's living roadmap. All development is on `main`; use small, r
 - [ ] Paginated playlist reads, total track count, actual track index and previous/upcoming playlist tracks.
 - [ ] Actual queue including shuffle order; add/remove/reorder upcoming tracks with explicit scopes and conflict handling.
 - [ ] Create, edit and manage playlists; read/write scopes separate, validated identifiers, user confirmation for destructive operations.
-- [ ] Library API for saved songs, albums and artists with pagination and bounded results.
+- [ ] Library API for saved songs, albums and artists with pagination and bounded results. **In progress:** bounded saved-playlist/album snapshot implemented; songs, artists, full pagination and device validation outstanding.
 - [ ] Synchronized lyrics where available, with timestamps, availability reporting and applicable access rights; no fabricated lyrics or access bypass.
 
 ### Events and lifecycle
 - [x] Track-change and context-change events implemented.
 - [ ] Playback state, pause, resume, seek, shuffle, repeat and queue-change events.
-- [ ] Startup/shutdown events and bounded scheduled tasks with cancellation, lifecycle awareness, quotas and no unbounded background polling.
+- [ ] Startup/shutdown events and bounded scheduled tasks with cancellation, lifecycle awareness, quotas and no unbounded background polling. **In progress:** best-effort first playable state startup and fixed one-minute opt-in timer; shutdown and configurable scheduling pending.
 - [ ] Distinguish event snapshots, dropped/coalesced events and stale state in SDK documentation.
 - [ ] Verify request/response formats and supported Spotify versions; add native parser and permission tests for each capability.
 

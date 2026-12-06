@@ -1,0 +1,15 @@
+{
+  "api": 5,
+  "runtime": "javascript-v5",
+  "id": "lifecycle-library-test",
+  "name": "Lifecycle & Library Test",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "library.read",
+    "events.timer",
+    "logs.write",
+    "notifications.show"
+  ],
+  "script": "Spotify.Events.on('startup',()=>Spotify.Logs.info('Startup: '+Spotify.Player.currentTrack().uri)); Spotify.Events.on('trackChanged',()=>{const l=Spotify.Library.snapshot();Spotify.Logs.info(l?'Library snapshot: '+l.items.length+' items':'Library unavailable');}); Spotify.Events.on('timer',()=>Spotify.Logs.info('Timer tick: '+Spotify.Player.currentTrack().uri));"
+}

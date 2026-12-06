@@ -40,12 +40,15 @@ public final class ScriptDispatcher {
                         else if(!entry.addon.permissions.contains("playlist.read"))input.remove("playlist");
                         if(entry.addon.api<5 || !entry.addon.permissions.contains("playlist.read"))input.remove("playlistScan");
                         if(entry.addon.api<5 || !entry.addon.permissions.contains("library.read"))input.remove("library");
-                        if(entry.addon.api<5)input.remove("event");
+                        if(entry.addon.api<5){input.remove("event");
+                            JSONObject playlist=input.optJSONObject("playlist");
+                            if(playlist!=null){for(String key:new String[]{"scanned","complete","position","positionStatus","order","previous","next"})playlist.remove(key);}
+                        }
                         if("timer".equals(track.optString("event")) && !entry.addon.permissions.contains("events.timer"))continue;
                         ScriptResult result = ScriptSandbox.evaluate(context, entry.addon, input, store.storage(entry), store.settings(entry));
                         if (!current.getAsBoolean() || !store.record(entry, result)) continue;
-                        if (result.skip) AddonRuntime.requestSkip(context,entry,track.getString("uri"),current);
-                        if (!result.play.isEmpty()) AddonRuntime.requestPlay(context,entry,track.getString("uri"),result.play,current);
+                        if (result.skip && !"startup".equals(track.optString("event")) && !"timer".equals(track.optString("event"))) AddonRuntime.requestSkip(context,entry,track.getString("uri"),current);
+                        if (!result.play.isEmpty() && !"startup".equals(track.optString("event")) && !"timer".equals(track.optString("event"))) AddonRuntime.requestPlay(context,entry,track.getString("uri"),result.play,current);
                         String message = result.toast;
                         if (!notified && !message.isEmpty() && current.getAsBoolean() && store.isCurrent(entry)) {
                             new Handler(Looper.getMainLooper()).post(() -> {

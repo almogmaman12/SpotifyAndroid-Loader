@@ -66,12 +66,12 @@ final class ScriptSandbox {
         // Native validation remains authoritative even if the script tampers with its JS environment.
         return "(function(){'use strict'; const parse=JSON.parse, stringify=JSON.stringify;" +
                 "const track=Object.freeze(parse(" + JSONObject.quote(track.toString()) + "));" +
-                "Object.freeze(track.artistUris); const data=Object.assign(Object.create(null),parse(" +
+                "Object.freeze(track.artistUris); if(track.playlist){Object.freeze(track.playlist.tracks);Object.freeze(track.playlist);} if(track.playlistScan){Object.freeze(track.playlistScan.tracks);Object.freeze(track.playlistScan);} if(track.library){for(const item of track.library.items)Object.freeze(item);Object.freeze(track.library.items);Object.freeze(track.library);} const data=Object.assign(Object.create(null),parse(" +
                 JSONObject.quote(storage.toString()) + ")); let toast='',log='',skip=false,play=''; const listeners=[];" +
                 "const deny=()=>{throw Error('Permission denied')};" +
                 "const config=Object.assign(Object.create(null),parse(" + JSONObject.quote(settings.toString()) + "));" +
                 "const key=k=>{if(typeof k!=='string'||! /^[A-Za-z0-9_.-]{1,48}$/.test(k))throw Error('Invalid key');};" +
-                "const Spotify=Object.freeze({Events:Object.freeze({on(e,f){if((e!=='trackChanged'"+(addon.api>=4?"&&e!=='contextChanged'":"")+(addon.api>=5?"&&e!=='startup'&&e!=='timer'":"")+")||typeof f!=='function'||listeners.length>=8)throw Error('Invalid listener');listeners.push([e,f]);}})," +
+                "const Spotify=Object.freeze({Events:Object.freeze({on(e,f){if((e!=='trackChanged'"+(addon.api>=4?"&&e!=='contextChanged'":"")+(addon.api>=5?"&&e!=='startup'"+(addon.permissions.contains("events.timer")?"&&e!=='timer'":""):"")+")||typeof f!=='function'||listeners.length>=8)throw Error('Invalid listener');listeners.push([e,f]);}})," +
                 "Player:Object.freeze({currentTrack:()=>track" + (addon.api >= 3 ? ",skipNext:" +
                 (addon.permissions.contains("player.skip") ? "()=>{skip=true;}" : "deny") : "") +
                 (addon.api>=4?",state:()=>Object.freeze({track,contextUri:track.contextUri||null}),playContext:" + (addon.permissions.contains("player.play")?"u=>{if(typeof u!=='string')throw Error('Invalid URI');play=u;}":"deny"):"") + "})," +
