@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "name": "SpotifyAndroid official add-ons",
+  "addons": [
+    {
+      "id": "track-notifier",
+      "name": "Track Notifier",
+      "version": 1,
+      "description": "Show a toast when the track changes.",
+      "path": "examples/track-notifier/addon.json",
+      "sha256": "b02f52671da16f9b1f0672014024955dd41c75b74b6cee5a710021a00de4b488"
+    },
+    {
+      "id": "javascript-notifier",
+      "name": "JavaScript Notifier",
+      "version": 1,
+      "description": "Run a JavaScript track-change notification.",
+      "path": "examples/javascript-notifier/addon.json",
+      "sha256": "fda301b2f29e6baf4f8e492ff811848f85d31ff5ac581259fedd31d2ee39b31f"
+    },
+    {
+      "id": "storage-counter",
+      "name": "Storage Counter",
+      "version": 1,
+      "description": "Count observed track changes using persistent storage.",
+      "path": "examples/storage-counter/addon.json",
+      "sha256": "502ea653da093685a3969dcfd97c3344328f0e9006f6447080a03b64a170ba23"
+    }
+  ]
+}

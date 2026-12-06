@@ -27,6 +27,16 @@ public final class AddonSource {
         return (match.group(1) + "/" + match.group(2)).toLowerCase(Locale.ROOT);
     }
 
+    /** A repository-root-relative path, anchored to the exact catalog commit. */
+    public static String atSameCommit(String source, String path) {
+        publisher(source);
+        Matcher match = SOURCE.matcher(source);
+        if (!match.matches()) throw new IllegalArgumentException("Invalid source");
+        String result = "https://raw.githubusercontent.com/" + match.group(1) + "/" + match.group(2) + "/" + match.group(3) + "/" + path;
+        publisher(result);
+        return result;
+    }
+
     public static String download(String source) throws IOException {
         publisher(source);
         return fetch(source, null);

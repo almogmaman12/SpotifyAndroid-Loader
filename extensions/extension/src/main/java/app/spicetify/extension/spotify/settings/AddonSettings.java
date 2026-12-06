@@ -6,6 +6,9 @@ import android.os.Looper;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.Toast;
+import android.widget.Button;
+import app.spicetify.extension.spotify.addons.AddonCatalog;
+import app.spicetify.extension.spotify.addons.CatalogPreferences;
 import app.spicetify.extension.spotify.addons.AddonPackage;
 import app.spicetify.extension.spotify.addons.AddonSource;
 import app.spicetify.extension.spotify.addons.AddonStore;
@@ -17,8 +20,9 @@ final class AddonSettings {
     static void build(SpicetifySettingsScreen screen, LinearLayout content) {
         AddonStore store = new AddonStore(screen);
         content.removeAllViews();
-        SpotifyStyle.infoRow(content, "Loader 0.3 · APIs 1 and 2",
-                "Isolated JavaScript, local storage, diagnostics and reviewed update checks.");
+        SpotifyStyle.infoRow(content, "Loader 0.4 · APIs 1 and 2",
+                "Isolated JavaScript, marketplace and reviewed updates.");
+        navigation(screen, content, store);
         SpotifyStyle.toggleRow(content, "Safe mode", "Pause all downloaded add-ons without deleting them.",
                 store.safeMode(), (button, on) -> change(screen, content, () -> store.setSafeMode(on)));
         SpotifyStyle.actionRow(content, "Install or update from GitHub",
@@ -49,7 +53,7 @@ final class AddonSettings {
                                     .setPositiveButton("Clear", (d,w) -> change(screen, content, () -> store.clearStorage(id)))
                                     .setNegativeButton("Cancel", null).show());
             SpotifyStyle.actionRow(content, "Check update: " + entry.addon.name,
-                    "Look for a newer version at the same GitHub repository path.", v -> download(screen, content, store, entry.source, entry));
+                    "Look for a newer version at the same GitHub repository path.", v -> download(screen, content, store, entry.source, entry, null));
             if (entry.canRollback) SpotifyStyle.actionRow(content, "Roll back " + entry.addon.name,
                     "Restore previous version, disabled.", v -> change(screen, content, () -> store.rollback(id)));
             SpotifyStyle.actionRow(content, "Remove " + entry.addon.name, AddonSource.publisher(entry.source),
@@ -57,6 +61,111 @@ final class AddonSettings {
                             .setPositiveButton("Remove", (d,w) -> change(screen, content, () -> store.remove(id)))
                             .setNegativeButton("Cancel", null).show());
         }
+    }
+
+    private static void navigation(SpicetifySettingsScreen screen, LinearLayout content, AddonStore store) {
+        LinearLayout row = SpotifyStyle.row(screen);
+        for (String tab : new String[]{"Installed", "Marketplace", "Updates", "Sources"}) {
+            Button button = new Button(screen);
+            button.setText(tab);
+            button.setAllCaps(false);
+            button.setTextSize(11);
+            button.setMinWidth(0);
+            button.setMinimumWidth(0);
+            button.setPadding(0,0,0,0);
+            row.addView(button, new LinearLayout.LayoutParams(0, SpotifyStyle.dp(screen,48), 1));
+            button.setOnClickListener(v -> {
+                switch(tab) {
+                    case "Marketplace": marketplace(screen, content, store); break;
+                    case "Updates": updates(screen, content, store); break;
+                    case "Sources": sources(screen, content, store); break;
+                    default: build(screen, content);
+                }
+            });
+        }
+        content.addView(row);
+    }
+
+    private static void page(SpicetifySettingsScreen screen, LinearLayout content, AddonStore store, String title) {
+        content.removeAllViews();
+        navigation(screen, content, store);
+        SpotifyStyle.sectionTitle(content,title,true);
+    }
+
+    private static void marketplace(SpicetifySettingsScreen screen, LinearLayout content, AddonStore store) {
+        page(screen,content,store,"Marketplace");
+        for (String source : new CatalogPreferences(screen).sources())
+            SpotifyStyle.actionRow(content,source.equals(AddonCatalog.OFFICIAL) ? "Official add-ons" : AddonSource.publisher(source),
+                    "Browse latest GitHub catalog",v -> browse(screen,content,store,source));
+    }
+
+    private static void sources(SpicetifySettingsScreen screen, LinearLayout content, AddonStore store) {
+        page(screen,content,store,"Catalog sources");
+        CatalogPreferences prefs=new CatalogPreferences(screen);
+        SpotifyStyle.infoRow(content,"Official catalog","Built-in source; packages are checked against the catalog hash.");
+        SpotifyStyle.actionRow(content,"Add catalog","Commit-pinned raw GitHub catalog.json URL",v -> {
+            EditText input=new EditText(screen);
+            input.setSingleLine(true);
+            SpotifyStyle.style(input);
+            new AlertDialog.Builder(screen).setTitle("Add GitHub catalog").setView(input)
+                    .setMessage("Only add repositories you trust. Catalog hashes are not publisher signatures.")
+                    .setNegativeButton("Cancel",null).setPositiveButton("Add",(d,w)->{
+                        try { prefs.add(input.getText().toString().trim()); sources(screen,content,store); }
+                        catch(Exception e){ Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show(); }
+                    }).show();
+        });
+        for(String source:prefs.sources()) {
+            if(source.equals(AddonCatalog.OFFICIAL)) continue;
+            SpotifyStyle.actionRow(content,"Remove "+AddonSource.publisher(source),source,v->{
+                prefs.remove(source); sources(screen,content,store);
+            });
+        }
+    }
+
+    private static void browse(SpicetifySettingsScreen screen, LinearLayout content, AddonStore store, String source) {
+        if(!DOWNLOADING.compareAndSet(false,true)) return;
+        Toast.makeText(screen,"Loading catalog",Toast.LENGTH_SHORT).show();
+        new Thread(()->{
+            try {
+                String pinned=AddonSource.latest(source);
+                AddonCatalog catalog=AddonCatalog.parse(pinned,AddonSource.download(pinned));
+                new Handler(Looper.getMainLooper()).post(()->{
+                    if(!content.isAttachedToWindow()) return;
+                    // Do not replace another page the user navigated to during the request.
+                    new AlertDialog.Builder(screen).setTitle(catalog.name)
+                            .setItems(catalog.items.stream().map(i->i.name+" · v"+i.version+"\n"+i.description).toArray(String[]::new),
+                                    (d,index)->catalogDetails(screen,content,store,catalog.items.get(index)))
+                            .setNegativeButton("Close",null).show();
+                });
+            } catch(Exception error){
+                new Handler(Looper.getMainLooper()).post(()->{
+                    if(content.isAttachedToWindow()) Toast.makeText(screen,"Catalog failed: "+error.getMessage(),Toast.LENGTH_LONG).show();
+                });
+            } finally {DOWNLOADING.set(false);}
+        },"SpotifyAndroid catalog").start();
+    }
+
+    private static void catalogDetails(SpicetifySettingsScreen screen, LinearLayout content, AddonStore store, AddonCatalog.Item item) {
+        AddonStore.Entry installed=null;
+        for(AddonStore.Entry entry:store.list()) if(entry.addon.id.equals(item.id)) installed=entry;
+        final AddonStore.Entry expected=installed;
+        boolean eligible=installed==null || (item.version>installed.addon.version &&
+                AddonSource.publisher(item.url).equals(AddonSource.publisher(installed.source)));
+        AlertDialog.Builder dialog=new AlertDialog.Builder(screen).setTitle(item.name)
+                .setMessage(item.description+"\nVersion "+item.version+"\nPublisher: "+AddonSource.publisher(item.url)+
+                        (installed==null?"":"\nInstalled version: "+installed.addon.version))
+                .setNegativeButton("Close",null);
+        if(eligible) dialog.setPositiveButton(installed==null?"Review install":"Review update",(d,w)->
+                download(screen,content,store,item.url,expected,item));
+        dialog.show();
+    }
+
+    private static void updates(SpicetifySettingsScreen screen, LinearLayout content, AddonStore store) {
+        page(screen,content,store,"Updates");
+        SpotifyStyle.infoRow(content,"Reviewed updates","Check installed add-ons for newer GitHub versions. Installation and activation require approval.");
+        for(AddonStore.Entry entry:store.list())
+            SpotifyStyle.actionRow(content,entry.addon.name,"Installed v"+entry.addon.version,v->
+                    download(screen,content,store,entry.source,entry,null));
     }
 
     private static String permissions(AddonPackage addon) {
@@ -81,14 +190,14 @@ final class AddonSettings {
         new AlertDialog.Builder(screen).setTitle("Install add-on").setView(input)
                 .setNegativeButton("Cancel", null).setPositiveButton("Review", (d,w) -> {
                     String source = input.getText().toString().trim();
-                    download(screen, content, store, source, null);
+                    download(screen, content, store, source, null, null);
                 }).show();
     }
 
     private static final java.util.concurrent.atomic.AtomicBoolean DOWNLOADING = new java.util.concurrent.atomic.AtomicBoolean();
 
     private static void download(SpicetifySettingsScreen screen, LinearLayout content, AddonStore store,
-                                 String source, AddonStore.Entry expected) {
+                                 String source, AddonStore.Entry expected, AddonCatalog.Item catalogItem) {
         if (!DOWNLOADING.compareAndSet(false, true)) {
             Toast.makeText(screen, "Another download is running", Toast.LENGTH_SHORT).show();
             return;
@@ -96,9 +205,9 @@ final class AddonSettings {
         Toast.makeText(screen, "Checking GitHub", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             try {
-                String pinned = expected == null ? source : AddonSource.latest(source);
+                String pinned = expected == null || catalogItem != null ? source : AddonSource.latest(source);
                 String raw = AddonSource.download(pinned);
-                AddonPackage addon = AddonPackage.parse(raw);
+                AddonPackage addon = catalogItem == null ? AddonPackage.parse(raw) : catalogItem.verify(raw);
                 if (expected != null && !expected.addon.id.equals(addon.id))
                     throw new IllegalArgumentException("Update ID mismatch");
                 String hash = AddonSource.fingerprint(raw);

@@ -1,4 +1,4 @@
-# SpotifyAndroid Loader — experimental 0.3
+# SpotifyAndroid Loader — experimental 0.4
 
 This fork retains upstream Spicetify patches and their GPL-3.0 licensing. Select **Spicetify extensions** in Morphe. Open Spotify > Spicetify > Add-on Manager.
 
@@ -19,4 +19,7 @@ See [Track Notifier](../examples/track-notifier/addon.json), [JavaScript Notifie
 
 Rules work on Android 7+. JavaScript requires Android 8+ and a compatible System WebView supporting isolate heap limits and termination. It runs in a separate sandbox process, with a 16 MiB heap and one-second evaluation timeout. There is no Android object bridge, arbitrary networking, dynamic native code, player write API or persistent JavaScript globals. The runtime accepts a bounded result and validates every granted permission natively. Packages are limited to 32 KiB; up to 16 installed add-ons. See [SDK](../sdk/README.md) for exact quotas and event behavior.
 
-A SHA-256 fingerprint is not publisher authentication or a package signature. Trust publishers before installing. Automatic background update polling, signed package verification, arbitrary UI, playback/queue/playlist APIs, marketplace and a fork-hosted Morphe release source are not implemented yet. Events are best-effort, not precise listening statistics. Upstream native extensions are unaffected by safe mode. API 1 was tested on a real device; API 2 needs device validation.
+A SHA-256 fingerprint is not publisher authentication or a package signature. Trust publishers before installing. Automatic background update polling, signed package verification, arbitrary UI, playback/queue/playlist APIs, and a fork-hosted Morphe release source are not implemented yet. Events are best-effort, not precise listening statistics. Upstream native extensions are unaffected by safe mode. API 1 was tested on a real device; API 2 needs device validation.
+
+## Marketplace (0.4)
+Open Add-on Manager > Marketplace > Official add-ons. The catalog and its packages are downloaded from the same immutable Git commit. The catalog lists a SHA-256 of each exact file; the loader validates the hash and ID, name, version before displaying the permission review. This does not authenticate the publisher. The Sources tab accepts up to eight custom commit-pinned GitHub catalog URLs. Catalog refresh resolves the repository's default branch; all paths are repository-root-relative. No silent installation. The Updates tab provides per-add-on checks. Search and background polling are not implemented yet.
