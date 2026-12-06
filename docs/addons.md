@@ -33,3 +33,5 @@ API 3 introduces native-rendered toggle and text settings, and permission-gated 
 
 ## Loader 0.6
 Signed automatic updates require global and individual opt-in, a previously verified installed version, matching signing key, path, runtime and API, and no new permissions. Rollback disables the add-on and its automatic update option. See [publisher setup](publisher.md). API 3 settings now also accept number/slider (integer min/max), select (2–16 options), color (#RRGGBB) and an optional section label. The loader renders these controls natively. Catalog v2 adds category, developer and changelog, while the original catalog remains for older loaders.
+
+API 4 adds context snapshots, contextChanged events, read-only current playlist snapshots (first 32 playable tracks, cached 60 seconds, unavailable outside supported playlist contexts), and permission-gated playContext for playlist/album URIs. Events remain best effort, bounded and throttled. No arbitrary Spotify routes are exposed. Queue editing, playlist mutation, pause/resume/seek/previous and their events need native bridge evidence; they are not implemented. See examples/playlist-context.

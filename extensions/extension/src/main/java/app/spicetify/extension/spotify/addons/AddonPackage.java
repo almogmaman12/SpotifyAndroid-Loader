@@ -39,8 +39,8 @@ public final class AddonPackage {
         JSONObject obj = new JSONObject(raw);
         String runtime = string(obj, "runtime", 32);
         int api = integer(obj, "api");
-        if ((obj.length() != 7 && !(api == 3 && obj.length() == 8 && obj.has("settings"))) || !((api == API && ("rules-v1".equals(runtime) || "javascript-v1".equals(runtime))) ||
-                (api == 2 && "javascript-v2".equals(runtime)) || (api == 3 && "javascript-v3".equals(runtime)))) throw new JSONException("Unsupported package format");
+        if ((obj.length() != 7 && !(api >= 3 && obj.length() == 8 && obj.has("settings"))) || !((api == API && ("rules-v1".equals(runtime) || "javascript-v1".equals(runtime))) ||
+                (api == 2 && "javascript-v2".equals(runtime)) || (api == 3 && "javascript-v3".equals(runtime)) || (api == 4 && "javascript-v4".equals(runtime)))) throw new JSONException("Unsupported package format");
         String id = string(obj, "id", 64);
         if (!id.matches("[a-z0-9][a-z0-9._-]{0,63}")) throw new JSONException("Invalid add-on ID");
         String name = string(obj, "name", 80);
@@ -54,10 +54,10 @@ public final class AddonPackage {
                 throw new JSONException("Invalid permission");
         }
         if (!scopes.contains("player.read") || (api == 1 && (scopes.size() != 2 || !scopes.contains("notifications.show"))) ||
-                !java.util.Arrays.asList("player.read", "notifications.show", "storage.local", "logs.write", "player.skip").containsAll(scopes) ||
-                (api < 3 && scopes.contains("player.skip")))
+                !java.util.Arrays.asList("player.read", "notifications.show", "storage.local", "logs.write", "player.skip", "player.play", "playlist.read").containsAll(scopes) ||
+                (api < 3 && scopes.contains("player.skip")) || (api < 4 && (scopes.contains("player.play") || scopes.contains("playlist.read"))))
             throw new JSONException("Invalid permissions for API " + api);
-        java.util.List<AddonSetting> settings = api == 3 && obj.has("settings") ? AddonSetting.parse(obj.getJSONArray("settings")) : java.util.Collections.emptyList();
+        java.util.List<AddonSetting> settings = api >= 3 && obj.has("settings") ? AddonSetting.parse(obj.getJSONArray("settings")) : java.util.Collections.emptyList();
         if (runtime.startsWith("javascript-")) {
             Object source = obj.get("script");
             if (!(source instanceof String) || ((String) source).trim().isEmpty() || ((String) source).length() > 16000)

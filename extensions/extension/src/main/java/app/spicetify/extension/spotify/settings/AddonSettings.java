@@ -23,7 +23,7 @@ final class AddonSettings {
     static void build(SpicetifySettingsScreen screen, LinearLayout content) {
         AddonStore store = new AddonStore(screen);
         content.removeAllViews();
-        SpotifyStyle.infoRow(content, "Loader 0.6 · APIs 1–3",
+        SpotifyStyle.infoRow(content, "Loader 0.6 · APIs 1–4",
                 "Isolated JavaScript, marketplace, signed publishers and update discovery.");
         navigation(screen, content, store);
         SpotifyStyle.toggleRow(content, "Safe mode", "Pause all downloaded add-ons without deleting them.",
@@ -33,7 +33,7 @@ final class AddonSettings {
         SpotifyStyle.actionRow(content, "Refresh status", "Show current add-on state and recent errors.", view -> build(screen, content));
         SpotifyStyle.actionRow(content,"Reload add-on runtime","Rebuild active listeners without restarting Spotify.",v->{AddonRuntime.reload(screen);Toast.makeText(screen,"Runtime reloaded",Toast.LENGTH_SHORT).show();});
         SpotifyStyle.sectionTitle(content, "Installed add-ons", true);
-        if (store.list().isEmpty()) SpotifyStyle.infoRow(content, "No add-ons installed", "Install a compatible rules-v1 or javascript-v1/v2/v3 package.");
+        if (store.list().isEmpty()) SpotifyStyle.infoRow(content, "No add-ons installed", "Install a compatible rules-v1 or javascript-v1/v2/v3/v4 package.");
         for (AddonStore.Entry entry : store.list()) {
             String id = entry.addon.id;
             SpotifyStyle.toggleRow(content, entry.addon.name, id + " · v" + entry.addon.version +
@@ -41,7 +41,7 @@ final class AddonSettings {
                     entry.enabled, (button, on) -> {
                         if (!on) change(screen, content, () -> store.setEnabled(id, false));
                         else new AlertDialog.Builder(screen).setTitle("Enable " + entry.addon.name)
-                                .setMessage("Grant these permissions? " + permissions(entry.addon) + (entry.addon.permissions.contains("player.skip") ? "\nThis add-on can skip the currently playing song." : "") + "\n" + (entry.addon.script != null ? "Runs JavaScript in the Android sandbox, if supported." : "No JavaScript."))
+                                .setMessage("Grant these permissions? " + permissions(entry.addon) + (entry.addon.permissions.contains("player.play") ? "\nThis add-on can start another playlist or album." : "") + (entry.addon.permissions.contains("player.skip") ? "\nThis add-on can skip the currently playing song." : "") + "\n" + (entry.addon.script != null ? "Runs JavaScript in the Android sandbox, if supported." : "No JavaScript."))
                                 .setPositiveButton("Enable", (d, w) -> change(screen, content, () -> store.setEnabledReviewed(entry)))
                                 .setNegativeButton("Cancel", (d,w) -> build(screen, content))
                                 .setOnCancelListener(d -> build(screen, content)).show();

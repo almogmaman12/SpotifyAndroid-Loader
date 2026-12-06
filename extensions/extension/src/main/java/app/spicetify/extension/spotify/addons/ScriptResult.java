@@ -11,8 +11,9 @@ final class ScriptResult {
     final String toast, log;
     final JSONObject storage;
     final boolean skip;
-    private ScriptResult(String toast, String log, JSONObject storage, boolean skip) {
-        this.toast = toast; this.log = log; this.storage = storage; this.skip = skip;
+    final String play;
+    private ScriptResult(String toast, String log, JSONObject storage, boolean skip, String play) {
+        this.toast = toast; this.log = log; this.storage = storage; this.skip = skip; this.play=play;
     }
     static JSONObject validateStorage(JSONObject data) throws JSONException {
         if (data.length() > 32 || data.toString().getBytes(StandardCharsets.UTF_8).length > 8192)
@@ -29,13 +30,19 @@ final class ScriptResult {
     static ScriptResult parse(AddonPackage addon, String raw) throws JSONException {
         if (raw == null || raw.length() > 16384) throw new JSONException("Invalid result size");
         JSONObject obj = new JSONObject(raw);
-        if (obj.length() != (addon.api == 3 ? 4 : 3)) throw new JSONException("Invalid result");
+        if (obj.length() != (addon.api == 4 ? 5 : addon.api == 3 ? 4 : 3)) throw new JSONException("Invalid result");
         boolean skip = false;
-        if (addon.api == 3) {
+        if (addon.api >= 3) {
             Object command = obj.get("skip");
             if (!(command instanceof Boolean)) throw new JSONException("Invalid playback command");
             skip = (Boolean)command;
             if (skip && !addon.permissions.contains("player.skip")) throw new JSONException("Playback permission denied");
+        }
+        String play="";
+        if(addon.api==4){
+            play=text(obj,"play",80);
+            if(!play.isEmpty() && (!addon.permissions.contains("player.play") || !play.matches("spotify:(playlist|album):[A-Za-z0-9]{22}")))throw new JSONException("Invalid play context");
+            if(skip && !play.isEmpty())throw new JSONException("One playback command per event");
         }
         String toast = text(obj, "toast", 120);
         String log = text(obj, "log", 240);
@@ -44,7 +51,7 @@ final class ScriptResult {
                 !addon.permissions.contains("logs.write") && !log.isEmpty() ||
                 !addon.permissions.contains("storage.local") && data.length() != 0)
             throw new JSONException("Permission denied");
-        return new ScriptResult(toast, log, data, skip);
+        return new ScriptResult(toast, log, data, skip, play);
     }
     private static String text(JSONObject obj, String key, int max) throws JSONException {
         Object value = obj.get(key);

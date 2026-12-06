@@ -22,7 +22,11 @@ public final class AddonRuntime {
     private static volatile long generation;
     private static Context context;
     private static List<AddonStore.Entry> active = new ArrayList<>();
-    private static String lastTrack;
+    private static String lastTrack, lastContext;
+    private static String cachedPlaylistUri;
+    private static JSONObject cachedPlaylist;
+    private static long cachedAt;
+    private static boolean playlistBusy;
     private static long lastToast = -3000;
     private static long lastSkip = -30000;
     private AddonRuntime() {}
@@ -33,7 +37,8 @@ public final class AddonRuntime {
             generation++;
             PlayerBridge.removeStateListener(LISTENER);
             active = new ArrayList<>();
-            lastTrack = null;
+            lastTrack = null; lastContext=null;
+            cachedPlaylist=null; cachedPlaylistUri=null;
             context = app;
             try {
                 if (!InstalledPatches.extensions()) return;
@@ -70,34 +75,99 @@ public final class AddonRuntime {
         });
     }
 
+    public static void requestPlay(Context app,AddonStore.Entry entry,String track,String destination,java.util.function.BooleanSupplier current){
+        PlayerBridge.post(()->{
+            try{
+                if(!current.getAsBoolean() || !entry.addon.permissions.contains("player.play") ||
+                        !new AddonStore(app).isCurrent(entry) || !InstalledPatches.extensions() ||
+                        !destination.matches("spotify:(playlist|album):[A-Za-z0-9]{22}"))return;
+                Esperanto.PlayerState state=PlayerBridge.lastState();
+                long now=SystemClock.elapsedRealtime();
+                if(state==null || state.advertisement || state.episode || !track.equals(state.trackUri) || now-lastSkip<30000)return;
+                lastSkip=now;
+                PlayerBridge.call(Esperanto.CONTEXT_PLAYER,"Play",Esperanto.playContext(destination,null),new PlayerBridge.Result(){
+                    public void done(byte[] body){
+                        try{if(Esperanto.parseResult(body)!=Esperanto.OK)Log.w("SpotifyAndroid","Spotify refused play context");}
+                        catch(Exception e){Log.w("SpotifyAndroid","Could not read play response",e);}
+                    }
+                    public void failed(String reason){Log.w("SpotifyAndroid","Play context failed: "+reason);}
+                });
+            }catch(RuntimeException e){Log.w("SpotifyAndroid","Play context rejected",e);}
+        });
+    }
+
+    /** A single asynchronous, bounded playlist snapshot. It never blocks the bridge. */
+    private static void dispatch(Context app,List<AddonStore.Entry> scripts,JSONObject track,long ticket,String contextUri){
+        java.util.function.BooleanSupplier current=()->ticket==generation && InstalledPatches.extensions();
+        boolean needsPlaylist=scripts.stream().anyMatch(e->e.addon.permissions.contains("playlist.read"));
+        if(!needsPlaylist || contextUri==null || !contextUri.matches("spotify:playlist:[A-Za-z0-9]{22}")){
+            ScriptDispatcher.dispatch(app,scripts,track,current);return;
+        }
+        if(contextUri.equals(cachedPlaylistUri) && cachedPlaylist!=null && SystemClock.elapsedRealtime()-cachedAt<60000){
+            try{track.put("playlist",cachedPlaylist);}catch(JSONException ignored){}
+            ScriptDispatcher.dispatch(app,scripts,track,current);return;
+        }
+        if(playlistBusy){ScriptDispatcher.dispatch(app,scripts,track,current);return;}
+        playlistBusy=true;
+        java.util.concurrent.atomic.AtomicBoolean finished=new java.util.concurrent.atomic.AtomicBoolean();
+        Runnable finish=()->{
+            if(!finished.compareAndSet(false,true))return;
+            playlistBusy=false;
+            if(current.getAsBoolean() && contextUri.equals(lastContext) && track.optString("uri").equals(lastTrack))
+                ScriptDispatcher.dispatch(app,scripts,track,current);
+        };
+        PlayerBridge.postDelayed(finish,3000);
+        PlayerBridge.call(Esperanto.PLAYLIST,"Get",Esperanto.playlistGet(contextUri,0,32),new PlayerBridge.Result(){
+            public void done(byte[] body){
+                if(finished.get())return;
+                try{
+                    Esperanto.PlaylistPage page=Esperanto.parsePlaylistGet(body);
+                    JSONArray uris=new JSONArray();
+                    for(String uri:page.uris)if(uris.length()<32 && uri.matches("spotify:track:[A-Za-z0-9]{22}"))uris.put(uri);
+                    JSONObject snapshot=new JSONObject().put("uri",contextUri).put("total",page.length).put("loading",page.loading).put("tracks",uris);
+                    if(current.getAsBoolean()){
+                        cachedPlaylistUri=contextUri;cachedPlaylist=snapshot;cachedAt=SystemClock.elapsedRealtime();
+                        track.put("playlist",snapshot);
+                    }
+                }catch(Exception e){Log.w("SpotifyAndroid","Playlist snapshot failed",e);}
+                finish.run();
+            }
+            public void failed(String reason){finish.run();}
+        });
+    }
+
     private static String bounded(String value) { return value == null ? "" : value.substring(0, Math.min(value.length(), 256)); }
 
     private static void onState(Esperanto.PlayerState state) {
         String uri = state.trackUri;
         if (uri == null || state.advertisement || state.episode || !uri.startsWith("spotify:track:")) {
-            lastTrack = null;
+            lastTrack = null; lastContext=null;
             return;
         }
-        if (uri.equals(lastTrack)) return;
         String previous = lastTrack;
-        lastTrack = uri;
+        boolean trackChanged=!uri.equals(lastTrack);
+        boolean contextChanged=previous!=null && !java.util.Objects.equals(lastContext,state.contextUri);
+        if(!trackChanged && !contextChanged)return;
+        lastTrack=uri;lastContext=state.contextUri;
         // Establish baseline silently, then emit only on changes. Globally rate-limit notifications.
         long now = SystemClock.elapsedRealtime();
         if (previous == null || active.isEmpty()) return;
         if (now - lastToast < 3000) return;
         lastToast = now;
         List<AddonStore.Entry> scripts = new ArrayList<>();
-        for (AddonStore.Entry entry : active) if (entry.addon.script != null) scripts.add(entry);
+        for (AddonStore.Entry entry : active) if (entry.addon.script != null && (trackChanged || entry.addon.api==4)) scripts.add(entry);
         long scriptTicket = generation;
         if (!scripts.isEmpty()) {
             try {
                 JSONArray artists = new JSONArray();
                 for (String artist : state.artistUris) if (artists.length() < 16) artists.put(bounded(artist));
                 JSONObject track = new JSONObject().put("uri", uri).put("name", bounded(state.trackName))
-                        .put("artist", bounded(state.artistName)).put("album", bounded(state.albumName)).put("artistUris", artists);
-                ScriptDispatcher.dispatch(context, scripts, track, () -> scriptTicket == generation && InstalledPatches.extensions());
+                        .put("artist", bounded(state.artistName)).put("album", bounded(state.albumName)).put("artistUris", artists)
+                        .put("contextUri",bounded(state.contextUri)).put("trackChanged",trackChanged).put("contextChanged",contextChanged);
+                dispatch(context,scripts,track,scriptTicket,state.contextUri);
             } catch (JSONException error) { Log.w("SpotifyAndroid", "Could not build track event", error); }
         }
+        if(!trackChanged)return;
         StringBuilder text = new StringBuilder();
         List<String> ids = new ArrayList<>();
         for (AddonStore.Entry entry : active) {

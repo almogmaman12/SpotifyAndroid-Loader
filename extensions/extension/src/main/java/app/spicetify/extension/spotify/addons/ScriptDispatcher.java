@@ -35,9 +35,13 @@ public final class ScriptDispatcher {
                     if (!store.isCurrent(entry)) continue;
                     try {
                         if (Build.VERSION.SDK_INT < 26) throw new IllegalStateException("Requires Android 8+");
-                        ScriptResult result = ScriptSandbox.evaluate(context, entry.addon, track, store.storage(entry), store.settings(entry));
+                        JSONObject input=new JSONObject(track.toString());
+                        if(entry.addon.api<4){input.remove("contextUri");input.remove("playlist");input.remove("contextChanged");input.remove("trackChanged");}
+                        else if(!entry.addon.permissions.contains("playlist.read"))input.remove("playlist");
+                        ScriptResult result = ScriptSandbox.evaluate(context, entry.addon, input, store.storage(entry), store.settings(entry));
                         if (!current.getAsBoolean() || !store.record(entry, result)) continue;
                         if (result.skip) AddonRuntime.requestSkip(context,entry,track.getString("uri"),current);
+                        if (!result.play.isEmpty()) AddonRuntime.requestPlay(context,entry,track.getString("uri"),result.play,current);
                         String message = result.toast;
                         if (!notified && !message.isEmpty() && current.getAsBoolean() && store.isCurrent(entry)) {
                             new Handler(Looper.getMainLooper()).post(() -> {

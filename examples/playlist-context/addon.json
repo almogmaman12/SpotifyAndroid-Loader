@@ -1,0 +1,14 @@
+{
+  "api": 4,
+  "runtime": "javascript-v4",
+  "id": "playlist-context",
+  "name": "Playlist Context Demo",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "playlist.read",
+    "notifications.show",
+    "logs.write"
+  ],
+  "script": "Spotify.Events.on('trackChanged', () => { const p=Spotify.Playlists.current(); const state=Spotify.Player.state(); Spotify.Logs.info(p ? 'Playlist '+p.uri+' / '+p.tracks.length+' tracks' : 'Context '+(state.contextUri||'unknown')); if(p) Spotify.Notifications.toast('Playlist snapshot: '+p.tracks.length+' of '+p.total); });"
+}

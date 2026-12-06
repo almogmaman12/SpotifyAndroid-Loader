@@ -20,3 +20,6 @@ Use javascript-v3 and api:3. Optional settings array (maximum eight) contains ke
 
 ### Expanded settings (Loader 0.6)
 Types: toggle, text, slider and number (integer min/max/default; range no wider than 10,000), select (options array of 2–16 unique strings), color (#RRGGBB). Optional section groups adjacent controls under a native heading. This extension of the API 3 schema requires Loader 0.6; old loader versions reject unknown settings. See examples/advanced-settings. Catalog v2 requires category, developer and changelog in addition to the v1 entry fields; do not advertise 0.6-only examples to older loaders.
+
+## API 4
+javascript-v4 supports Spotify.Player.state(), Spotify.Events.on("contextChanged", handler), Spotify.Player.playContext(uri) (player.play permission, playlist/album URI only, shared 30-second command cooldown), and Spotify.Playlists.current() (playlist.read permission, bounded first 32 playable tracks of the current playlist, may return null or incomplete cached data). These are not a general queue or playlist editing API. API 4 callbacks run on observed events, not continuously.
