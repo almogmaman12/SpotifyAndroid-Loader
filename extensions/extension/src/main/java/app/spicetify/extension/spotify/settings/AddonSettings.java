@@ -100,6 +100,7 @@ final class AddonSettings {
     private static void developer(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store){
         page(screen,content,store,"Developer tools");
         AddonUi.infoRow(content,"Local diagnostics","No remote debugging service; source remains commit-pinned and changes require review.");
+        if(store.list().isEmpty())AddonUi.empty(content,"No installed add-ons","Install an add-on to inspect its source and logs.");
         for(AddonStore.Entry entry:store.list()){
             LinearLayout card=AddonUi.card(content);
             AddonUi.infoRow(card,entry.addon.name,"Version "+entry.addon.version);
@@ -294,17 +295,21 @@ final class AddonSettings {
         AddonUi.actionRow(sourceCard,"Trusted publisher keys","Pin a public RSA key obtained independently.",v->publisherKeys(screen,content,store));
         for(String source:prefs.sources()) {
             if(source.equals(AddonCatalog.OFFICIAL)) continue;
-            AddonUi.actionRow(content,"Remove "+AddonSource.publisher(source),source,v->{
-                prefs.remove(source); sources(screen,content,store);
-            });
+            LinearLayout card=AddonUi.card(content);
+            AddonUi.infoRow(card,AddonSource.publisher(source),"Custom catalog");
+            AddonUi.actionRow(card,"Remove source",source,v->new AlertDialog.Builder(screen).setTitle("Remove catalog?")
+                    .setMessage("Installed add-ons are kept.").setNegativeButton("Cancel",null).setPositiveButton("Remove",(d,w)->{
+                        try{prefs.remove(source);sources(screen,content,store);}catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();}
+                    }).show());
         }
     }
 
     private static void publisherKeys(SpicetifySettingsScreen screen, LinearLayout content, AddonStore store) {
         page(screen,content,store,"Trusted publisher keys");
         PublisherTrust trust=new PublisherTrust(screen);
-        AddonUi.infoRow(content,"Signature enforcement","Pinned repositories must provide valid signatures on all future installs and updates. Existing installed versions are not retroactively verified.");
-        AddonUi.actionRow(content,"Pin publisher key","Use a separately verified public key, never a private key.",v->{
+        LinearLayout trustCard=AddonUi.card(content);
+        AddonUi.infoRow(trustCard,"Signature enforcement","Pinned repositories must provide valid signatures on all future installs and updates. Existing installed versions are not retroactively verified.");
+        AddonUi.actionRow(trustCard,"Pin publisher key","Use a separately verified public key, never a private key.",v->{
             LinearLayout fields=SpotifyStyle.column(screen);
             EditText repo=new EditText(screen), key=new EditText(screen);
             repo.setHint("owner/repository");repo.setSingleLine(true);SpotifyStyle.style(repo);
@@ -324,10 +329,13 @@ final class AddonSettings {
                         }catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();}
                     }).show();
         });
+        AddonUi.label(content,"Pinned keys");
+        if(trust.keys().isEmpty())AddonUi.empty(content,"No keys pinned","Packages remain manually reviewable until a publisher key is trusted.");
         for(java.util.Map.Entry<String,String> item:trust.keys().entrySet()){
             String fingerprint;
             try{fingerprint=PublisherTrust.fingerprint(item.getValue());}catch(Exception e){fingerprint="Invalid key";}
-            AddonUi.actionRow(content,item.getKey(),fingerprint,v->new AlertDialog.Builder(screen)
+            LinearLayout card=AddonUi.card(content);
+            AddonUi.actionRow(card,item.getKey(),fingerprint,v->new AlertDialog.Builder(screen)
                     .setTitle("Remove trust for "+item.getKey()+"?")
                     .setMessage("Future packages from this repository will no longer require signatures.")
                     .setNegativeButton("Cancel",null).setPositiveButton("Remove",(d,w)->{
@@ -418,19 +426,35 @@ final class AddonSettings {
         });
         AddonUi.toggleRow(settings,"Install signed updates automatically","Off by default. Only enabled, individually opted-in add-ons with the same verified key and no new permissions.",center.autoInstall(),(button,on)->center.setAutoInstall(on));
         AddonUi.infoRow(settings,"Last scan",center.lastScan()==0?"Not checked yet":new java.util.Date(center.lastScan()).toString());
+        View marker=content.getChildAt(0);
         AddonUi.primary(settings,center.busy()?"Scan in progress":"Check all updates",v->{
             boolean started=center.request(true,()->new Handler(Looper.getMainLooper()).post(()->{
-                if(content.isAttachedToWindow())Toast.makeText(screen,"Update scan complete. Refresh the Updates tab.",Toast.LENGTH_SHORT).show();
+                if(content.isAttachedToWindow() && content.getChildAt(0)==marker)updates(screen,content,store);
             }));
             Toast.makeText(screen,started?"Checking installed add-ons":"Scan already running or safe mode is on",Toast.LENGTH_SHORT).show();
         });
         AddonUi.actionRow(settings,"Refresh results","Show latest scan results",v->updates(screen,content,store));
+        AddonUi.label(content,"Installed packages");
+        if(store.list().isEmpty())AddonUi.empty(content,"No updates to check","Installed add-ons will appear here.");
         for(AddonStore.Entry entry:store.list()){
             UpdateCenter.Candidate candidate=center.candidate(entry);
             String status=candidate==null?"Not checked":candidate.status+(candidate.version>entry.addon.version?" · v"+candidate.version:"");
             LinearLayout card=AddonUi.card(content);
             AddonUi.actionRow(card,entry.addon.name,"Installed v"+entry.addon.version+" · "+status,v->
                     download(screen,content,store,entry.source,entry,null));
+        }
+    }
+
+    private static String permissionDescription(String scope){
+        switch(scope){
+            case "player.read":return "Read the currently playing track and supported context.";
+            case "player.skip":return "Request skipping the current song.";
+            case "player.play":return "Request starting a playlist or album.";
+            case "playlist.read":return "Read a bounded snapshot of the current playlist.";
+            case "storage.local":return "Keep private add-on data on this device.";
+            case "logs.write":return "Write local diagnostic logs.";
+            case "notifications.show":return "Show short on-screen notifications.";
+            default:return "Additional package permission.";
         }
     }
 
@@ -489,17 +513,36 @@ final class AddonSettings {
                         Toast.makeText(screen, "No newer compatible version", Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    new AlertDialog.Builder(screen).setTitle(addon.name + " · v" + addon.version)
-                            .setMessage("Publisher: " + AddonSource.publisher(pinned) + "\nID: " + addon.id +
-                                    "\nPermissions: " + permissions(addon) + "\nRuntime: " + addon.runtime +
-                                    (addon.script == null ? "\nMessage: " + addon.message : "\nJavaScript source:\n" + addon.script) +
-                                    "\nSignature: " + (verifiedKey == null ? "Unverified publisher (no pinned key)" : "Verified against pinned publisher key") +
-                                    "\nSHA-256 (download fingerprint):\n" + hash +
-                                    "\nInstalls disabled. Enable separately after review.")
-                            .setNegativeButton("Cancel", null).setPositiveButton("Install", (d,w) ->
-                                    change(screen, content, () -> {
-                                        trust.installReviewed(store,reviewed,addon,pinned,verifiedKey);
-                                    })).show();
+                    page(screen,content,store,"Review package");
+                    LinearLayout summary=AddonUi.card(content);
+                    AddonUi.infoRow(summary,addon.name,"Version "+addon.version+" · "+addon.runtime);
+                    LinearLayout chips=AddonUi.line(screen);
+                    AddonUi.chip(chips,verifiedKey==null?"Unverified publisher":"Verified signature",verifiedKey!=null);
+                    summary.addView(chips);
+                    AddonUi.infoRow(summary,"Publisher",AddonSource.publisher(pinned));
+                    AddonUi.infoRow(summary,"Package ID",addon.id);
+                    AddonUi.label(content,"Permissions");
+                    LinearLayout scopes=AddonUi.card(content);
+                    for(String scope:new java.util.TreeSet<>(addon.permissions))
+                        AddonUi.infoRow(scopes,scope,permissionDescription(scope));
+                    AddonUi.label(content,"Package details");
+                    LinearLayout details=AddonUi.card(content);
+                    AddonUi.actionRow(details,"Review source","Inspect all downloaded code",v->{
+                        android.widget.ScrollView scroll=new android.widget.ScrollView(screen);
+                        android.widget.TextView code=AddonUi.body(screen,addon.script==null?addon.json():addon.script);
+                        code.setTypeface(android.graphics.Typeface.MONOSPACE);code.setTextIsSelectable(true);
+                        code.setPadding(16,16,16,16);scroll.addView(code);
+                        new AlertDialog.Builder(screen).setTitle("Package source").setView(scroll).setPositiveButton("Close",null).show();
+                    });
+                    AddonUi.infoRow(details,"SHA-256 fingerprint",hash);
+                    AddonUi.infoRow(details,"Activation","The package installs disabled. Enable it separately after reviewing its permissions.");
+                    AddonUi.primary(content,reviewed==null?"Install add-on":"Install update",v->{
+                        new AlertDialog.Builder(screen).setTitle("Confirm installation")
+                            .setMessage("Install "+addon.name+" v"+addon.version+" disabled?")
+                            .setNegativeButton("Cancel",null).setPositiveButton("Install",(d,w)->
+                                change(screen,content,()->trust.installReviewed(store,reviewed,addon,pinned,verifiedKey))).show();
+                    });
+                    AddonUi.actionRow(content,"Cancel","Return to installed add-ons",v->build(screen,content));
                 });
             } catch (Exception error) {
                 new Handler(Looper.getMainLooper()).post(() -> {
