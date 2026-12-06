@@ -63,7 +63,7 @@ public final class AddonPackage {
         JSONObject rule = obj.getJSONObject("rule");
         if (rule.length() != 3 || !"trackChanged".equals(rule.get("event")) ||
                 !"toast".equals(rule.get("action"))) throw new JSONException("Unsupported rule");
-        return new AddonPackage(id, name, version, string(rule, "message", 120), null, runtime, obj.toString());
+        return new AddonPackage(id, name, version, string(rule, "message", 120), null, runtime, obj.toString(), api, scopes);
     }
 
     private static int integer(JSONObject obj, String key) throws JSONException {
