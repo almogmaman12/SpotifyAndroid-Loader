@@ -33,6 +33,17 @@ public class ScriptV2Test {
         assertThrows(JSONException.class, () -> result(pkg(1,true),"x".repeat(513)));
         assertThrows(JSONException.class, () -> ScriptResult.parse(pkg(1,true), "{\"toast\":\"bad\",\"log\":\"\",\"storage\":{}}"));
     }
+    @Test public void staleApprovalCannotEnableOrUpdateReplacement() throws Exception {
+        store.install(pkg(1,false),SOURCE);
+        AddonStore.Entry first = store.list().get(0);
+        store.install(pkg(2,true),SOURCE);
+        assertThrows(JSONException.class, () -> store.setEnabledReviewed(first));
+        assertThrows(JSONException.class, () -> store.installReviewedUpdate(first,pkg(3,true),SOURCE));
+        assertFalse(store.list().get(0).enabled);
+        store.setEnabledReviewed(store.list().get(0));
+        assertTrue(store.list().get(0).enabled);
+    }
+
     @Test public void persistsAndRollsBackWithoutStaleWrites() throws Exception {
         AddonPackage first = pkg(1,true);
         store.install(first,SOURCE);

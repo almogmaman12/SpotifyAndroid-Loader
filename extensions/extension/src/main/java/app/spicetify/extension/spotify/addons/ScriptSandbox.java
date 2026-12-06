@@ -75,7 +75,7 @@ final class ScriptSandbox {
                 "get:deny,set:deny,remove:deny") + "})," +
                 "Logs:Object.freeze({info:" + (addon.permissions.contains("logs.write") ?
                 "s=>{if(typeof s!=='string'||s.length>240)throw Error('Invalid log');log=s;}" : "deny") + "})});" +
-                "(function(Spotify){'use strict';\\n".replace("\\n","\n") + addon.script + "\n})(Spotify);" +
+                "(function(Spotify){'use strict';\n" + addon.script + "\n})(Spotify);" +
                 "for(const fn of listeners) fn(track); return stringify({toast,log,storage:data});})()";
     }
 

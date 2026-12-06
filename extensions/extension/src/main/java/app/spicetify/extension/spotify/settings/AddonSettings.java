@@ -34,7 +34,7 @@ final class AddonSettings {
                         if (!on) change(screen, content, () -> store.setEnabled(id, false));
                         else new AlertDialog.Builder(screen).setTitle("Enable " + entry.addon.name)
                                 .setMessage("Grant these permissions? " + permissions(entry.addon) + "\n" + (entry.addon.script != null ? "Runs JavaScript in the Android sandbox, if supported." : "No JavaScript."))
-                                .setPositiveButton("Enable", (d, w) -> change(screen, content, () -> store.setEnabled(id, true)))
+                                .setPositiveButton("Enable", (d, w) -> change(screen, content, () -> store.setEnabledReviewed(entry)))
                                 .setNegativeButton("Cancel", (d,w) -> build(screen, content))
                                 .setOnCancelListener(d -> build(screen, content)).show();
                     });
@@ -115,7 +115,10 @@ final class AddonSettings {
                                     "\nSHA-256 (download fingerprint, not a signature):\n" + hash +
                                     "\nInstalls disabled. Enable separately after review.")
                             .setNegativeButton("Cancel", null).setPositiveButton("Install", (d,w) ->
-                                    change(screen, content, () -> store.install(addon, pinned))).show();
+                                    change(screen, content, () -> {
+                                        if (expected == null) store.install(addon, pinned);
+                                        else store.installReviewedUpdate(expected, addon, pinned);
+                                    })).show();
                 });
             } catch (Exception error) {
                 new Handler(Looper.getMainLooper()).post(() -> {

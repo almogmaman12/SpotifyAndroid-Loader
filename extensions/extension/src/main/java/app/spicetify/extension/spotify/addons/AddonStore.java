@@ -89,11 +89,34 @@ public final class AddonStore {
         }
     }
 
+    /** Approval is tied to the exact reviewed package, including its permissions. */
+    public void setEnabledReviewed(Entry expected) throws JSONException {
+        synchronized (LOCK) {
+            JSONObject row = require(expected.addon.id);
+            if (!matches(row, expected)) throw new JSONException("Add-on changed; review it again");
+            setEnabled(expected.addon.id, true);
+        }
+    }
+
+    public void installReviewedUpdate(Entry expected, AddonPackage addon, String source) throws JSONException {
+        synchronized (LOCK) {
+            if (!expected.addon.id.equals(addon.id) || !matches(require(expected.addon.id), expected))
+                throw new JSONException("Add-on changed; check for updates again");
+            install(addon, source);
+        }
+    }
+
+    private static boolean matches(JSONObject row, Entry expected) throws JSONException {
+        return expected.revision.equals(row.optString("revision", "")) &&
+                expected.source.equals(row.getString("source")) &&
+                expected.addon.json().equals(row.getString("package"));
+    }
+
     /** Never let an old worker disable a different package version or an updated source. */
     public void failIfCurrent(Entry expected, String reason) throws JSONException {
         synchronized (LOCK) {
             JSONObject row = read(expected.addon.id);
-            if (row == null || !row.getBoolean("enabled") ||
+            if (safeMode() || row == null || !row.getBoolean("enabled") ||
                     !expected.addon.json().equals(row.getString("package")) ||
                     !expected.source.equals(row.getString("source"))) return;
             if (!expected.revision.equals(row.optString("revision", ""))) return;
