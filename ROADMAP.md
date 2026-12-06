@@ -1,0 +1,176 @@
+# SpotifyAndroid Loader — roadmap to 1.0
+
+This is the project's living roadmap. All development is on `main`; use small, reviewable commits and the existing Morphe remote source. No paid hosting is required for the core platform. Version numbers below are milestones, not delivery dates. A checked implementation item is not a substitute for automated checks and on-device validation.
+
+**Last reviewed:** 2026-12-07  
+**Published and device-tested baseline:** Loader 0.6 / bundle 1.6.0.  
+**Current work:** Loader 0.7 / bundle 1.7.0, committed; build and device validation outstanding.  
+**Release gates:** [Check workflow](../../actions/workflows/check.yml) · [Publish preview](../../actions/workflows/release.yml) · [Releases](../../releases).
+
+## Ground rules
+
+- Keep APIs 1–4 and existing user settings compatible; version new contracts and migrate data explicitly.
+- Use the supported Spotify APK/ABI and verify each new native route against evidence before exposing it. Never silently assume desktop Spicetify APIs work on Android.
+- Preserve isolation, bounded execution, safe mode, explicit permissions, signature verification and rollback. No arbitrary native access or account tokens in add-on JavaScript.
+- Keep native UI theme-aware, accessible and usable on phones and tablets; avoid altering unrelated Spotify screens.
+- Use GitHub and local storage by default. Any optional external service must have a documented purpose, privacy boundary and free/local alternative where feasible.
+- Test fixtures stay available for regression testing but are not listed as production add-ons. Publish only real, reviewed packages.
+- A milestone is complete only after its required tests pass and the released build is validated on a real device. Record evidence in this file or linked tests/issues. Do not mark untested capabilities as working.
+
+## Progress so far
+
+| Milestone | Status | Evidence / scope |
+| --- | --- | --- |
+| 0.1 Native loader | Device-tested | Install, toggle, track notifications, persistence, safe mode |
+| 0.2 JavaScript sandbox | Device-tested | Isolated JavaScript on supported Android/WebView |
+| 0.3 Storage and recovery | Device-tested | Storage, logs, diagnostics, reviewed updates |
+| 0.4 Marketplace and distribution | Device-tested | Catalog, search, sources and permanent Morphe remote source |
+| 0.5 Settings and playback | Device-tested | API 3, toggle/text controls, skip-next, update discovery; timeout and rollback verified |
+| 0.6 Advanced APIs | Device-tested, signing pending | API 4, native controls and pages, playlist snapshots, context playback implementation, signed update policy, diagnostics, catalog metadata; user confirmed general UI and snapshot functionality, but full native command and signed OTA coverage remains open |
+| 0.7 Interface redesign | Implemented, validation pending | New installed, marketplace, update, source, review and developer screens; one-time demo cleanup |
+| 0.8 Spotify integration | Planned | Full playback, timeline, queue, library, lyrics and events |
+| 0.9 UI extension framework | Planned | Player buttons, menus, sheets, pages, widgets, themes |
+| 0.10 Developer platform | Planned | Development server, live reload, console, SDK, profiling, emulator |
+| 0.11 Marketplace ecosystem | Planned | Discovery, verified publishers, publishing, reviews |
+| 0.12 Security and reliability | Planned | Recovery, permissions, backups, dependencies, resource limits |
+| 0.13 Release infrastructure | Planned | Website, dedicated add-on repository, channels, compatibility automation |
+| 1.0 Stable public release | Planned | All release gates and core capabilities validated |
+
+## 0.7 — finish the interface refresh
+
+- [x] Retire first-party development add-ons from both public catalogs.
+- [x] Implement one-time cleanup matching exact official fixture IDs, repository and paths; preserve third-party add-ons.
+- [x] Redesign Installed, Marketplace, Updates, Sources, custom settings, developer tools and package review.
+- [x] Add inline marketplace search, status/empty/loading/error states, and grouped controls.
+- [ ] Resolve or rerun the latest CI dependency failure (Robolectric nativeruntime-dist-compat resolution/transform).
+- [ ] Confirm full Check workflow succeeds, publish 1.7.0 and test remote Morphe installation.
+- [ ] Device-test every redesigned screen, theme colors, accessibility, phone/tablet layout, and cleanup while retaining real third-party data.
+- [ ] Verify install/review, permissions, settings, rollback, safe mode, update discovery and sources still work.
+
+**Exit gate:** successful build and publication; user confirms the new UI and cleanup on-device.
+
+## 0.8 — Spotify integration
+
+### Playback and timeline
+- [x] Existing current track metadata, skip-next, context snapshot and play-context implementation.
+- [ ] Verify native play-context command on-device.
+- [ ] Play/resume, pause, previous track and seek, with distinct permission-gated commands.
+- [ ] Current playback position (milliseconds), duration, progress, playing/paused state, shuffle and repeat state.
+- [ ] Expose current playlist position separately from playback time and shuffled queue position; handle repeated tracks using stable track identity where available.
+- [ ] Volume read/control; distinguish app/device volume and never exceed documented native capabilities.
+
+### Queue, playlists, library and lyrics
+- [x] Bounded read-only snapshot of current playlist (first 32 playable tracks).
+- [ ] Paginated playlist reads, total track count, actual track index and previous/upcoming playlist tracks.
+- [ ] Actual queue including shuffle order; add/remove/reorder upcoming tracks with explicit scopes and conflict handling.
+- [ ] Create, edit and manage playlists; read/write scopes separate, validated identifiers, user confirmation for destructive operations.
+- [ ] Library API for saved songs, albums and artists with pagination and bounded results.
+- [ ] Synchronized lyrics where available, with timestamps, availability reporting and applicable access rights; no fabricated lyrics or access bypass.
+
+### Events and lifecycle
+- [x] Track-change and context-change events implemented.
+- [ ] Playback state, pause, resume, seek, shuffle, repeat and queue-change events.
+- [ ] Startup/shutdown events and bounded scheduled tasks with cancellation, lifecycle awareness, quotas and no unbounded background polling.
+- [ ] Distinguish event snapshots, dropped/coalesced events and stale state in SDK documentation.
+- [ ] Verify request/response formats and supported Spotify versions; add native parser and permission tests for each capability.
+
+**Exit gate:** all exposed commands and events tested on a supported APK; no player regressions, feedback loops or arbitrary native routes. Unsupported routes stay explicitly unavailable.
+
+## 0.9 — UI extension framework
+
+- [x] Declarative native add-on pages and toggle/text/number/slider/select/color settings.
+- [ ] Now Playing custom buttons and actions with placement limits.
+- [ ] Song, album and playlist context menu integration.
+- [ ] Custom bottom sheets with bounded interactive controls.
+- [ ] Custom navigation pages inside Spotify, with consistent back navigation and lifecycle.
+- [ ] Home screen widgets for statistics, shortcuts and recommendations.
+- [ ] Dynamic native UI updates while pages are open; validated data bindings and event handling, no arbitrary Android view or HTML execution.
+- [ ] Add-on theme presets compatible with Spotify themes; preview, reset and safe fallback.
+- [ ] UI permission scopes, collision handling, stable IDs, accessibility and phone/tablet layouts.
+- [ ] Remove contributed UI immediately when an add-on is disabled, removed or safe mode is active.
+
+**Exit gate:** every contribution type works on-device, supports safe removal and preserves stock Spotify behavior when disabled.
+
+## 0.10 — developer platform
+
+- [x] Basic TypeScript declarations, package tooling, runtime reload, source inspection and bounded log history.
+- [ ] Complete TypeScript SDK with versioned types, documented permissions and type checking.
+- [ ] Desktop local development server (no paid hosting, explicit device pairing and authenticated access).
+- [ ] Live hot reload for development packages without repatching; opt-in developer mode, isolation from production trust and reviewed permissions.
+- [ ] JavaScript console with real-time local logs/errors and filtering; no unrestricted eval into Spotify.
+- [ ] Add-on profiler for execution duration, memory/resource usage where measurable, failures and dropped events.
+- [ ] Add-on templates and scaffolding CLI with example manifests, validation and tests.
+- [ ] API documentation website with complete reference, migration guide, permissions and examples.
+- [ ] Browser-based emulator for supported add-on APIs, fixtures and native UI approximations; clearly distinguish simulated from device behavior.
+- [ ] Developer test harness with deterministic event replay and sandbox/output validation.
+
+**Exit gate:** a developer can scaffold, test, debug, hot reload and package an add-on without rebuilding the loader; real-device verification remains required.
+
+## 0.11 — marketplace ecosystem
+
+### Trust prerequisite (start immediately, before wider automatic OTA)
+- [x] RSA-SHA256 package signature support, public-key pinning, signing tooling and opt-in signed auto-install policy.
+- [ ] Establish official publisher key under the owner's control; never commit or transmit the private key. Encrypted backup and rotation/revocation procedure.
+- [ ] Publish signed production packages; independently distribute the public key and fingerprint.
+- [ ] Device-test valid, tampered, unsigned, wrong-key, path-changed and permission-escalating updates.
+- [ ] End-to-end signed automatic update and rollback test, including opt-out, disabled add-ons and safe mode. Do not treat existing unsigned installs as verified.
+
+### Discovery and publishing
+- [x] Catalog search, custom sources, category/developer text and changelog metadata.
+- [ ] Add-on icons and screenshots, bounded downloads/cache, accessible descriptions and safe formats.
+- [ ] Featured and popular add-ons using transparent criteria and genuine metrics.
+- [ ] Category filters, sorting and installed/update/compatibility filters.
+- [ ] Developer profiles and repository links.
+- [ ] Version history, per-release changelogs and reviewed rollback choices.
+- [ ] Compatibility indicators for loader API, Spotify version, Android/WebView and required capabilities.
+- [ ] Verified publisher indicators based on actual cryptographic trust, never self-asserted catalog metadata.
+- [ ] GitHub-based package publishing automation and catalog update workflow.
+- [ ] User reviews and ratings, potentially using GitHub Discussions; only genuine feedback, moderation and opt-in.
+- [ ] Publish an initial curated selection of useful production add-ons (no test fixtures in the public catalog).
+
+**Exit gate:** signed production packages install and update reliably; marketplace data is validated; no unverified publisher badge or fabricated ratings.
+
+## 0.12 — security and reliability
+
+- [x] Bounded JavaScript execution, timeout protection, safe mode, permissions and single-version rollback.
+- [ ] Crash-loop detection and automatic safe mode after repeated attributable failures, with recovery UI.
+- [ ] Per-add-on permission management and re-review on scope changes; immediate enforcement and stale-worker cancellation.
+- [ ] Dependency resolution, conflict detection, cycle rejection and compatibility checks; no silent dependency execution.
+- [ ] Export/import installed add-on list and settings; explicit user choice for data, schema validation, preview, backups and no secrets in exports.
+- [ ] Configurable network access with explicit per-domain permission, HTTPS, size/time/rate limits, no local/private address access by default, no implicit cookies or tokens.
+- [ ] Per-add-on resource monitoring, execution quotas, bounded concurrency and diagnostics; keep Spotify responsive.
+- [ ] Durable update transaction and recovery tests covering interrupted install, rollback, corrupted state, trust revocation and restart.
+- [ ] Security regression suite and threat model; verify permission, signature, path, parsing, UI and network boundaries.
+- [ ] Document recovery steps and provide a user-visible way to disable all add-ons.
+
+**Exit gate:** safe behavior under malicious/malformed packages, timeouts, crashes, offline state and interrupted updates; no high-severity known security regressions.
+
+## 0.13 — project and release infrastructure
+
+- [ ] Public project website with real screenshots, installation guide, changelog and roadmap.
+- [ ] Dedicated add-on repository separate from the loader; plan migration without breaking current source URLs or trust.
+- [ ] Automated marketplace submission checks: schema, package hashes, signatures, permissions, compatibility, size limits, review and provenance.
+- [ ] Stable, beta and developer release channels with explicit opt-in and separate manifests; stable users never receive beta builds implicitly.
+- [ ] Automated compatibility checks for new Spotify versions using legally available target APKs and ABI evidence; no redistribution of Spotify APKs.
+- [ ] Centralized documentation, release notes, compatibility matrix and migration instructions.
+- [ ] Preserve the existing remote Morphe source and signed APK update path; test updates from supported old releases.
+- [ ] CI artifact validation and reproducible build instructions, release recovery, backup and versioning procedures.
+- [ ] Maintain GitHub-only/free core infrastructure; optional services require a separate decision.
+
+**Exit gate:** repeatable release workflow, documented onboarding, tested channels and compatibility checks.
+
+## 1.0 — stable public platform
+
+- [ ] All earlier mandatory exit gates satisfied; unsupported or optional features explicitly documented rather than silently promised.
+- [ ] Stable versioned SDK and deprecation/migration policy.
+- [ ] Production marketplace with verified packages and published submission guidelines.
+- [ ] Successful clean installation, migration, OTA, rollback, safe-mode and backup/restore matrix.
+- [ ] Real-device coverage for supported Android/WebView/Spotify combinations; phone and tablet UI acceptance.
+- [ ] Performance and reliability baseline, regression budget and security review.
+- [ ] Public stable release, support/reporting guide and maintenance plan.
+
+## How to track progress
+
+For every task, record its implementation commit, automated test result and device evidence when relevant. Check a box only when its stated scope is satisfied. Keep partial implementations explicitly marked. Update the roadmap when a milestone is started or completed, or a blocker is discovered. The current main branch and release manifest, not this document alone, determine what has actually shipped.
+
+**Immediate order:** finish 0.7 validation; establish official signing and test signed OTA; implement 0.8 verified native routes in small increments; then proceed with 0.9–1.0. Website/docs and publisher setup can be developed in parallel without blocking native API research.

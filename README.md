@@ -1,6 +1,6 @@
 # SpotifyAndroid Loader
 
-Experimental add-on platform built on the upstream Spicetify Android patches. See the [loader development and installation guide](docs/addons.md) and [first add-on](examples/track-notifier/addon.json). The loader supports restricted declarative rules and an experimental [JavaScript SDK](sdk/README.md). Loader 0.3 has been device-tested; 0.4 marketplace is experimental.
+Experimental add-on platform built on the upstream Spicetify Android patches. See the [loader development and installation guide](docs/addons.md), [JavaScript SDK](sdk/README.md), and **[development roadmap to 1.0](ROADMAP.md)**. Loader 0.6 is the published, device-tested baseline; Loader 0.7's interface redesign is awaiting validation. Development examples remain available for SDK and regression testing, not as public marketplace entries.
 
 ## Upstream Spicetify Android patches
 
@@ -14,7 +14,7 @@ This repository publishes patch source and bundles, not Spotify APKs.
 
 [**Upstream Spicetify source (does not contain this loader)**](https://morphe.software/add-source?github=spicetify/morphe-patches/tree/main)
 
-For this fork, use a verified fork-built patch bundle. The upstream source above does not contain the loader. The fork remote source is available from the [published preview](https://github.com/almogmaman12/SpotifyAndroid-Loader/releases/tag/v1.4.0-loader). See [loader release instructions](docs/releases.md).
+For this fork, use a verified fork-built patch bundle. The upstream source above does not contain the loader. The fork remote source is available from the [published previews](https://github.com/almogmaman12/SpotifyAndroid-Loader/releases). See [loader release instructions](docs/releases.md).
 
 ## Patches
 
