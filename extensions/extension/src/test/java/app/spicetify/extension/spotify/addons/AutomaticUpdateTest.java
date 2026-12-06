@@ -1,7 +1,7 @@
 package app.spicetify.extension.spotify.addons;
 
 import android.content.Context;
-import androidx.test.core.app.ApplicationProvider;
+import org.robolectric.RuntimeEnvironment;
 import org.json.JSONObject;
 import org.json.JSONArray;
 import org.junit.Test;
@@ -21,7 +21,8 @@ public class AutomaticUpdateTest {
         return AddonPackage.parse(p.put("version",version).put("permissions",permissions).toString());
     }
     @Test public void onlyExplicitSignedSamePermissionUpdates()throws Exception{
-        Context context=ApplicationProvider.getApplicationContext();
+        Context context=RuntimeEnvironment.getApplication();
+        context.getSharedPreferences("spotify_android_addons_v1",Context.MODE_PRIVATE).edit().clear().commit();
         AddonStore store=new AddonStore(context);
         store.installVerified(null,pkg(1,false),SOURCE,"fingerprint");
         store.setEnabled("test",true);

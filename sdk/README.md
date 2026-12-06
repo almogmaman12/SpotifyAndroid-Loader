@@ -23,3 +23,5 @@ Types: toggle, text, slider and number (integer min/max/default; range no wider 
 
 ## API 4
 javascript-v4 supports Spotify.Player.state(), Spotify.Events.on("contextChanged", handler), Spotify.Player.playContext(uri) (player.play permission, playlist/album URI only, shared 30-second command cooldown), and Spotify.Playlists.current() (playlist.read permission, bounded first 32 playable tracks of the current playlist, may return null or incomplete cached data). These are not a general queue or playlist editing API. API 4 callbacks run on observed events, not continuously.
+
+API 4 packages may include pages (up to three), each with title and rows (1–8). A row is {type:"info",label,text} or {type:"setting",key} referencing an existing setting. Pages are native and bounded; no arbitrary views or HTML. Developer tools show the installed source, last 20 local log entries and reviewed latest-version loading. Editing a setting opens the add-on settings screen after saving. See examples/advanced-settings.

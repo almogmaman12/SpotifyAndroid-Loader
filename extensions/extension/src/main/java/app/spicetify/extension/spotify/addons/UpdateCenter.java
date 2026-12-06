@@ -16,6 +16,7 @@ import org.json.JSONException;
 
 /** Checks are bounded to one worker, while Spotify's process is alive. No downloaded code runs here. */
 public final class UpdateCenter {
+    private static final Object INSTALL_LOCK=new Object();
     private static final long INTERVAL=6*60*60*1000L;
     private static final AtomicBoolean STARTED=new AtomicBoolean(), BUSY=new AtomicBoolean();
     private static final ScheduledExecutorService WORKER=Executors.newSingleThreadScheduledExecutor(r->{
@@ -35,9 +36,9 @@ public final class UpdateCenter {
         prefs=app.getSharedPreferences("spotify_android_update_center",Context.MODE_PRIVATE);
     }
     public boolean autoInstall(){return prefs.getBoolean("autoInstall",false);}
-    public void setAutoInstall(boolean on){prefs.edit().putBoolean("autoInstall",on).apply();}
+    public void setAutoInstall(boolean on){synchronized(INSTALL_LOCK){prefs.edit().putBoolean("autoInstall",on).apply();}}
     public boolean automatic(){return prefs.getBoolean("automatic",true);}
-    public void setAutomatic(boolean on){prefs.edit().putBoolean("automatic",on).apply();}
+    public void setAutomatic(boolean on){synchronized(INSTALL_LOCK){prefs.edit().putBoolean("automatic",on).apply();}}
     public long lastScan(){return prefs.getLong("lastScan",0);}
     public boolean busy(){return BUSY.get();}
     public Candidate candidate(AddonStore.Entry entry){
@@ -95,7 +96,9 @@ public final class UpdateCenter {
                             String verified=trust.check(source,raw);
                             version=addon.version;
                             status=verified==null?"Update available · review required":"Signed update available";
-                            if(autoInstall() && automatic() && !store.safeMode() && trust.installAutomatic(store,entry,addon,source,verified)){
+                            boolean installed;
+                            synchronized(INSTALL_LOCK){installed=autoInstall() && automatic() && !store.safeMode() && trust.installAutomatic(store,entry,addon,source,verified);}
+                            if(installed){
                                 status="Automatically installed v"+addon.version;
                                 AddonRuntime.reload(app);
                             }

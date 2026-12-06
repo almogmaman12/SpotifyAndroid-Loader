@@ -1,6 +1,6 @@
 {
-  "api": 3,
-  "runtime": "javascript-v3",
+  "api": 4,
+  "runtime": "javascript-v4",
   "id": "advanced-settings",
   "name": "Advanced Settings Demo",
   "version": 1,
@@ -48,5 +48,29 @@
       "section": "Appearance"
     }
   ],
-  "script": "Spotify.Events.on('trackChanged', () => { const message = 'Level '+Spotify.Settings.get('level')+' / Count '+Spotify.Settings.get('count')+' / '+Spotify.Settings.get('mode')+' / '+Spotify.Settings.get('color'); Spotify.Logs.info(message); if(Spotify.Settings.get('mode')!=='Silent') Spotify.Notifications.toast(message); });"
+  "script": "Spotify.Events.on('trackChanged', () => { const message = 'Level '+Spotify.Settings.get('level')+' / Count '+Spotify.Settings.get('count')+' / '+Spotify.Settings.get('mode')+' / '+Spotify.Settings.get('color'); Spotify.Logs.info(message); if(Spotify.Settings.get('mode')!=='Silent') Spotify.Notifications.toast(message); });",
+  "pages": [
+    {
+      "title": "Control panel",
+      "rows": [
+        {
+          "type": "info",
+          "label": "Demo dashboard",
+          "text": "Change native settings, then play a different track to observe the values in the log."
+        },
+        {
+          "type": "setting",
+          "key": "level"
+        },
+        {
+          "type": "setting",
+          "key": "mode"
+        },
+        {
+          "type": "setting",
+          "key": "color"
+        }
+      ]
+    }
+  ]
 }

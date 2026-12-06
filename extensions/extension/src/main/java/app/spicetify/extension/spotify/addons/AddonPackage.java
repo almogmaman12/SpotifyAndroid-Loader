@@ -15,9 +15,10 @@ public final class AddonPackage {
     public final int api;
     public final Set<String> permissions;
     public final java.util.List<AddonSetting> settings;
+    public final java.util.List<AddonPage> pages;
     private final String json;
 
-    private AddonPackage(String id, String name, int version, String message, String script, String runtime, String json, int api, Set<String> permissions, java.util.List<AddonSetting> settings) {
+    private AddonPackage(String id, String name, int version, String message, String script, String runtime, String json, int api, Set<String> permissions, java.util.List<AddonSetting> settings, java.util.List<AddonPage> pages) {
         this.id = id;
         this.name = name;
         this.version = version;
@@ -26,6 +27,7 @@ public final class AddonPackage {
         this.runtime = runtime;
         this.json = json;
         this.api = api;
+        this.pages=java.util.Collections.unmodifiableList(new java.util.ArrayList<>(pages));
         this.settings = java.util.Collections.unmodifiableList(new java.util.ArrayList<>(settings));
         this.permissions = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(permissions));
     }
@@ -39,7 +41,8 @@ public final class AddonPackage {
         JSONObject obj = new JSONObject(raw);
         String runtime = string(obj, "runtime", 32);
         int api = integer(obj, "api");
-        if ((obj.length() != 7 && !(api >= 3 && obj.length() == 8 && obj.has("settings"))) || !((api == API && ("rules-v1".equals(runtime) || "javascript-v1".equals(runtime))) ||
+        int expectedFields=7+(api>=3 && obj.has("settings")?1:0)+(api==4 && obj.has("pages")?1:0);
+        if (obj.length()!=expectedFields || !((api == API && ("rules-v1".equals(runtime) || "javascript-v1".equals(runtime))) ||
                 (api == 2 && "javascript-v2".equals(runtime)) || (api == 3 && "javascript-v3".equals(runtime)) || (api == 4 && "javascript-v4".equals(runtime)))) throw new JSONException("Unsupported package format");
         String id = string(obj, "id", 64);
         if (!id.matches("[a-z0-9][a-z0-9._-]{0,63}")) throw new JSONException("Invalid add-on ID");
@@ -58,16 +61,17 @@ public final class AddonPackage {
                 (api < 3 && scopes.contains("player.skip")) || (api < 4 && (scopes.contains("player.play") || scopes.contains("playlist.read"))))
             throw new JSONException("Invalid permissions for API " + api);
         java.util.List<AddonSetting> settings = api >= 3 && obj.has("settings") ? AddonSetting.parse(obj.getJSONArray("settings")) : java.util.Collections.emptyList();
+        java.util.List<AddonPage> pages=api==4 && obj.has("pages")?AddonPage.parse(obj.getJSONArray("pages"),settings):java.util.Collections.emptyList();
         if (runtime.startsWith("javascript-")) {
             Object source = obj.get("script");
             if (!(source instanceof String) || ((String) source).trim().isEmpty() || ((String) source).length() > 16000)
                 throw new JSONException("Invalid JavaScript source");
-            return new AddonPackage(id, name, version, null, (String) source, runtime, obj.toString(), api, scopes, settings);
+            return new AddonPackage(id, name, version, null, (String) source, runtime, obj.toString(), api, scopes, settings, pages);
         }
         JSONObject rule = obj.getJSONObject("rule");
         if (rule.length() != 3 || !"trackChanged".equals(rule.get("event")) ||
                 !"toast".equals(rule.get("action"))) throw new JSONException("Unsupported rule");
-        return new AddonPackage(id, name, version, string(rule, "message", 120), null, runtime, obj.toString(), api, scopes, settings);
+        return new AddonPackage(id, name, version, string(rule, "message", 120), null, runtime, obj.toString(), api, scopes, settings, pages);
     }
 
     private static int integer(JSONObject obj, String key) throws JSONException {

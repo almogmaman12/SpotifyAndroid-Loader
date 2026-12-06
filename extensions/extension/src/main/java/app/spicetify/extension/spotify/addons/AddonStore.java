@@ -241,11 +241,31 @@ public final class AddonStore {
             if (!isCurrent(expected)) return false;
             JSONObject row = require(expected.addon.id);
             if (expected.addon.permissions.contains("storage.local")) row.put("storage", ScriptResult.validateStorage(result.storage));
-            if (expected.addon.permissions.contains("logs.write")) row.put("log", result.log);
+            if (expected.addon.permissions.contains("logs.write")) {
+                row.put("log", result.log);
+                if(!result.log.isEmpty()){
+                    org.json.JSONArray history=row.optJSONArray("history"), next=new org.json.JSONArray();
+                    if(history!=null)for(int i=Math.max(0,history.length()-19);i<history.length();i++)next.put(history.getString(i));
+                    next.put(new java.util.Date().toString()+" · "+result.log);
+                    row.put("history",next);
+                }
+            }
             row.put("runs", Math.min((long)row.optInt("runs", 0) + 1, Integer.MAX_VALUE))
                     .put("lastRun", System.currentTimeMillis());
             write(expected.addon.id, row);
             return true;
+        }
+    }
+
+    public String diagnosticHistory(Entry expected) throws JSONException {
+        synchronized(LOCK){
+            JSONObject row=require(expected.addon.id);
+            if(!matches(row,expected))throw new JSONException("Add-on changed; refresh");
+            org.json.JSONArray history=row.optJSONArray("history");
+            if(history==null)return "No log history";
+            StringBuilder text=new StringBuilder();
+            for(int i=0;i<history.length();i++)text.append(history.getString(i)).append('\n');
+            return text.toString();
         }
     }
 

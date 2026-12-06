@@ -13,6 +13,7 @@ import app.spicetify.extension.spotify.addons.AddonPackage;
 import app.spicetify.extension.spotify.addons.AddonSource;
 import app.spicetify.extension.spotify.addons.AddonStore;
 import app.spicetify.extension.spotify.addons.AddonSetting;
+import app.spicetify.extension.spotify.addons.AddonPage;
 import app.spicetify.extension.spotify.addons.PublisherTrust;
 import app.spicetify.extension.spotify.addons.UpdateCenter;
 import app.spicetify.extension.spotify.extensions.AddonRuntime;
@@ -31,6 +32,7 @@ final class AddonSettings {
         SpotifyStyle.actionRow(content, "Install or update from GitHub",
                 "Use a commit-pinned raw JSON link. Review the package before installing.", view -> install(screen, content, store));
         SpotifyStyle.actionRow(content, "Refresh status", "Show current add-on state and recent errors.", view -> build(screen, content));
+        SpotifyStyle.actionRow(content,"Developer tools","Inspect installed source and recent local logs.",v->developer(screen,content,store));
         SpotifyStyle.actionRow(content,"Reload add-on runtime","Rebuild active listeners without restarting Spotify.",v->{AddonRuntime.reload(screen);Toast.makeText(screen,"Runtime reloaded",Toast.LENGTH_SHORT).show();});
         SpotifyStyle.sectionTitle(content, "Installed add-ons", true);
         if (store.list().isEmpty()) SpotifyStyle.infoRow(content, "No add-ons installed", "Install a compatible rules-v1 or javascript-v1/v2/v3/v4 package.");
@@ -46,6 +48,7 @@ final class AddonSettings {
                                 .setNegativeButton("Cancel", (d,w) -> build(screen, content))
                                 .setOnCancelListener(d -> build(screen, content)).show();
                     });
+            for(AddonPage page:entry.addon.pages)SpotifyStyle.actionRow(content,entry.addon.name+" · "+page.title,"Open custom page",v->customPage(screen,content,store,entry,page));
             if (!entry.addon.settings.isEmpty()) SpotifyStyle.actionRow(content,"Settings: "+entry.addon.name,"Configure this add-on",v->addonSettings(screen,content,store,entry));
             if (!entry.signer.isEmpty()) SpotifyStyle.toggleRow(content,"Auto-update: "+entry.addon.name,"Same signing key, runtime and no new permissions.",entry.autoUpdate,(button,on)->change(screen,content,()->store.setAutoUpdate(entry,on)));
             if (entry.addon.script != null) SpotifyStyle.actionRow(content, "Diagnostics: " + entry.addon.name,
@@ -67,6 +70,39 @@ final class AddonSettings {
                             .setPositiveButton("Remove", (d,w) -> change(screen, content, () -> store.remove(id)))
                             .setNegativeButton("Cancel", null).show());
         }
+    }
+
+    private static void developer(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store){
+        page(screen,content,store,"Developer tools");
+        SpotifyStyle.infoRow(content,"Local diagnostics","No remote debugging service; source remains commit-pinned and changes require review.");
+        for(AddonStore.Entry entry:store.list()){
+            SpotifyStyle.actionRow(content,"Source: "+entry.addon.name,entry.source,v->new AlertDialog.Builder(screen)
+                    .setTitle(entry.addon.name+" · v"+entry.addon.version)
+                    .setMessage(entry.addon.script==null?entry.addon.json():entry.addon.script)
+                    .setPositiveButton("Close",null).show());
+            SpotifyStyle.actionRow(content,"Logs: "+entry.addon.name,"Last 20 log entries",v->{
+                try{new AlertDialog.Builder(screen).setTitle(entry.addon.name+" logs").setMessage(store.diagnosticHistory(entry))
+                        .setPositiveButton("Close",null).show();}
+                catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();}
+            });
+            SpotifyStyle.actionRow(content,"Review latest: "+entry.addon.name,"Download and review a higher version without repatching.",v->download(screen,content,store,entry.source,entry,null));
+        }
+    }
+
+    private static void customPage(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,AddonStore.Entry entry,AddonPage model){
+        page(screen,content,store,entry.addon.name+" · "+model.title);
+        try{
+            org.json.JSONObject data=store.settings(entry);
+            for(AddonPage.Row row:model.rows){
+                if(row.key.isEmpty()){SpotifyStyle.infoRow(content,row.label,row.text);continue;}
+                for(AddonSetting setting:entry.addon.settings)if(setting.key.equals(row.key)){
+                    Object value=data.get(setting.key);
+                    if("toggle".equals(setting.type))
+                        SpotifyStyle.toggleRow(content,setting.label,"",Boolean.TRUE.equals(value),(button,on)->saveSetting(screen,content,store,entry,setting.key,on));
+                    else SpotifyStyle.actionRow(content,setting.label,String.valueOf(value),v->editSetting(screen,content,store,entry,setting,value));
+                }
+            }
+        }catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();build(screen,content);}
     }
 
     private static void addonSettings(SpicetifySettingsScreen screen, LinearLayout content, AddonStore store, AddonStore.Entry entry) {
