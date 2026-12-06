@@ -2,12 +2,12 @@ group = "app.spicetify"
 
 patches {
     about {
-        name = "Spicetify Android patches"
-        description = "Spotify Android customization patches compatible with Morphe"
-        source = "https://github.com/spicetify/morphe-patches"
-        author = "Spicetify"
+        name = "SpotifyAndroid Loader"
+        description = "Spotify Android add-on loader built on Spicetify patches"
+        source = "https://github.com/almogmaman12/SpotifyAndroid-Loader"
+        author = "Almog Maman and upstream Spicetify contributors"
         contact = "na"
-        website = "https://github.com/spicetify/morphe-patches"
+        website = "https://github.com/almogmaman12/SpotifyAndroid-Loader"
         license = "GPLv3"
     }
 }

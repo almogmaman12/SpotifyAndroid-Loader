@@ -1,6 +1,6 @@
 # SpotifyAndroid Loader
 
-Experimental add-on platform built on the upstream Spicetify Android patches. See the [loader development and installation guide](docs/addons.md) and [first add-on](examples/track-notifier/addon.json). The loader supports restricted declarative rules and an experimental [JavaScript SDK](sdk/README.md). The sandbox requires on-device verification.
+Experimental add-on platform built on the upstream Spicetify Android patches. See the [loader development and installation guide](docs/addons.md) and [first add-on](examples/track-notifier/addon.json). The loader supports restricted declarative rules and an experimental [JavaScript SDK](sdk/README.md). Loader 0.3 has been device-tested; 0.4 marketplace is experimental.
 
 ## Upstream Spicetify Android patches
 
@@ -14,10 +14,7 @@ This repository publishes patch source and bundles, not Spotify APKs.
 
 [**Upstream Spicetify source (does not contain this loader)**](https://morphe.software/add-source?github=spicetify/morphe-patches/tree/main)
 
-For this fork, use a verified fork-built patch bundle; the inherited upstream bundle link does not contain the loader.
-
-Open this link on Android with Morphe Manager installed to add the stable
-source. Releases are published from `main`.
+For this fork, use a verified fork-built patch bundle. The upstream source above does not contain the loader. The fork remote source becomes available after the first successful **Publish loader preview** workflow. See [loader release instructions](docs/releases.md).
 
 ## Patches
 
@@ -74,26 +71,23 @@ Pixel 8 with a 35,000-track Jellyfin library.
 
 ## Install
 
-Releases are listed on the [releases page](https://github.com/spicetify/morphe-patches/releases).
-Version 1.0.0 was patched with Morphe Manager and tested on a Pixel 8.
+Fork previews are listed on the [releases page](https://github.com/almogmaman12/SpotifyAndroid-Loader/releases). The legacy upstream release links elsewhere in this README are upstream references.
 
 A patched APK uses a different signing certificate from stock Spotify. Installing it with
 the same package name requires removing stock Spotify first, which removes
 its local app data and downloads. Keep Manager's signing key for future
 updates; a different key requires another uninstall.
 
-Use the **Add Spicetify to Morphe** link above, then confirm the source in
-Manager. If you already added this repository manually, keep that source
-instead of adding it again. To add it manually and patch Spotify:
+To add this fork in Morphe after the first successful preview publication (before that, use the Check workflow artifact as a local source):
 
 1. Open **Sources**, select **Add**, and choose **Remote**.
 2. Paste the following source URL, then select **Add**.
 
    ```text
-   https://raw.githubusercontent.com/spicetify/morphe-patches/refs/heads/main/patches-bundle.json
+   https://raw.githubusercontent.com/almogmaman12/SpotifyAndroid-Loader/refs/heads/main/loader-bundle.json
    ```
 
-   If your source uses the former `dev` URL, switch to this `main` URL.
+   Keep this fork source separate from upstream Spicetify.
 
 3. Return to the app list. Spotify appears with the target version
    `9.2.4.2644`, ARM64 build `148916300`.

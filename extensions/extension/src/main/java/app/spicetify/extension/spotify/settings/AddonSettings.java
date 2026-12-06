@@ -132,10 +132,7 @@ final class AddonSettings {
                 new Handler(Looper.getMainLooper()).post(()->{
                     if(!content.isAttachedToWindow()) return;
                     // Do not replace another page the user navigated to during the request.
-                    new AlertDialog.Builder(screen).setTitle(catalog.name)
-                            .setItems(catalog.items.stream().map(i->i.name+" · v"+i.version+"\n"+i.description).toArray(String[]::new),
-                                    (d,index)->catalogDetails(screen,content,store,catalog.items.get(index)))
-                            .setNegativeButton("Close",null).show();
+                    showCatalog(screen, content, store, catalog);
                 });
             } catch(Exception error){
                 new Handler(Looper.getMainLooper()).post(()->{
@@ -143,6 +140,45 @@ final class AddonSettings {
                 });
             } finally {DOWNLOADING.set(false);}
         },"SpotifyAndroid catalog").start();
+    }
+
+    private static void showCatalog(SpicetifySettingsScreen screen, LinearLayout content, AddonStore store, AddonCatalog catalog) {
+        LinearLayout layout = SpotifyStyle.column(screen);
+        EditText search = new EditText(screen);
+        search.setSingleLine(true);
+        search.setHint("Search add-ons");
+        SpotifyStyle.style(search);
+        layout.addView(search);
+        android.widget.ListView list = new android.widget.ListView(screen);
+        layout.addView(list,new LinearLayout.LayoutParams(-1,SpotifyStyle.dp(screen,300)));
+        java.util.List<AddonCatalog.Item> filtered = new java.util.ArrayList<>();
+        android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<>(screen,android.R.layout.simple_list_item_1,new java.util.ArrayList<>());
+        list.setAdapter(adapter);
+        Runnable refresh = () -> {
+            String query = search.getText().toString().toLowerCase(java.util.Locale.ROOT).trim();
+            filtered.clear();
+            adapter.clear();
+            for (AddonCatalog.Item item : catalog.items) {
+                if (!(item.name+" "+item.description+" "+item.id).toLowerCase(java.util.Locale.ROOT).contains(query)) continue;
+                filtered.add(item);
+                adapter.add(item.name+" · v"+item.version+"\n"+item.description);
+            }
+            adapter.notifyDataSetChanged();
+        };
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence text,int start,int count,int after) {}
+            public void onTextChanged(CharSequence text,int start,int before,int count) { refresh.run(); }
+            public void afterTextChanged(android.text.Editable text) {}
+        });
+        refresh.run();
+        AlertDialog dialog = new AlertDialog.Builder(screen).setTitle(catalog.name)
+                .setView(layout).setNegativeButton("Close",null).create();
+        list.setOnItemClickListener((parent,view,index,id)->{
+            AddonCatalog.Item item=filtered.get(index);
+            dialog.dismiss();
+            catalogDetails(screen,content,store,item);
+        });
+        dialog.show();
     }
 
     private static void catalogDetails(SpicetifySettingsScreen screen, LinearLayout content, AddonStore store, AddonCatalog.Item item) {
