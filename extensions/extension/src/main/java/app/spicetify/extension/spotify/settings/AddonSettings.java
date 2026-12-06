@@ -73,21 +73,88 @@ final class AddonSettings {
         page(screen,content,store,entry.addon.name+" settings");
         try{
             org.json.JSONObject data=store.settings(entry);
+            String previousSection="";
             for(AddonSetting setting:entry.addon.settings){
+                if(!setting.section.equals(previousSection) && !setting.section.isEmpty())
+                    SpotifyStyle.sectionTitle(content,setting.section,true);
+                previousSection=setting.section;
                 Object value=data.get(setting.key);
                 if("toggle".equals(setting.type))
                     SpotifyStyle.toggleRow(content,setting.label,"",Boolean.TRUE.equals(value),(button,on)->
                             saveSetting(screen,content,store,entry,setting.key,on));
-                else SpotifyStyle.actionRow(content,setting.label,(String)value,v->{
-                    EditText input=new EditText(screen);
-                    input.setSingleLine(true);SpotifyStyle.style(input);
-                    input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(120)});
-                    input.setText((String)value);
-                    new AlertDialog.Builder(screen).setTitle(setting.label).setView(input).setNegativeButton("Cancel",null)
-                            .setPositiveButton("Save",(d,w)->saveSetting(screen,content,store,entry,setting.key,input.getText().toString())).show();
-                });
+                else SpotifyStyle.actionRow(content,setting.label,String.valueOf(value),v->
+                            editSetting(screen,content,store,entry,setting,value));
             }
         }catch(Exception error){Toast.makeText(screen,error.getMessage(),Toast.LENGTH_LONG).show();build(screen,content);}
+    }
+
+    private static void editSetting(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,AddonStore.Entry entry,AddonSetting setting,Object value){
+        if("select".equals(setting.type)){
+            new AlertDialog.Builder(screen).setTitle(setting.label)
+                    .setSingleChoiceItems(setting.options.toArray(new String[0]),setting.options.indexOf(value),(d,w)->{
+                        d.dismiss();saveSetting(screen,content,store,entry,setting.key,setting.options.get(w));
+                    }).setNegativeButton("Cancel",null).show();
+            return;
+        }
+        if("slider".equals(setting.type)){
+            LinearLayout layout=SpotifyStyle.column(screen);
+            android.widget.TextView label=new android.widget.TextView(screen);
+            label.setText(String.valueOf(value));layout.addView(label);
+            android.widget.SeekBar slider=new android.widget.SeekBar(screen);
+            slider.setMax(setting.max-setting.min);
+            slider.setProgress((Integer)value-setting.min);
+            layout.addView(slider);
+            slider.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener(){
+                public void onProgressChanged(android.widget.SeekBar bar,int progress,boolean user){label.setText(String.valueOf(progress+setting.min));}
+                public void onStartTrackingTouch(android.widget.SeekBar bar){}
+                public void onStopTrackingTouch(android.widget.SeekBar bar){}
+            });
+            new AlertDialog.Builder(screen).setTitle(setting.label).setView(layout).setNegativeButton("Cancel",null)
+                    .setPositiveButton("Save",(d,w)->saveSetting(screen,content,store,entry,setting.key,slider.getProgress()+setting.min)).show();
+            return;
+        }
+        if("color".equals(setting.type)){
+            LinearLayout layout=SpotifyStyle.column(screen);
+            android.widget.TextView preview=new android.widget.TextView(screen);
+            preview.setText("Color preview");preview.setGravity(android.view.Gravity.CENTER);
+            layout.addView(preview,new LinearLayout.LayoutParams(-1,SpotifyStyle.dp(screen,56)));
+            int initial=android.graphics.Color.parseColor((String)value);
+            int[] channels={android.graphics.Color.red(initial),android.graphics.Color.green(initial),android.graphics.Color.blue(initial)};
+            String[] names={"Red","Green","Blue"};
+            Runnable refresh=()->{
+                preview.setBackgroundColor(android.graphics.Color.rgb(channels[0],channels[1],channels[2]));
+                preview.setTextColor(channels[0]*299+channels[1]*587+channels[2]*114>128000?android.graphics.Color.BLACK:android.graphics.Color.WHITE);
+                preview.setText(String.format(java.util.Locale.ROOT,"#%02X%02X%02X",channels[0],channels[1],channels[2]));
+            };
+            for(int i=0;i<3;i++){
+                final int channel=i;
+                android.widget.TextView name=new android.widget.TextView(screen);name.setText(names[i]);layout.addView(name);
+                android.widget.SeekBar bar=new android.widget.SeekBar(screen);bar.setMax(255);bar.setProgress(channels[i]);layout.addView(bar);
+                bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener(){
+                    public void onProgressChanged(android.widget.SeekBar b,int progress,boolean user){channels[channel]=progress;refresh.run();}
+                    public void onStartTrackingTouch(android.widget.SeekBar b){}
+                    public void onStopTrackingTouch(android.widget.SeekBar b){}
+                });
+            }
+            refresh.run();
+            new AlertDialog.Builder(screen).setTitle(setting.label).setView(layout).setNegativeButton("Cancel",null)
+                    .setPositiveButton("Save",(d,w)->saveSetting(screen,content,store,entry,setting.key,preview.getText().toString())).show();
+            return;
+        }
+        EditText input=new EditText(screen);input.setSingleLine(true);SpotifyStyle.style(input);
+        input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(120)});
+        if("number".equals(setting.type)){
+            input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_SIGNED);
+            input.setHint(setting.min+" to "+setting.max);
+        }
+        input.setText(String.valueOf(value));
+        new AlertDialog.Builder(screen).setTitle(setting.label).setView(input).setNegativeButton("Cancel",null)
+                .setPositiveButton("Save",(d,w)->{
+                    try{
+                        Object next="number".equals(setting.type)?Integer.valueOf(input.getText().toString().trim()):input.getText().toString();
+                        saveSetting(screen,content,store,entry,setting.key,next);
+                    }catch(NumberFormatException e){Toast.makeText(screen,"Invalid number",Toast.LENGTH_SHORT).show();}
+                }).show();
     }
 
     private static void saveSetting(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,AddonStore.Entry entry,String key,Object value){
@@ -234,9 +301,9 @@ final class AddonSettings {
             filtered.clear();
             adapter.clear();
             for (AddonCatalog.Item item : catalog.items) {
-                if (!(item.name+" "+item.description+" "+item.id).toLowerCase(java.util.Locale.ROOT).contains(query)) continue;
+                if (!(item.name+" "+item.description+" "+item.id+" "+item.category+" "+item.developer).toLowerCase(java.util.Locale.ROOT).contains(query)) continue;
                 filtered.add(item);
-                adapter.add(item.name+" · v"+item.version+"\n"+item.description);
+                adapter.add(item.name+" · v"+item.version+" · "+item.category+"\n"+item.description);
             }
             adapter.notifyDataSetChanged();
         };
@@ -263,7 +330,7 @@ final class AddonSettings {
         boolean eligible=installed==null || (item.version>installed.addon.version &&
                 AddonSource.publisher(item.url).equals(AddonSource.publisher(installed.source)));
         AlertDialog.Builder dialog=new AlertDialog.Builder(screen).setTitle(item.name)
-                .setMessage(item.description+"\nVersion "+item.version+"\nPublisher: "+AddonSource.publisher(item.url)+
+                .setMessage(item.description+"\nCategory: "+item.category+"\nDeveloper: "+item.developer+"\nChangelog: "+item.changelog+"\nVersion "+item.version+"\nPublisher: "+AddonSource.publisher(item.url)+
                         (installed==null?"":"\nInstalled version: "+installed.addon.version))
                 .setNegativeButton("Close",null);
         if(eligible) dialog.setPositiveButton(installed==null?"Review install":"Review update",(d,w)->
@@ -337,12 +404,15 @@ final class AddonSettings {
                 AddonPackage addon = catalogItem == null ? AddonPackage.parse(raw) : catalogItem.verify(raw);
                 if (expected != null && !expected.addon.id.equals(addon.id))
                     throw new IllegalArgumentException("Update ID mismatch");
+                AddonStore.Entry reviewEntry=expected;
+                if(reviewEntry==null)for(AddonStore.Entry installed:store.list())if(installed.addon.id.equals(addon.id))reviewEntry=installed;
+                final AddonStore.Entry reviewed=reviewEntry;
                 String hash = AddonSource.fingerprint(raw);
                 PublisherTrust trust = new PublisherTrust(screen);
                 String verifiedKey = trust.check(pinned, raw);
                 new Handler(Looper.getMainLooper()).post(() -> {
                     if (!content.isAttachedToWindow()) return;
-                    if (expected != null && addon.version <= expected.addon.version) {
+                    if (reviewed != null && addon.version <= reviewed.addon.version) {
                         Toast.makeText(screen, "No newer compatible version", Toast.LENGTH_SHORT).show();
                         return;
                     }
@@ -355,7 +425,7 @@ final class AddonSettings {
                                     "\nInstalls disabled. Enable separately after review.")
                             .setNegativeButton("Cancel", null).setPositiveButton("Install", (d,w) ->
                                     change(screen, content, () -> {
-                                        trust.installReviewed(store,expected,addon,pinned,verifiedKey);
+                                        trust.installReviewed(store,reviewed,addon,pinned,verifiedKey);
                                     })).show();
                 });
             } catch (Exception error) {

@@ -5,6 +5,6 @@ declare const Spotify: {
     readonly Player: { currentTrack(): SpotifyTrack; skipNext(): void };
     readonly Notifications: { toast(message: string): void };
     readonly Storage: { get(key: string): string | null; set(key: string, value: string): void; remove(key: string): void };
-    readonly Settings: { get(key: string): string | boolean | null };
+    readonly Settings: { get(key: string): string | boolean | number | null };
     readonly Logs: { info(message: string): void };
 };

@@ -18,6 +18,7 @@ public final class CatalogPreferences {
         synchronized(LOCK){
             List<String> result=new ArrayList<>(prefs.getStringSet("sources",Collections.emptySet()));
             Collections.sort(result);
+            result.remove("https://raw.githubusercontent.com/almogmaman12/SpotifyAndroid-Loader/809b58c1bb3af1904124f40f98782d97987e70a5/catalog.json");
             result.add(0,AddonCatalog.OFFICIAL);
             return result;
         }

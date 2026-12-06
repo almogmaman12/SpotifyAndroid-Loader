@@ -1,0 +1,52 @@
+{
+  "api": 3,
+  "runtime": "javascript-v3",
+  "id": "advanced-settings",
+  "name": "Advanced Settings Demo",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "notifications.show",
+    "logs.write"
+  ],
+  "settings": [
+    {
+      "key": "level",
+      "label": "Level",
+      "type": "slider",
+      "min": 0,
+      "max": 100,
+      "default": 50,
+      "section": "Controls"
+    },
+    {
+      "key": "count",
+      "label": "Count",
+      "type": "number",
+      "min": 1,
+      "max": 99,
+      "default": 5,
+      "section": "Controls"
+    },
+    {
+      "key": "mode",
+      "label": "Mode",
+      "type": "select",
+      "options": [
+        "Normal",
+        "Verbose",
+        "Silent"
+      ],
+      "default": "Normal",
+      "section": "Appearance"
+    },
+    {
+      "key": "color",
+      "label": "Accent",
+      "type": "color",
+      "default": "#1DB954",
+      "section": "Appearance"
+    }
+  ],
+  "script": "Spotify.Events.on('trackChanged', () => { const message = 'Level '+Spotify.Settings.get('level')+' / Count '+Spotify.Settings.get('count')+' / '+Spotify.Settings.get('mode')+' / '+Spotify.Settings.get('color'); Spotify.Logs.info(message); if(Spotify.Settings.get('mode')!=='Silent') Spotify.Notifications.toast(message); });"
+}
