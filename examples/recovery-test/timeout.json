@@ -1,0 +1,12 @@
+{
+  "api": 2,
+  "runtime": "javascript-v2",
+  "id": "recovery-test",
+  "name": "Recovery Test",
+  "version": 2,
+  "permissions": [
+    "player.read",
+    "notifications.show"
+  ],
+  "script": "Spotify.Events.on('trackChanged', () => { while (true) {} });"
+}

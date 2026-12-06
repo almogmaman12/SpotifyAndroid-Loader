@@ -6,6 +6,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import android.widget.Toast;
+import app.spicetify.extension.spotify.extensions.AddonRuntime;
 import java.util.List;
 import org.json.JSONObject;
 import java.util.concurrent.Executors;
@@ -34,8 +35,9 @@ public final class ScriptDispatcher {
                     if (!store.isCurrent(entry)) continue;
                     try {
                         if (Build.VERSION.SDK_INT < 26) throw new IllegalStateException("Requires Android 8+");
-                        ScriptResult result = ScriptSandbox.evaluate(context, entry.addon, track, store.storage(entry));
+                        ScriptResult result = ScriptSandbox.evaluate(context, entry.addon, track, store.storage(entry), store.settings(entry));
                         if (!current.getAsBoolean() || !store.record(entry, result)) continue;
+                        if (result.skip) AddonRuntime.requestSkip(context,entry,track.getString("uri"),current);
                         String message = result.toast;
                         if (!notified && !message.isEmpty() && current.getAsBoolean() && store.isCurrent(entry)) {
                             new Handler(Looper.getMainLooper()).post(() -> {

@@ -4,7 +4,7 @@ const dir = process.argv[2];
 if (!dir) throw new Error("Usage: node sdk/pack.mjs <addon-directory>");
 const manifest = resolve(dir, "addon.json");
 const pkg = JSON.parse(await readFile(manifest, "utf8"));
-if (!((pkg.runtime === "javascript-v1" && pkg.api === 1) || (pkg.runtime === "javascript-v2" && pkg.api === 2))) throw new Error("Invalid manifest");
+if (!((pkg.runtime === "javascript-v1" && pkg.api === 1) || (pkg.runtime === "javascript-v2" && pkg.api === 2) || (pkg.runtime === "javascript-v3" && pkg.api === 3))) throw new Error("Invalid manifest");
 pkg.script = await readFile(resolve(dir, "index.js"), "utf8");
 const output = JSON.stringify(pkg, null, 2) + "\n";
 if (!pkg.script.trim() || pkg.script.length > 16000 || Buffer.byteLength(output) > 32768) throw new Error("Package too large or empty");

@@ -24,6 +24,7 @@ public final class AddonRuntime {
     private static List<AddonStore.Entry> active = new ArrayList<>();
     private static String lastTrack;
     private static long lastToast = -3000;
+    private static long lastSkip = -30000;
     private AddonRuntime() {}
 
     public static void reload(Context supplied) {
@@ -45,6 +46,27 @@ public final class AddonRuntime {
                 active.clear();
                 Log.w("SpotifyAndroid", "Add-on runtime disabled", failure);
             }
+        });
+    }
+
+    /** Native authority: only a current, explicitly enabled package may skip the current track. */
+    public static void requestSkip(Context app, AddonStore.Entry entry, String track, java.util.function.BooleanSupplier current) {
+        PlayerBridge.post(()->{
+            try {
+                if(!current.getAsBoolean() || !entry.addon.permissions.contains("player.skip") ||
+                        !new AddonStore(app).isCurrent(entry) || !InstalledPatches.extensions())return;
+                Esperanto.PlayerState state=PlayerBridge.lastState();
+                long now=SystemClock.elapsedRealtime();
+                if(state==null || state.advertisement || state.episode || !track.equals(state.trackUri) || now-lastSkip<30000)return;
+                lastSkip=now;
+                PlayerBridge.call(Esperanto.CONTEXT_PLAYER,"SkipNext",Esperanto.skipNext(),new PlayerBridge.Result(){
+                    @Override public void done(byte[] body){
+                        try{if(Esperanto.parseResult(body)!=Esperanto.OK)Log.w("SpotifyAndroid","Spotify refused add-on skip");}
+                        catch(Exception e){Log.w("SpotifyAndroid","Could not read skip result",e);}
+                    }
+                    @Override public void failed(String reason){Log.w("SpotifyAndroid","Add-on skip failed: "+reason);}
+                });
+            }catch(RuntimeException e){Log.w("SpotifyAndroid","Add-on skip rejected",e);}
         });
     }
 

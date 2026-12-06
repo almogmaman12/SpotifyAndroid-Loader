@@ -1,0 +1,2 @@
+# Device-only timeout and rollback test
+Install good.json from a commit-pinned URL, enable, change tracks and verify its toast. Then install timeout.json from the same repository and commit; the ID matches and version increases. Enable version 2, change tracks, and wait for diagnostics to show the restored version 1 (disabled). Spotify should remain responsive. Re-enable v1 and verify its toast. These fixtures are deliberately not listed in the marketplace. Do not use them in production.

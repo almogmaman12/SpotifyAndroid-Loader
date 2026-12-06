@@ -71,6 +71,7 @@ public final class AddonStore {
                     throw new JSONException("Update must increase the version");
                 if (addon.permissions.contains("storage.local") && AddonPackage.parse(old.getString("package")).permissions.contains("storage.local") && old.has("storage"))
                     next.put("storage", old.getJSONObject("storage"));
+                if (old.has("settings")) next.put("settings", old.getJSONObject("settings"));
                 old.remove("previous");
                 old.put("enabled", false);
                 next.put("previous", old);
@@ -157,6 +158,33 @@ public final class AddonStore {
     }
 
     private static String revision() { return java.util.UUID.randomUUID().toString(); }
+
+    public JSONObject settings(Entry expected) throws JSONException {
+        synchronized(LOCK){
+            JSONObject row=require(expected.addon.id);
+            if(!matches(row,expected))throw new JSONException("Add-on changed; reopen settings");
+            JSONObject saved=row.optJSONObject("settings"), result=new JSONObject();
+            for(AddonSetting setting:expected.addon.settings){
+                Object value=saved==null?null:saved.opt(setting.key);
+                result.put(setting.key,setting.valid(value)?value:setting.defaultValue);
+            }
+            return result;
+        }
+    }
+
+    public void setSetting(Entry expected,String key,Object value) throws JSONException{
+        synchronized(LOCK){
+            JSONObject row=require(expected.addon.id);
+            if(!matches(row,expected))throw new JSONException("Add-on changed; reopen settings");
+            AddonSetting found=null;
+            for(AddonSetting setting:expected.addon.settings)if(setting.key.equals(key))found=setting;
+            if(found==null || !found.valid(value))throw new JSONException("Invalid setting value");
+            JSONObject data=settings(expected);
+            data.put(key,value);
+            row.put("settings",data).put("revision",revision());
+            write(expected.addon.id,row);
+        }
+    }
 
     JSONObject storage(Entry expected) throws JSONException {
         synchronized (LOCK) {

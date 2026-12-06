@@ -58,16 +58,23 @@ final class ScriptSandbox {
     }
 
     static String programV2(AddonPackage addon, JSONObject track, JSONObject storage) {
+        return programModern(addon,track,storage,new JSONObject());
+    }
+
+    static String programModern(AddonPackage addon, JSONObject track, JSONObject storage, JSONObject settings) {
         // All inputs are quoted strings parsed as data; capture builtins before calling the script.
         // Native validation remains authoritative even if the script tampers with its JS environment.
         return "(function(){'use strict'; const parse=JSON.parse, stringify=JSON.stringify;" +
                 "const track=Object.freeze(parse(" + JSONObject.quote(track.toString()) + "));" +
                 "Object.freeze(track.artistUris); const data=Object.assign(Object.create(null),parse(" +
-                JSONObject.quote(storage.toString()) + ")); let toast='',log=''; const listeners=[];" +
+                JSONObject.quote(storage.toString()) + ")); let toast='',log='',skip=false; const listeners=[];" +
                 "const deny=()=>{throw Error('Permission denied')};" +
+                "const config=Object.assign(Object.create(null),parse(" + JSONObject.quote(settings.toString()) + "));" +
                 "const key=k=>{if(typeof k!=='string'||! /^[A-Za-z0-9_.-]{1,48}$/.test(k))throw Error('Invalid key');};" +
                 "const Spotify=Object.freeze({Events:Object.freeze({on(e,f){if(e!=='trackChanged'||typeof f!=='function'||listeners.length>=8)throw Error('Invalid listener');listeners.push(f);}})," +
-                "Player:Object.freeze({currentTrack:()=>track})," +
+                "Player:Object.freeze({currentTrack:()=>track" + (addon.api == 3 ? ",skipNext:" +
+                (addon.permissions.contains("player.skip") ? "()=>{skip=true;}" : "deny") : "") + "})," +
+                (addon.api == 3 ? "Settings:Object.freeze({get:k=>config[k]??null})," : "") +
                 "Notifications:Object.freeze({toast:" + (addon.permissions.contains("notifications.show") ?
                 "s=>{if(typeof s!=='string'||s.length>120)throw Error('Invalid toast');toast=s;}" : "deny") + "})," +
                 "Storage:Object.freeze({" + (addon.permissions.contains("storage.local") ?
@@ -76,15 +83,15 @@ final class ScriptSandbox {
                 "Logs:Object.freeze({info:" + (addon.permissions.contains("logs.write") ?
                 "s=>{if(typeof s!=='string'||s.length>240)throw Error('Invalid log');log=s;}" : "deny") + "})});" +
                 "(function(Spotify){'use strict';\n" + addon.script + "\n})(Spotify);" +
-                "for(const fn of listeners) fn(track); return stringify({toast,log,storage:data});})()";
+                "for(const fn of listeners) fn(track); return stringify({toast,log,storage:data" + (addon.api == 3 ? ",skip" : "") + "});})()";
     }
 
-    static ScriptResult evaluate(Context context, AddonPackage addon, JSONObject track, JSONObject storage) throws Exception {
+    static ScriptResult evaluate(Context context, AddonPackage addon, JSONObject track, JSONObject storage, JSONObject settings) throws Exception {
         if (addon.api == 1) {
             String toast = validateResult(run(context, program(addon.script, track.getString("uri"))));
             return ScriptResult.parse(addon, new JSONObject().put("toast", toast).put("log", "").put("storage", new JSONObject()).toString());
         }
-        return ScriptResult.parse(addon, run(context, programV2(addon, track, storage)));
+        return ScriptResult.parse(addon, run(context, programModern(addon, track, storage, settings)));
     }
 
     static String validateResult(String result) {

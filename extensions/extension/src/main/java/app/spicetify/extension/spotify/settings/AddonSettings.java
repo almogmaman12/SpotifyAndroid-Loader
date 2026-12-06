@@ -12,6 +12,7 @@ import app.spicetify.extension.spotify.addons.CatalogPreferences;
 import app.spicetify.extension.spotify.addons.AddonPackage;
 import app.spicetify.extension.spotify.addons.AddonSource;
 import app.spicetify.extension.spotify.addons.AddonStore;
+import app.spicetify.extension.spotify.addons.AddonSetting;
 import app.spicetify.extension.spotify.addons.PublisherTrust;
 import app.spicetify.extension.spotify.addons.UpdateCenter;
 import app.spicetify.extension.spotify.extensions.AddonRuntime;
@@ -22,7 +23,7 @@ final class AddonSettings {
     static void build(SpicetifySettingsScreen screen, LinearLayout content) {
         AddonStore store = new AddonStore(screen);
         content.removeAllViews();
-        SpotifyStyle.infoRow(content, "Loader 0.5 · APIs 1 and 2",
+        SpotifyStyle.infoRow(content, "Loader 0.5 · APIs 1–3",
                 "Isolated JavaScript, marketplace, signed publishers and update discovery.");
         navigation(screen, content, store);
         SpotifyStyle.toggleRow(content, "Safe mode", "Pause all downloaded add-ons without deleting them.",
@@ -30,8 +31,9 @@ final class AddonSettings {
         SpotifyStyle.actionRow(content, "Install or update from GitHub",
                 "Use a commit-pinned raw JSON link. Review the package before installing.", view -> install(screen, content, store));
         SpotifyStyle.actionRow(content, "Refresh status", "Show current add-on state and recent errors.", view -> build(screen, content));
+        SpotifyStyle.actionRow(content,"Reload add-on runtime","Rebuild active listeners without restarting Spotify.",v->{AddonRuntime.reload(screen);Toast.makeText(screen,"Runtime reloaded",Toast.LENGTH_SHORT).show();});
         SpotifyStyle.sectionTitle(content, "Installed add-ons", true);
-        if (store.list().isEmpty()) SpotifyStyle.infoRow(content, "No add-ons installed", "Install a compatible rules-v1, javascript-v1 or javascript-v2 package.");
+        if (store.list().isEmpty()) SpotifyStyle.infoRow(content, "No add-ons installed", "Install a compatible rules-v1 or javascript-v1/v2/v3 package.");
         for (AddonStore.Entry entry : store.list()) {
             String id = entry.addon.id;
             SpotifyStyle.toggleRow(content, entry.addon.name, id + " · v" + entry.addon.version +
@@ -39,11 +41,12 @@ final class AddonSettings {
                     entry.enabled, (button, on) -> {
                         if (!on) change(screen, content, () -> store.setEnabled(id, false));
                         else new AlertDialog.Builder(screen).setTitle("Enable " + entry.addon.name)
-                                .setMessage("Grant these permissions? " + permissions(entry.addon) + "\n" + (entry.addon.script != null ? "Runs JavaScript in the Android sandbox, if supported." : "No JavaScript."))
+                                .setMessage("Grant these permissions? " + permissions(entry.addon) + (entry.addon.permissions.contains("player.skip") ? "\nThis add-on can skip the currently playing song." : "") + "\n" + (entry.addon.script != null ? "Runs JavaScript in the Android sandbox, if supported." : "No JavaScript."))
                                 .setPositiveButton("Enable", (d, w) -> change(screen, content, () -> store.setEnabledReviewed(entry)))
                                 .setNegativeButton("Cancel", (d,w) -> build(screen, content))
                                 .setOnCancelListener(d -> build(screen, content)).show();
                     });
+            if (!entry.addon.settings.isEmpty()) SpotifyStyle.actionRow(content,"Settings: "+entry.addon.name,"Configure this add-on",v->addonSettings(screen,content,store,entry));
             if (entry.addon.script != null) SpotifyStyle.actionRow(content, "Diagnostics: " + entry.addon.name,
                     entry.runs + " successful events" + (entry.lastRun == 0 ? "" : " · last " + new java.util.Date(entry.lastRun)), v ->
                             new AlertDialog.Builder(screen).setTitle("Diagnostics")
@@ -63,6 +66,38 @@ final class AddonSettings {
                             .setPositiveButton("Remove", (d,w) -> change(screen, content, () -> store.remove(id)))
                             .setNegativeButton("Cancel", null).show());
         }
+    }
+
+    private static void addonSettings(SpicetifySettingsScreen screen, LinearLayout content, AddonStore store, AddonStore.Entry entry) {
+        page(screen,content,store,entry.addon.name+" settings");
+        try{
+            org.json.JSONObject data=store.settings(entry);
+            for(AddonSetting setting:entry.addon.settings){
+                Object value=data.get(setting.key);
+                if("toggle".equals(setting.type))
+                    SpotifyStyle.toggleRow(content,setting.label,"",Boolean.TRUE.equals(value),(button,on)->
+                            saveSetting(screen,content,store,entry,setting.key,on));
+                else SpotifyStyle.actionRow(content,setting.label,(String)value,v->{
+                    EditText input=new EditText(screen);
+                    input.setSingleLine(true);SpotifyStyle.style(input);
+                    input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(120)});
+                    input.setText((String)value);
+                    new AlertDialog.Builder(screen).setTitle(setting.label).setView(input).setNegativeButton("Cancel",null)
+                            .setPositiveButton("Save",(d,w)->saveSetting(screen,content,store,entry,setting.key,input.getText().toString())).show();
+                });
+            }
+        }catch(Exception error){Toast.makeText(screen,error.getMessage(),Toast.LENGTH_LONG).show();build(screen,content);}
+    }
+
+    private static void saveSetting(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,AddonStore.Entry entry,String key,Object value){
+        try{
+            store.setSetting(entry,key,value);
+            AddonRuntime.reload(screen);
+            for(AddonStore.Entry current:store.list())if(current.addon.id.equals(entry.addon.id)){
+                addonSettings(screen,content,store,current);return;
+            }
+        }catch(Exception error){Toast.makeText(screen,error.getMessage(),Toast.LENGTH_LONG).show();}
+        build(screen,content);
     }
 
     private static void navigation(SpicetifySettingsScreen screen, LinearLayout content, AddonStore store) {

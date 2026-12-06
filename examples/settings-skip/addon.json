@@ -1,0 +1,27 @@
+{
+  "api": 3,
+  "runtime": "javascript-v3",
+  "id": "settings-skip",
+  "name": "Settings & Skip Demo",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "notifications.show",
+    "player.skip"
+  ],
+  "settings": [
+    {
+      "key": "enabled",
+      "label": "Skip configured track",
+      "type": "toggle",
+      "default": false
+    },
+    {
+      "key": "trackUri",
+      "label": "Track URI to skip",
+      "type": "text",
+      "default": ""
+    }
+  ],
+  "script": "Spotify.Events.on('trackChanged', track => {\n  if (Spotify.Settings.get('enabled') && Spotify.Settings.get('trackUri') === track.uri) Spotify.Player.skipNext();\n  Spotify.Notifications.toast('Track: ' + (track.name || track.uri).slice(0,80));\n});\n"
+}

@@ -10,8 +10,9 @@ import java.util.Iterator;
 final class ScriptResult {
     final String toast, log;
     final JSONObject storage;
-    private ScriptResult(String toast, String log, JSONObject storage) {
-        this.toast = toast; this.log = log; this.storage = storage;
+    final boolean skip;
+    private ScriptResult(String toast, String log, JSONObject storage, boolean skip) {
+        this.toast = toast; this.log = log; this.storage = storage; this.skip = skip;
     }
     static JSONObject validateStorage(JSONObject data) throws JSONException {
         if (data.length() > 32 || data.toString().getBytes(StandardCharsets.UTF_8).length > 8192)
@@ -28,7 +29,14 @@ final class ScriptResult {
     static ScriptResult parse(AddonPackage addon, String raw) throws JSONException {
         if (raw == null || raw.length() > 16384) throw new JSONException("Invalid result size");
         JSONObject obj = new JSONObject(raw);
-        if (obj.length() != 3) throw new JSONException("Invalid result");
+        if (obj.length() != (addon.api == 3 ? 4 : 3)) throw new JSONException("Invalid result");
+        boolean skip = false;
+        if (addon.api == 3) {
+            Object command = obj.get("skip");
+            if (!(command instanceof Boolean)) throw new JSONException("Invalid playback command");
+            skip = (Boolean)command;
+            if (skip && !addon.permissions.contains("player.skip")) throw new JSONException("Playback permission denied");
+        }
         String toast = text(obj, "toast", 120);
         String log = text(obj, "log", 240);
         JSONObject data = validateStorage(obj.getJSONObject("storage"));
@@ -36,7 +44,7 @@ final class ScriptResult {
                 !addon.permissions.contains("logs.write") && !log.isEmpty() ||
                 !addon.permissions.contains("storage.local") && data.length() != 0)
             throw new JSONException("Permission denied");
-        return new ScriptResult(toast, log, data);
+        return new ScriptResult(toast, log, data, skip);
     }
     private static String text(JSONObject obj, String key, int max) throws JSONException {
         Object value = obj.get(key);
