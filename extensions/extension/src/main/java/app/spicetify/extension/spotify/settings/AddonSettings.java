@@ -12,6 +12,8 @@ import app.spicetify.extension.spotify.addons.CatalogPreferences;
 import app.spicetify.extension.spotify.addons.AddonPackage;
 import app.spicetify.extension.spotify.addons.AddonSource;
 import app.spicetify.extension.spotify.addons.AddonStore;
+import app.spicetify.extension.spotify.addons.PublisherTrust;
+import app.spicetify.extension.spotify.addons.UpdateCenter;
 import app.spicetify.extension.spotify.extensions.AddonRuntime;
 
 final class AddonSettings {
@@ -20,8 +22,8 @@ final class AddonSettings {
     static void build(SpicetifySettingsScreen screen, LinearLayout content) {
         AddonStore store = new AddonStore(screen);
         content.removeAllViews();
-        SpotifyStyle.infoRow(content, "Loader 0.4 · APIs 1 and 2",
-                "Isolated JavaScript, marketplace and reviewed updates.");
+        SpotifyStyle.infoRow(content, "Loader 0.5 · APIs 1 and 2",
+                "Isolated JavaScript, marketplace, signed publishers and update discovery.");
         navigation(screen, content, store);
         SpotifyStyle.toggleRow(content, "Safe mode", "Pause all downloaded add-ons without deleting them.",
                 store.safeMode(), (button, on) -> change(screen, content, () -> store.setSafeMode(on)));
@@ -114,11 +116,48 @@ final class AddonSettings {
                         catch(Exception e){ Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show(); }
                     }).show();
         });
+        SpotifyStyle.actionRow(content,"Trusted publisher keys","Pin a public RSA key obtained independently.",v->publisherKeys(screen,content,store));
         for(String source:prefs.sources()) {
             if(source.equals(AddonCatalog.OFFICIAL)) continue;
             SpotifyStyle.actionRow(content,"Remove "+AddonSource.publisher(source),source,v->{
                 prefs.remove(source); sources(screen,content,store);
             });
+        }
+    }
+
+    private static void publisherKeys(SpicetifySettingsScreen screen, LinearLayout content, AddonStore store) {
+        page(screen,content,store,"Trusted publisher keys");
+        PublisherTrust trust=new PublisherTrust(screen);
+        SpotifyStyle.infoRow(content,"Signature enforcement","Pinned repositories must provide valid signatures on all future installs and updates. Existing installed versions are not retroactively verified.");
+        SpotifyStyle.actionRow(content,"Pin publisher key","Use a separately verified public key, never a private key.",v->{
+            LinearLayout fields=SpotifyStyle.column(screen);
+            EditText repo=new EditText(screen), key=new EditText(screen);
+            repo.setHint("owner/repository");repo.setSingleLine(true);SpotifyStyle.style(repo);
+            key.setHint("Base64 SPKI RSA public key");SpotifyStyle.style(key);
+            fields.addView(repo);fields.addView(key);
+            new AlertDialog.Builder(screen).setTitle("Pin trusted key").setView(fields)
+                    .setNegativeButton("Cancel",null).setPositiveButton("Review",(d,w)->{
+                        String repository=repo.getText().toString().trim(), encoded=key.getText().toString().trim();
+                        try{
+                            String fingerprint=PublisherTrust.fingerprint(encoded);
+                            new AlertDialog.Builder(screen).setTitle("Verify fingerprint independently")
+                                    .setMessage(repository+"\nSHA-256: "+fingerprint)
+                                    .setNegativeButton("Cancel",null).setPositiveButton("Trust key",(a,b)->{
+                                        try{trust.pin(repository,encoded);publisherKeys(screen,content,store);}
+                                        catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();}
+                                    }).show();
+                        }catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();}
+                    }).show();
+        });
+        for(java.util.Map.Entry<String,String> item:trust.keys().entrySet()){
+            String fingerprint;
+            try{fingerprint=PublisherTrust.fingerprint(item.getValue());}catch(Exception e){fingerprint="Invalid key";}
+            SpotifyStyle.actionRow(content,item.getKey(),fingerprint,v->new AlertDialog.Builder(screen)
+                    .setTitle("Remove trust for "+item.getKey()+"?")
+                    .setMessage("Future packages from this repository will no longer require signatures.")
+                    .setNegativeButton("Cancel",null).setPositiveButton("Remove",(d,w)->{
+                        trust.remove(item.getKey());publisherKeys(screen,content,store);
+                    }).show());
         }
     }
 
@@ -198,10 +237,25 @@ final class AddonSettings {
 
     private static void updates(SpicetifySettingsScreen screen, LinearLayout content, AddonStore store) {
         page(screen,content,store,"Updates");
-        SpotifyStyle.infoRow(content,"Reviewed updates","Check installed add-ons for newer GitHub versions. Installation and activation require approval.");
-        for(AddonStore.Entry entry:store.list())
-            SpotifyStyle.actionRow(content,entry.addon.name,"Installed v"+entry.addon.version,v->
+        UpdateCenter center=new UpdateCenter(screen);
+        SpotifyStyle.toggleRow(content,"Automatic update checks","Every six hours while Spotify is running; no automatic installation.",center.automatic(),(button,on)->{
+            center.setAutomatic(on);
+            if(on)UpdateCenter.start(screen);
+        });
+        SpotifyStyle.infoRow(content,"Last scan",center.lastScan()==0?"Not checked yet":new java.util.Date(center.lastScan()).toString());
+        SpotifyStyle.actionRow(content,"Check all now",center.busy()?"Scan in progress":"Check installed add-ons",v->{
+            boolean started=center.request(true,()->new Handler(Looper.getMainLooper()).post(()->{
+                if(content.isAttachedToWindow())Toast.makeText(screen,"Update scan complete. Refresh the Updates tab.",Toast.LENGTH_SHORT).show();
+            }));
+            Toast.makeText(screen,started?"Checking installed add-ons":"Scan already running or safe mode is on",Toast.LENGTH_SHORT).show();
+        });
+        SpotifyStyle.actionRow(content,"Refresh results","Show latest scan results",v->updates(screen,content,store));
+        for(AddonStore.Entry entry:store.list()){
+            UpdateCenter.Candidate candidate=center.candidate(entry);
+            String status=candidate==null?"Not checked":candidate.status+(candidate.version>entry.addon.version?" · v"+candidate.version:"");
+            SpotifyStyle.actionRow(content,entry.addon.name,"Installed v"+entry.addon.version+" · "+status,v->
                     download(screen,content,store,entry.source,entry,null));
+        }
     }
 
     private static String permissions(AddonPackage addon) {
@@ -247,6 +301,8 @@ final class AddonSettings {
                 if (expected != null && !expected.addon.id.equals(addon.id))
                     throw new IllegalArgumentException("Update ID mismatch");
                 String hash = AddonSource.fingerprint(raw);
+                PublisherTrust trust = new PublisherTrust(screen);
+                String verifiedKey = trust.check(pinned, raw);
                 new Handler(Looper.getMainLooper()).post(() -> {
                     if (!content.isAttachedToWindow()) return;
                     if (expected != null && addon.version <= expected.addon.version) {
@@ -257,10 +313,12 @@ final class AddonSettings {
                             .setMessage("Publisher: " + AddonSource.publisher(pinned) + "\nID: " + addon.id +
                                     "\nPermissions: " + permissions(addon) + "\nRuntime: " + addon.runtime +
                                     (addon.script == null ? "\nMessage: " + addon.message : "\nJavaScript source:\n" + addon.script) +
-                                    "\nSHA-256 (download fingerprint, not a signature):\n" + hash +
+                                    "\nSignature: " + (verifiedKey == null ? "Unverified publisher (no pinned key)" : "Verified against pinned publisher key") +
+                                    "\nSHA-256 (download fingerprint):\n" + hash +
                                     "\nInstalls disabled. Enable separately after review.")
                             .setNegativeButton("Cancel", null).setPositiveButton("Install", (d,w) ->
                                     change(screen, content, () -> {
+                                        trust.requireUnchanged(pinned, verifiedKey);
                                         if (expected == null) store.install(addon, pinned);
                                         else store.installReviewedUpdate(expected, addon, pinned);
                                     })).show();

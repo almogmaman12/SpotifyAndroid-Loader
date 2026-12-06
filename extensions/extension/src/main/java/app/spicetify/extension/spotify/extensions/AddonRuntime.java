@@ -8,6 +8,7 @@ import android.util.Log;
 import android.widget.Toast;
 import app.spicetify.extension.spotify.addons.AddonStore;
 import app.spicetify.extension.spotify.addons.ScriptDispatcher;
+import app.spicetify.extension.spotify.addons.UpdateCenter;
 import app.spicetify.extension.spotify.settings.InstalledPatches;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,6 +38,7 @@ public final class AddonRuntime {
                 if (!InstalledPatches.extensions()) return;
                 AddonStore store = new AddonStore(app);
                 if (store.safeMode()) return;
+                UpdateCenter.start(app);
                 for (AddonStore.Entry entry : store.list()) if (entry.enabled) active.add(entry);
                 if (!active.isEmpty()) PlayerBridge.addStateListener(LISTENER);
             } catch (RuntimeException failure) {

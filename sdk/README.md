@@ -11,3 +11,6 @@ Use javascript-v2 and api:2. Declare player.read and optionally notifications.sh
 
 ## Catalogs
 Use the root catalog.json as a template. schema is 1; name is a display name, addons is an array of up to 40 entries with id, name, version, description, path (repository-relative JSON), sha256 (lowercase hex of exact UTF-8 package file). Run node sdk/check-catalog.mjs before publishing. The catalog and packages must share the same Git commit. Hash checks detect inconsistent content, not malicious publishers.
+
+## Package signatures (0.5)
+Generate a private RSA key locally, outside the repository: openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out /safe/path/publisher.pem. Keep it private and backed up. Run node sdk/sign-package.mjs owner/repo examples/my-addon/addon.json /safe/path/publisher.pem after packaging, and commit the generated .sig.json beside the package. Share the public key and SHA-256 fingerprint independently. Users pin it in Sources > Trusted publisher keys. The signed UTF-8 payload is the literal prefix SpotifyAndroid-package-v1 followed by newline, lowercase owner/repo followed by newline, exact repository-relative path followed by newline, then exact package bytes. No key is auto-trusted. If replacing a key, users must explicitly remove and pin the replacement. Do not commit private keys.

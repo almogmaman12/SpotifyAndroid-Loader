@@ -1,4 +1,4 @@
-# SpotifyAndroid Loader — experimental 0.4
+# SpotifyAndroid Loader — experimental 0.5
 
 This fork retains upstream Spicetify patches and their GPL-3.0 licensing. Select **Spicetify extensions** in Morphe. Open Spotify > Spicetify > Add-on Manager.
 
@@ -23,3 +23,8 @@ A SHA-256 fingerprint is not publisher authentication or a package signature. Tr
 
 ## Marketplace (0.4)
 Open Add-on Manager > Marketplace > Official add-ons. The catalog and its packages are downloaded from the same immutable Git commit. The catalog lists a SHA-256 of each exact file; the loader validates the hash and ID, name, version before displaying the permission review. This does not authenticate the publisher. The Sources tab accepts up to eight custom commit-pinned GitHub catalog URLs. Catalog refresh resolves the repository's default branch; all paths are repository-root-relative. No silent installation. The Updates tab provides per-add-on checks. Search is available in the catalog dialog. Background polling and automatic installation are not implemented yet. The fork preview publisher is configured; see [release instructions](releases.md). The remote source is available only after successful publication.
+
+## Loader 0.5 security and update center
+Automatic discovery defaults on and scans at startup if due, then every six hours while the Spotify process is alive (timer checks every 15 minutes). No OS background job is installed. Safe mode pauses scans. Updates require explicit installation and activation. The Updates tab includes manual Check all and Refresh results. No private account credentials are used.
+
+Publisher keys are pinned separately under Sources > Trusted publisher keys. Pinned repositories must provide valid RSA-SHA256 signatures over the exact package bytes, repository and path. Signature sidecars live beside the package as addon.json.sig.json at the same commit. Unpinned publishers are still manually reviewable and labeled unverified. Existing packages are not retroactively verified. No official key is pinned or generated automatically. See SDK signing instructions. Automatic installation remains disabled until recovery is validated on-device.
