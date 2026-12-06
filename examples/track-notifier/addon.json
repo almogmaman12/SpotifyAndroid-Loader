@@ -1,0 +1,16 @@
+{
+  "api": 1,
+  "runtime": "rules-v1",
+  "id": "track-notifier",
+  "name": "Track Notifier",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "notifications.show"
+  ],
+  "rule": {
+    "event": "trackChanged",
+    "action": "toast",
+    "message": "A new track is playing"
+  }
+}

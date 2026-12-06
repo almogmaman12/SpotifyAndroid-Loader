@@ -1,4 +1,8 @@
-# Spicetify Android patches
+# SpotifyAndroid Loader
+
+Experimental add-on platform built on the upstream Spicetify Android patches. See the [loader development and installation guide](docs/addons.md) and [first add-on](examples/track-notifier/addon.json). The initial runtime supports restricted declarative rules, not JavaScript yet.
+
+## Upstream Spicetify Android patches
 
 Spotify Android customizations for use with [Morphe](https://morphe.software/).
 This repository publishes patch source and bundles, not Spotify APKs.
@@ -8,7 +12,9 @@ This repository publishes patch source and bundles, not Spotify APKs.
 > These patches target Spotify 9.2.4.2644, ARM64. Other Spotify versions are
 > not supported.
 
-[**➕ Add Spicetify to Morphe**](https://morphe.software/add-source?github=spicetify/morphe-patches/tree/main)
+[**Upstream Spicetify source (does not contain this loader)**](https://morphe.software/add-source?github=spicetify/morphe-patches/tree/main)
+
+For this fork, use a verified fork-built patch bundle; the inherited upstream bundle link does not contain the loader.
 
 Open this link on Android with Morphe Manager installed to add the stable
 source. Releases are published from `main`.

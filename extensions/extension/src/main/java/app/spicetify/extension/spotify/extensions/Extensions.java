@@ -129,6 +129,7 @@ public final class Extensions {
 
     /** Starts every extension that is on. The bridge calls this once Spotify's core is up. */
     static void startEnabled(Context context) {
+        AddonRuntime.reload(context);
         for (Map.Entry<String, SwitchListener> entry : SWITCHES.entrySet()) {
             if (isOn(context, entry.getKey())) tell(entry.getValue(), context, true);
         }

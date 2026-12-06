@@ -33,6 +33,7 @@ public final class SpicetifySettingsScreen extends ContextThemeWrapper {
     public static final String PAGE_MARKETPLACE = "marketplace";
     /** The Marketplace, opened on its Extensions tab. */
     public static final String PAGE_EXTENSIONS = "extensions";
+    public static final String PAGE_ADDONS = "addons";
     private static final String OPEN_PAGES = "app.spicetify.extension.spotify.settings.pages";
     private static final List<SpicetifySettingsScreen> shown = new ArrayList<>();
     private static Application tracked;
@@ -81,6 +82,9 @@ public final class SpicetifySettingsScreen extends ContextThemeWrapper {
         } else if (PAGE_SERVER.equals(page)) {
             title = "Server files";
             buildServer(content);
+        } else if (PAGE_ADDONS.equals(page) && InstalledPatches.extensions()) {
+            title = "Add-on Manager";
+            AddonSettings.build(this, content);
         } else if (PAGE_MARKETPLACE.equals(page) || PAGE_EXTENSIONS.equals(page)) {
             title = "Spicetify Marketplace";
             buildMarketplace(content);
@@ -182,6 +186,7 @@ public final class SpicetifySettingsScreen extends ContextThemeWrapper {
         if (InstalledPatches.extensions()) {
             any = true;
             ExtensionSettings.build(this, content);
+            category(content, "encore_icon_folder_24", "Add-on Manager", List.of("Install and manage add-ons"), PAGE_ADDONS);
         }
         if (!any) {
             TextView empty = SpotifyStyle.body(this, "No configurable Spicetify patches are installed.");

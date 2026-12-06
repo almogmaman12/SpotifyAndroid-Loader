@@ -1,0 +1,64 @@
+package app.spicetify.extension.spotify.addons;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URL;
+import java.nio.ByteBuffer;
+import java.nio.charset.CodingErrorAction;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import javax.net.ssl.HttpsURLConnection;
+
+/** No mutable branch URLs, redirects, credentials, or arbitrary network destinations. */
+public final class AddonSource {
+    private static final Pattern SOURCE = Pattern.compile(
+            "https://raw\\.githubusercontent\\.com/([A-Za-z0-9-]+)/([A-Za-z0-9_.-]+)/([a-fA-F0-9]{40})/((?:[A-Za-z0-9_-][A-Za-z0-9_.-]*/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.json)");
+    private AddonSource() {}
+
+    public static String publisher(String source) {
+        Matcher match = SOURCE.matcher(source);
+        if (source.length() > 512 || !match.matches()) throw new IllegalArgumentException(
+                "Use a raw.githubusercontent.com URL pinned to a full commit SHA and a JSON file");
+        return (match.group(1) + "/" + match.group(2)).toLowerCase(Locale.ROOT);
+    }
+
+    public static String download(String source) throws IOException {
+        publisher(source);
+        HttpsURLConnection connection = (HttpsURLConnection) new URL(source).openConnection();
+        connection.setInstanceFollowRedirects(false);
+        connection.setConnectTimeout(10000);
+        connection.setReadTimeout(10000);
+        try {
+            if (connection.getResponseCode() != 200) throw new IOException("GitHub returned " + connection.getResponseCode());
+            if (connection.getContentLength() > AddonPackage.MAX_BYTES) throw new IOException("Package too large");
+            try (InputStream input = connection.getInputStream(); ByteArrayOutputStream result = new ByteArrayOutputStream()) {
+                byte[] buffer = new byte[4096];
+                int read;
+                long deadline = android.os.SystemClock.elapsedRealtime() + 15000;
+                while ((read = input.read(buffer)) != -1) {
+                    if (android.os.SystemClock.elapsedRealtime() > deadline) throw new IOException("Download timed out");
+                    if (result.size() + read > AddonPackage.MAX_BYTES) throw new IOException("Package too large");
+                    result.write(buffer, 0, read);
+                }
+                return StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
+                        .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(result.toByteArray())).toString();
+            }
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    public static String fingerprint(String text) {
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder();
+            for (byte value : hash) hex.append(String.format(Locale.ROOT, "%02x", value & 255));
+            return hex.toString();
+        } catch (NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
+    }
+}
