@@ -14,7 +14,7 @@ This repository publishes patch source and bundles, not Spotify APKs.
 
 [**Upstream Spicetify source (does not contain this loader)**](https://morphe.software/add-source?github=spicetify/morphe-patches/tree/main)
 
-For this fork, use a verified fork-built patch bundle. The upstream source above does not contain the loader. The fork remote source becomes available after the first successful **Publish loader preview** workflow. See [loader release instructions](docs/releases.md).
+For this fork, use a verified fork-built patch bundle. The upstream source above does not contain the loader. The fork remote source is available from the [published preview](https://github.com/almogmaman12/SpotifyAndroid-Loader/releases/tag/v1.4.0-loader). See [loader release instructions](docs/releases.md).
 
 ## Patches
 
@@ -84,7 +84,7 @@ To add this fork in Morphe after the first successful preview publication (befor
 2. Paste the following source URL, then select **Add**.
 
    ```text
-   https://raw.githubusercontent.com/almogmaman12/SpotifyAndroid-Loader/refs/heads/main/loader-bundle.json
+   https://raw.githubusercontent.com/almogmaman12/SpotifyAndroid-Loader/refs/heads/main/patches-bundle.json
    ```
 
    Keep this fork source separate from upstream Spicetify.

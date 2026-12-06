@@ -8,4 +8,4 @@ Once loader-bundle.json exists, add this URL in Morphe Manager > Sources > Add >
 https://raw.githubusercontent.com/almogmaman12/SpotifyAndroid-Loader/refs/heads/main/loader-bundle.json
 ```
 
-Do not use the inherited patches-bundle.json: it points to the upstream release. This fork releases only .mpp patch bundles, not Spotify APKs. The preview source has no detached signature yet; use the trusted repository. Repatch and install with the same key as before to preserve app data. Add-on updates do not require this repatch.
+Both loader-bundle.json and the standard patches-bundle.json point to this fork's published release. You may also add the GitHub repository URL in Morphe. This fork releases only .mpp patch bundles, not Spotify APKs. The preview source has no detached signature yet; use the trusted repository. Repatch and install with the same key as before to preserve app data. Add-on updates do not require this repatch.
