@@ -3,6 +3,7 @@ package app.spicetify.extension.spotify.addons;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Log;
+import app.spicetify.extension.spotify.extensions.AddonRuntime;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -33,6 +34,8 @@ public final class UpdateCenter {
         app=context.getApplicationContext();
         prefs=app.getSharedPreferences("spotify_android_update_center",Context.MODE_PRIVATE);
     }
+    public boolean autoInstall(){return prefs.getBoolean("autoInstall",false);}
+    public void setAutoInstall(boolean on){prefs.edit().putBoolean("autoInstall",on).apply();}
     public boolean automatic(){return prefs.getBoolean("automatic",true);}
     public void setAutomatic(boolean on){prefs.edit().putBoolean("automatic",on).apply();}
     public long lastScan(){return prefs.getLong("lastScan",0);}
@@ -88,9 +91,14 @@ public final class UpdateCenter {
                         AddonPackage addon=AddonPackage.parse(raw);
                         if(!addon.id.equals(entry.addon.id))throw new SecurityException("Update ID mismatch");
                         if(addon.version>entry.addon.version){
-                            String verified=new PublisherTrust(app).check(source,raw);
+                            PublisherTrust trust=new PublisherTrust(app);
+                            String verified=trust.check(source,raw);
                             version=addon.version;
                             status=verified==null?"Update available · review required":"Signed update available";
+                            if(autoInstall() && automatic() && !store.safeMode() && trust.installAutomatic(store,entry,addon,source,verified)){
+                                status="Automatically installed v"+addon.version;
+                                AddonRuntime.reload(app);
+                            }
                         }else status="Up to date";
                     }
                 }catch(Exception error){status="Check failed: "+error.getClass().getSimpleName();}

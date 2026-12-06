@@ -84,6 +84,25 @@ public final class PublisherTrust {
         verify(source,raw,AddonSource.download(AddonSource.atSameCommit(source,AddonSource.path(source)+".sig.json")),encoded);
         return encoded;
     }
+    /** A verified download and trust check must stay bound through the store commit. */
+    public void installReviewed(AddonStore store,AddonStore.Entry expected,AddonPackage addon,String source,String reviewedKey) throws Exception{
+        synchronized(LOCK){
+            requireUnchanged(source,reviewedKey);
+            store.installVerified(expected,addon,source,reviewedKey==null?"":fingerprint(reviewedKey));
+        }
+    }
+
+    boolean installAutomatic(AddonStore store,AddonStore.Entry expected,AddonPackage addon,String source,String verifiedKey) throws Exception{
+        synchronized(LOCK){
+            if(verifiedKey==null)return false;
+            requireUnchanged(source,verifiedKey);
+            String signer=fingerprint(verifiedKey);
+            if(!AddonStore.eligible(expected,addon,source,signer))return false;
+            store.installAutomatic(expected,addon,source,signer);
+            return true;
+        }
+    }
+
     public void requireUnchanged(String source,String reviewedKey) {
         if(!java.util.Objects.equals(reviewedKey,pinnedKey(source))) throw new SecurityException("Publisher trust changed; review again");
     }

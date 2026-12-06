@@ -23,7 +23,7 @@ final class AddonSettings {
     static void build(SpicetifySettingsScreen screen, LinearLayout content) {
         AddonStore store = new AddonStore(screen);
         content.removeAllViews();
-        SpotifyStyle.infoRow(content, "Loader 0.5 · APIs 1–3",
+        SpotifyStyle.infoRow(content, "Loader 0.6 · APIs 1–3",
                 "Isolated JavaScript, marketplace, signed publishers and update discovery.");
         navigation(screen, content, store);
         SpotifyStyle.toggleRow(content, "Safe mode", "Pause all downloaded add-ons without deleting them.",
@@ -47,6 +47,7 @@ final class AddonSettings {
                                 .setOnCancelListener(d -> build(screen, content)).show();
                     });
             if (!entry.addon.settings.isEmpty()) SpotifyStyle.actionRow(content,"Settings: "+entry.addon.name,"Configure this add-on",v->addonSettings(screen,content,store,entry));
+            if (!entry.signer.isEmpty()) SpotifyStyle.toggleRow(content,"Auto-update: "+entry.addon.name,"Same signing key, runtime and no new permissions.",entry.autoUpdate,(button,on)->change(screen,content,()->store.setAutoUpdate(entry,on)));
             if (entry.addon.script != null) SpotifyStyle.actionRow(content, "Diagnostics: " + entry.addon.name,
                     entry.runs + " successful events" + (entry.lastRun == 0 ? "" : " · last " + new java.util.Date(entry.lastRun)), v ->
                             new AlertDialog.Builder(screen).setTitle("Diagnostics")
@@ -273,10 +274,11 @@ final class AddonSettings {
     private static void updates(SpicetifySettingsScreen screen, LinearLayout content, AddonStore store) {
         page(screen,content,store,"Updates");
         UpdateCenter center=new UpdateCenter(screen);
-        SpotifyStyle.toggleRow(content,"Automatic update checks","Every six hours while Spotify is running; no automatic installation.",center.automatic(),(button,on)->{
+        SpotifyStyle.toggleRow(content,"Automatic update checks","Every six hours while Spotify is running.",center.automatic(),(button,on)->{
             center.setAutomatic(on);
             if(on)UpdateCenter.start(screen);
         });
+        SpotifyStyle.toggleRow(content,"Install signed updates automatically","Off by default. Only enabled, individually opted-in add-ons with the same verified key and no new permissions.",center.autoInstall(),(button,on)->center.setAutoInstall(on));
         SpotifyStyle.infoRow(content,"Last scan",center.lastScan()==0?"Not checked yet":new java.util.Date(center.lastScan()).toString());
         SpotifyStyle.actionRow(content,"Check all now",center.busy()?"Scan in progress":"Check installed add-ons",v->{
             boolean started=center.request(true,()->new Handler(Looper.getMainLooper()).post(()->{
@@ -353,9 +355,7 @@ final class AddonSettings {
                                     "\nInstalls disabled. Enable separately after review.")
                             .setNegativeButton("Cancel", null).setPositiveButton("Install", (d,w) ->
                                     change(screen, content, () -> {
-                                        trust.requireUnchanged(pinned, verifiedKey);
-                                        if (expected == null) store.install(addon, pinned);
-                                        else store.installReviewedUpdate(expected, addon, pinned);
+                                        trust.installReviewed(store,expected,addon,pinned,verifiedKey);
                                     })).show();
                 });
             } catch (Exception error) {
