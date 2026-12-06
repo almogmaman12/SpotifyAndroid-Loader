@@ -11,6 +11,9 @@ import app.spicetify.extension.spotify.addons.ScriptDispatcher;
 import app.spicetify.extension.spotify.settings.InstalledPatches;
 import java.util.ArrayList;
 import java.util.List;
+import org.json.JSONObject;
+import org.json.JSONArray;
+import org.json.JSONException;
 
 /** Rules and isolated JavaScript events on the existing bridge. */
 public final class AddonRuntime {
@@ -43,6 +46,8 @@ public final class AddonRuntime {
         });
     }
 
+    private static String bounded(String value) { return value == null ? "" : value.substring(0, Math.min(value.length(), 256)); }
+
     private static void onState(Esperanto.PlayerState state) {
         String uri = state.trackUri;
         if (uri == null || state.advertisement || state.episode || !uri.startsWith("spotify:track:")) {
@@ -54,12 +59,21 @@ public final class AddonRuntime {
         lastTrack = uri;
         // Establish baseline silently, then emit only on changes. Globally rate-limit notifications.
         long now = SystemClock.elapsedRealtime();
-        if (previous == null || now - lastToast < 3000 || active.isEmpty()) return;
+        if (previous == null || active.isEmpty()) return;
+        if (now - lastToast < 3000) return;
         lastToast = now;
         List<AddonStore.Entry> scripts = new ArrayList<>();
         for (AddonStore.Entry entry : active) if (entry.addon.script != null) scripts.add(entry);
         long scriptTicket = generation;
-        if (!scripts.isEmpty()) ScriptDispatcher.dispatch(context, scripts, uri, () -> scriptTicket == generation && InstalledPatches.extensions());
+        if (!scripts.isEmpty()) {
+            try {
+                JSONArray artists = new JSONArray();
+                for (String artist : state.artistUris) if (artists.length() < 16) artists.put(bounded(artist));
+                JSONObject track = new JSONObject().put("uri", uri).put("name", bounded(state.trackName))
+                        .put("artist", bounded(state.artistName)).put("album", bounded(state.albumName)).put("artistUris", artists);
+                ScriptDispatcher.dispatch(context, scripts, track, () -> scriptTicket == generation && InstalledPatches.extensions());
+            } catch (JSONException error) { Log.w("SpotifyAndroid", "Could not build track event", error); }
+        }
         StringBuilder text = new StringBuilder();
         List<String> ids = new ArrayList<>();
         for (AddonStore.Entry entry : active) {

@@ -1,4 +1,4 @@
-# SpotifyAndroid Loader — experimental 0.2
+# SpotifyAndroid Loader — experimental 0.3
 
 This fork retains upstream Spicetify patches and their GPL-3.0 licensing. The add-on manager is available when **Spicetify extensions** is selected in Morphe.
 
@@ -35,3 +35,6 @@ Only HTTPS raw.githubusercontent.com links pinned to a Git commit are accepted; 
 4. GitHub catalog, update checks, developer tooling and add-on marketplace.
 
 Signed package verification, automatic OTA discovery and automatic rollback remain unimplemented. JavaScript failures disable the current package; users may manually roll back.
+
+## Loader 0.3
+API 2 adds local per-add-on storage, best-effort track metadata, last-run diagnostics, permission review, automatic rollback to a disabled previous version after evaluation failure, and per-add-on GitHub update checks. Checks resolve the default-branch HEAD, then fetch the same path at that immutable commit. Review and enable separately; no silent installation or background polling. The GitHub SHA fingerprint is not a publisher signature. See the [SDK](../sdk/README.md). API 1 remains supported. 

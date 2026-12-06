@@ -1,0 +1,14 @@
+{
+  "api": 2,
+  "runtime": "javascript-v2",
+  "id": "storage-counter",
+  "name": "Storage Counter",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "storage.local",
+    "logs.write",
+    "notifications.show"
+  ],
+  "script": "Spotify.Events.on('trackChanged', track => {\n  const count = Number(Spotify.Storage.get('changes') || '0') + 1;\n  Spotify.Storage.set('changes', String(count));\n  Spotify.Logs.info('Observed ' + count + ' changes');\n  Spotify.Notifications.toast('Count: ' + count + ' — ' + (track.name || track.uri).slice(0, 80));\n});\n"
+}

@@ -20,9 +20,11 @@ public final class AddonStore {
         public final AddonPackage addon;
         public final String source;
         public final boolean enabled, canRollback;
-        public final String error;
-        private Entry(AddonPackage addon, String source, boolean enabled, boolean canRollback, String error) {
-            this.addon = addon; this.source = source; this.enabled = enabled; this.canRollback = canRollback; this.error = error;
+        public final String error, revision, log;
+        public final int runs;
+        public final long lastRun;
+        private Entry(AddonPackage addon, String source, boolean enabled, boolean canRollback, String error, String revision, String log, int runs, long lastRun) {
+            this.addon = addon; this.source = source; this.enabled = enabled; this.canRollback = canRollback; this.error = error; this.revision = revision; this.log = log; this.runs = runs; this.lastRun = lastRun;
         }
     }
 
@@ -45,7 +47,7 @@ public final class AddonStore {
                     if (!key.equals(PREFIX + addon.id)) continue;
                     String source = row.getString("source");
                     AddonSource.publisher(source);
-                    entries.add(new Entry(addon, source, row.getBoolean("enabled"), row.has("previous"), row.optString("error", "")));
+                    entries.add(new Entry(addon, source, row.getBoolean("enabled"), row.has("previous"), row.optString("error", ""), row.optString("revision", ""), row.optString("log", ""), row.optInt("runs", 0), row.optLong("lastRun", 0)));
                 } catch (JSONException | IllegalArgumentException | ClassCastException ignored) {
                     // A malformed entry must never prevent the others from being loaded.
                 }
@@ -61,12 +63,14 @@ public final class AddonStore {
             JSONObject old = read(addon.id);
             if (old == null && prefs.getAll().keySet().stream().filter(k -> k.startsWith(PREFIX)).count() >= 16)
                 throw new JSONException("Maximum 16 installed add-ons");
-            JSONObject next = new JSONObject().put("package", addon.json()).put("source", source).put("enabled", false);
+            JSONObject next = new JSONObject().put("package", addon.json()).put("source", source).put("enabled", false).put("revision", revision());
             if (old != null) {
                 if (!publisher.equals(AddonSource.publisher(old.getString("source"))))
                     throw new JSONException("Publisher mismatch; uninstall first");
                 if (addon.version <= AddonPackage.parse(old.getString("package")).version)
                     throw new JSONException("Update must increase the version");
+                if (addon.permissions.contains("storage.local") && AddonPackage.parse(old.getString("package")).permissions.contains("storage.local") && old.has("storage"))
+                    next.put("storage", old.getJSONObject("storage"));
                 old.remove("previous");
                 old.put("enabled", false);
                 next.put("previous", old);
@@ -79,7 +83,7 @@ public final class AddonStore {
         synchronized (LOCK) {
             JSONObject row = require(id);
             AddonPackage.parse(row.getString("package"));
-            row.put("enabled", enabled);
+            row.put("enabled", enabled).put("revision", revision());
             if (enabled) row.remove("error");
             write(id, row);
         }
@@ -92,7 +96,17 @@ public final class AddonStore {
             if (row == null || !row.getBoolean("enabled") ||
                     !expected.addon.json().equals(row.getString("package")) ||
                     !expected.source.equals(row.getString("source"))) return;
-            row.put("enabled", false).put("error", reason);
+            if (!expected.revision.equals(row.optString("revision", ""))) return;
+            if (row.has("previous")) {
+                JSONObject backup = row.getJSONObject("previous");
+                if (expected.addon.id.equals(AddonPackage.parse(backup.getString("package")).id) &&
+                        AddonSource.publisher(expected.source).equals(AddonSource.publisher(backup.getString("source")))) {
+                    backup.put("enabled", false).put("revision", revision()).put("error", "Update failed; restored previous version (disabled). " + reason);
+                    write(expected.addon.id, backup);
+                    return;
+                }
+            }
+            row.put("enabled", false).put("revision", revision()).put("error", reason);
             write(expected.addon.id, row);
         }
     }
@@ -102,7 +116,7 @@ public final class AddonStore {
             if (safeMode()) return false;
             try {
                 JSONObject row = read(expected.addon.id);
-                return row != null && row.getBoolean("enabled") &&
+                return row != null && row.getBoolean("enabled") && expected.revision.equals(row.optString("revision", "")) &&
                         expected.source.equals(row.getString("source")) &&
                         expected.addon.json().equals(row.getString("package"));
             } catch (JSONException | ClassCastException ignored) { return false; }
@@ -114,8 +128,44 @@ public final class AddonStore {
             JSONObject old = require(id).getJSONObject("previous");
             if (!id.equals(AddonPackage.parse(old.getString("package")).id)) throw new JSONException("Invalid backup");
             AddonSource.publisher(old.getString("source"));
-            old.put("enabled", false);
+            old.put("enabled", false).put("revision", revision());
             write(id, old);
+        }
+    }
+
+    private static String revision() { return java.util.UUID.randomUUID().toString(); }
+
+    JSONObject storage(Entry expected) throws JSONException {
+        synchronized (LOCK) {
+            if (!isCurrent(expected) || !expected.addon.permissions.contains("storage.local")) return new JSONObject();
+            JSONObject data = require(expected.addon.id).optJSONObject("storage");
+            return data == null ? new JSONObject() : ScriptResult.validateStorage(data);
+        }
+    }
+
+    /** Persist only validated results from the current enabled revision. */
+    boolean record(Entry expected, ScriptResult result) throws JSONException {
+        synchronized (LOCK) {
+            if (!isCurrent(expected)) return false;
+            JSONObject row = require(expected.addon.id);
+            if (expected.addon.permissions.contains("storage.local")) row.put("storage", ScriptResult.validateStorage(result.storage));
+            if (expected.addon.permissions.contains("logs.write")) row.put("log", result.log);
+            row.put("runs", Math.min((long)row.optInt("runs", 0) + 1, Integer.MAX_VALUE))
+                    .put("lastRun", System.currentTimeMillis());
+            write(expected.addon.id, row);
+            return true;
+        }
+    }
+
+    public void clearStorage(String id) throws JSONException {
+        synchronized (LOCK) {
+            JSONObject row = require(id);
+            row.remove("storage");
+            // Do not let in-flight work restore the deleted data, or rollback restore it.
+            JSONObject old = row.optJSONObject("previous");
+            if (old != null) old.remove("storage");
+            row.put("revision", revision());
+            write(id, row);
         }
     }
 

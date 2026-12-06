@@ -1,0 +1,47 @@
+package app.spicetify.extension.spotify.addons;
+
+import org.json.JSONObject;
+import org.json.JSONArray;
+import org.json.JSONException;
+import java.nio.charset.StandardCharsets;
+import java.util.Iterator;
+
+/** Native trust boundary for every value returned by the untrusted isolate. */
+final class ScriptResult {
+    final String toast, log;
+    final JSONObject storage;
+    private ScriptResult(String toast, String log, JSONObject storage) {
+        this.toast = toast; this.log = log; this.storage = storage;
+    }
+    static JSONObject validateStorage(JSONObject data) throws JSONException {
+        if (data.length() > 32 || data.toString().getBytes(StandardCharsets.UTF_8).length > 8192)
+            throw new JSONException("Storage quota exceeded");
+        Iterator<String> keys = data.keys();
+        while (keys.hasNext()) {
+            String key = keys.next();
+            Object value = data.get(key);
+            if (!key.matches("[A-Za-z0-9_.-]{1,48}") || !(value instanceof String) || ((String)value).length() > 512)
+                throw new JSONException("Invalid storage entry");
+        }
+        return data;
+    }
+    static ScriptResult parse(AddonPackage addon, String raw) throws JSONException {
+        if (raw == null || raw.length() > 16384) throw new JSONException("Invalid result size");
+        JSONObject obj = new JSONObject(raw);
+        if (obj.length() != 3) throw new JSONException("Invalid result");
+        String toast = text(obj, "toast", 120);
+        String log = text(obj, "log", 240);
+        JSONObject data = validateStorage(obj.getJSONObject("storage"));
+        if (!addon.permissions.contains("notifications.show") && !toast.isEmpty() ||
+                !addon.permissions.contains("logs.write") && !log.isEmpty() ||
+                !addon.permissions.contains("storage.local") && data.length() != 0)
+            throw new JSONException("Permission denied");
+        return new ScriptResult(toast, log, data);
+    }
+    private static String text(JSONObject obj, String key, int max) throws JSONException {
+        Object value = obj.get(key);
+        if (!(value instanceof String) || ((String)value).length() > max || ((String)value).matches("(?s).*\\p{C}.*"))
+            throw new JSONException("Invalid " + key);
+        return (String)value;
+    }
+}

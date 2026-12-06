@@ -41,6 +41,7 @@ final class Esperanto {
         String contextUri;
         String trackUri;
         String trackUid;
+        String trackName, artistName, albumName;
         List<String> artistUris = new ArrayList<>();
         boolean advertisement;
         boolean episode;
@@ -99,6 +100,9 @@ final class Esperanto {
                 state.artistUris.add(entry.getValue());
             }
         }
+        state.trackName = metadata.get("title");
+        state.artistName = metadata.get("artist_name");
+        state.albumName = metadata.get("album_title");
         state.advertisement = "true".equals(metadata.get("is_advertisement"));
         state.episode = isEpisodeUri(state.trackUri);
     }

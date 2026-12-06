@@ -7,6 +7,7 @@ import android.os.Looper;
 import android.util.Log;
 import android.widget.Toast;
 import java.util.List;
+import org.json.JSONObject;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -22,7 +23,7 @@ public final class ScriptDispatcher {
     private static final AtomicBoolean BUSY = new AtomicBoolean();
     private ScriptDispatcher() {}
 
-    public static void dispatch(Context context, List<AddonStore.Entry> entries, String uri, BooleanSupplier current) {
+    public static void dispatch(Context context, List<AddonStore.Entry> entries, JSONObject track, BooleanSupplier current) {
         if (!BUSY.compareAndSet(false, true)) return;
         WORKER.execute(() -> {
             try {
@@ -33,11 +34,15 @@ public final class ScriptDispatcher {
                     if (!store.isCurrent(entry)) continue;
                     try {
                         if (Build.VERSION.SDK_INT < 26) throw new IllegalStateException("Requires Android 8+");
-                        String message = ScriptSandbox.evaluate(context, entry.addon.script, uri);
+                        ScriptResult result = ScriptSandbox.evaluate(context, entry.addon, track, store.storage(entry));
+                        if (!current.getAsBoolean() || !store.record(entry, result)) continue;
+                        String message = result.toast;
                         if (!notified && !message.isEmpty() && current.getAsBoolean() && store.isCurrent(entry)) {
                             new Handler(Looper.getMainLooper()).post(() -> {
-                                if (current.getAsBoolean() && store.isCurrent(entry))
-                                    Toast.makeText(context, entry.addon.name + ": " + message, Toast.LENGTH_SHORT).show();
+                                try {
+                                    if (current.getAsBoolean() && store.isCurrent(entry))
+                                        Toast.makeText(context, entry.addon.name + ": " + message, Toast.LENGTH_SHORT).show();
+                                } catch (RuntimeException error) { Log.w("SpotifyAndroid", "Toast failed", error); }
                             });
                             notified = true;
                         }

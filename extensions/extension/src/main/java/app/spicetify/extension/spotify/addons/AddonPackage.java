@@ -12,9 +12,11 @@ public final class AddonPackage {
     public static final int MAX_BYTES = 32768;
     public final String id, name, message, script, runtime;
     public final int version;
+    public final int api;
+    public final Set<String> permissions;
     private final String json;
 
-    private AddonPackage(String id, String name, int version, String message, String script, String runtime, String json) {
+    private AddonPackage(String id, String name, int version, String message, String script, String runtime, String json, int api, Set<String> permissions) {
         this.id = id;
         this.name = name;
         this.version = version;
@@ -22,6 +24,8 @@ public final class AddonPackage {
         this.script = script;
         this.runtime = runtime;
         this.json = json;
+        this.api = api;
+        this.permissions = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(permissions));
     }
 
     public String json() { return json; }
@@ -32,8 +36,9 @@ public final class AddonPackage {
             throw new JSONException("Package too large");
         JSONObject obj = new JSONObject(raw);
         String runtime = string(obj, "runtime", 32);
-        if (obj.length() != 7 || integer(obj, "api") != API ||
-                !("rules-v1".equals(runtime) || "javascript-v1".equals(runtime))) throw new JSONException("Unsupported package format");
+        int api = integer(obj, "api");
+        if (obj.length() != 7 || !((api == API && ("rules-v1".equals(runtime) || "javascript-v1".equals(runtime))) ||
+                (api == 2 && "javascript-v2".equals(runtime)))) throw new JSONException("Unsupported package format");
         String id = string(obj, "id", 64);
         if (!id.matches("[a-z0-9][a-z0-9._-]{0,63}")) throw new JSONException("Invalid add-on ID");
         String name = string(obj, "name", 80);
@@ -46,13 +51,14 @@ public final class AddonPackage {
             if (!(scope instanceof String) || !scopes.add((String) scope))
                 throw new JSONException("Invalid permission");
         }
-        if (scopes.size() != 2 || !scopes.contains("player.read") || !scopes.contains("notifications.show"))
-            throw new JSONException("Add-ons require player.read and notifications.show only");
-        if ("javascript-v1".equals(runtime)) {
+        if (!scopes.contains("player.read") || (api == 1 && (scopes.size() != 2 || !scopes.contains("notifications.show"))) ||
+                !java.util.Arrays.asList("player.read", "notifications.show", "storage.local", "logs.write").containsAll(scopes))
+            throw new JSONException("Invalid permissions for API " + api);
+        if (runtime.startsWith("javascript-")) {
             Object source = obj.get("script");
             if (!(source instanceof String) || ((String) source).trim().isEmpty() || ((String) source).length() > 16000)
                 throw new JSONException("Invalid JavaScript source");
-            return new AddonPackage(id, name, version, null, (String) source, runtime, obj.toString());
+            return new AddonPackage(id, name, version, null, (String) source, runtime, obj.toString(), api, scopes);
         }
         JSONObject rule = obj.getJSONObject("rule");
         if (rule.length() != 3 || !"trackChanged".equals(rule.get("event")) ||

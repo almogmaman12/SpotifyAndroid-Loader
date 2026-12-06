@@ -29,8 +29,27 @@ public final class AddonSource {
 
     public static String download(String source) throws IOException {
         publisher(source);
+        return fetch(source, null);
+    }
+
+    /** Resolve the public repository's default branch HEAD, then download by immutable commit. */
+    public static String latest(String source) throws IOException {
+        publisher(source);
+        Matcher match = SOURCE.matcher(source);
+        if (!match.matches()) throw new IllegalArgumentException("Invalid source");
+        String repo = match.group(1) + "/" + match.group(2);
+        String sha = fetch("https://api.github.com/repos/" + repo + "/commits/HEAD", "application/vnd.github.sha").trim();
+        if (!sha.matches("[a-fA-F0-9]{40}")) throw new IOException("GitHub did not return a commit SHA");
+        String pinned = "https://raw.githubusercontent.com/" + repo + "/" + sha + "/" + match.group(4);
+        publisher(pinned);
+        return pinned;
+    }
+
+    private static String fetch(String source, String accept) throws IOException {
         HttpsURLConnection connection = (HttpsURLConnection) new URL(source).openConnection();
         connection.setInstanceFollowRedirects(false);
+        connection.setRequestProperty("User-Agent", "SpotifyAndroid-Loader");
+        if (accept != null) connection.setRequestProperty("Accept", accept);
         connection.setConnectTimeout(10000);
         connection.setReadTimeout(10000);
         try {

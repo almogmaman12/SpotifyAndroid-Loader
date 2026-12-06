@@ -29,7 +29,7 @@ final class ScriptSandbox {
                 "for(const fn of listeners) fn(track); return output;})()";
     }
 
-    static String evaluate(Context context, String script, String uri) throws Exception {
+    private static String run(Context context, String program) throws Exception {
         if (Build.VERSION.SDK_INT < 26 || !JavaScriptSandbox.isSupported())
             throw new IllegalStateException("Android System WebView does not support JavaScript sandbox");
         ListenableFuture<JavaScriptSandbox> connection = JavaScriptSandbox.createConnectedInstanceAsync(context);
@@ -50,12 +50,41 @@ final class ScriptSandbox {
                 throw new IllegalStateException("WebView lacks required sandbox limits");
             IsolateStartupParameters params = new IsolateStartupParameters();
             params.setMaxHeapSizeBytes(16 * 1024 * 1024);
-            params.setMaxEvaluationReturnSizeBytes(4096);
+            params.setMaxEvaluationReturnSizeBytes(32768);
             try (JavaScriptIsolate isolate = sandbox.createIsolate(params)) {
-                String result = isolate.evaluateJavaScriptAsync(program(script, uri)).get(1, TimeUnit.SECONDS);
-                return validateResult(result);
+                return isolate.evaluateJavaScriptAsync(program).get(1, TimeUnit.SECONDS);
             }
         }
+    }
+
+    static String programV2(AddonPackage addon, JSONObject track, JSONObject storage) {
+        // All inputs are quoted strings parsed as data; capture builtins before calling the script.
+        // Native validation remains authoritative even if the script tampers with its JS environment.
+        return "(function(){'use strict'; const parse=JSON.parse, stringify=JSON.stringify;" +
+                "const track=Object.freeze(parse(" + JSONObject.quote(track.toString()) + "));" +
+                "Object.freeze(track.artistUris); const data=Object.assign(Object.create(null),parse(" +
+                JSONObject.quote(storage.toString()) + ")); let toast='',log=''; const listeners=[];" +
+                "const deny=()=>{throw Error('Permission denied')};" +
+                "const key=k=>{if(typeof k!=='string'||! /^[A-Za-z0-9_.-]{1,48}$/.test(k))throw Error('Invalid key');};" +
+                "const Spotify=Object.freeze({Events:Object.freeze({on(e,f){if(e!=='trackChanged'||typeof f!=='function'||listeners.length>=8)throw Error('Invalid listener');listeners.push(f);}})," +
+                "Player:Object.freeze({currentTrack:()=>track})," +
+                "Notifications:Object.freeze({toast:" + (addon.permissions.contains("notifications.show") ?
+                "s=>{if(typeof s!=='string'||s.length>120)throw Error('Invalid toast');toast=s;}" : "deny") + "})," +
+                "Storage:Object.freeze({" + (addon.permissions.contains("storage.local") ?
+                "get(k){key(k);return data[k]??null;},set(k,v){key(k);if(typeof v!=='string'||v.length>512)throw Error('Invalid value');data[k]=v;},remove(k){key(k);delete data[k];}" :
+                "get:deny,set:deny,remove:deny") + "})," +
+                "Logs:Object.freeze({info:" + (addon.permissions.contains("logs.write") ?
+                "s=>{if(typeof s!=='string'||s.length>240)throw Error('Invalid log');log=s;}" : "deny") + "})});" +
+                "(function(Spotify){'use strict';\\n".replace("\\n","\n") + addon.script + "\n})(Spotify);" +
+                "for(const fn of listeners) fn(track); return stringify({toast,log,storage:data});})()";
+    }
+
+    static ScriptResult evaluate(Context context, AddonPackage addon, JSONObject track, JSONObject storage) throws Exception {
+        if (addon.api == 1) {
+            String toast = validateResult(run(context, program(addon.script, track.getString("uri"))));
+            return ScriptResult.parse(addon, new JSONObject().put("toast", toast).put("log", "").put("storage", new JSONObject()).toString());
+        }
+        return ScriptResult.parse(addon, run(context, programV2(addon, track, storage)));
     }
 
     static String validateResult(String result) {
