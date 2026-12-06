@@ -1,1 +1,6 @@
-<manifest/>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- The optional JavaScript engine is never invoked below API 26. Preserve
+         the original minSdk and the Android 7 behavior of the native patches. -->
+    <uses-sdk tools:overrideLibrary="androidx.javascriptengine" />
+</manifest>

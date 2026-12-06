@@ -4,7 +4,7 @@ This fork retains upstream Spicetify patches and their GPL-3.0 licensing. The ad
 
 ## JavaScript preview (0.2)
 
-The rules runtime remains supported. The [JavaScript SDK](../sdk/README.md) and [JavaScript Notifier](../examples/javascript-notifier/addon.json) are experimental. On Android 8+ with a suitable System WebView, scripts run in the out-of-process AndroidX JavaScriptEngine, with a 16 MiB heap, one-second evaluation timeout, bounded output, and automatic disabling on failures. AndroidX dependency injection into real Spotify still needs device verification. No automatic updates, signature verification, network or privileged native access. The extension build now targets minSdk 26 for the sandbox dependency.
+The rules runtime remains supported. The [JavaScript SDK](../sdk/README.md) and [JavaScript Notifier](../examples/javascript-notifier/addon.json) are experimental. On Android 8+ with a suitable System WebView, scripts run in the out-of-process AndroidX JavaScriptEngine, with a 16 MiB heap, one-second evaluation timeout, bounded output, and automatic disabling on failures. AndroidX dependency injection into real Spotify still needs device verification. No automatic updates, signature verification, network or privileged native access. The native extension retains minSdk 24; JavaScript execution is gated to API 26+ and requires a compatible WebView.
 
 ## First milestone
 
