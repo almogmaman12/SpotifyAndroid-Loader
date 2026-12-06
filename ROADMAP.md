@@ -3,8 +3,8 @@
 This is the project's living roadmap. All development is on `main`; use small, reviewable commits and the existing Morphe remote source. No paid hosting is required for the core platform. Version numbers below are milestones, not delivery dates. A checked implementation item is not a substitute for automated checks and on-device validation.
 
 **Last reviewed:** 2026-12-07  
-**Published and device-tested baseline:** Loader 0.6 / bundle 1.6.0.  
-**Current work:** Loader 0.7 / bundle 1.7.0, committed; build and device validation outstanding.  
+**Published and device-tested baseline:** Loader 0.7 / bundle 1.7.0.  
+**Current work:** Official publisher signing and Loader 0.8 planning; Loader 0.7 released and passed all 10 reported device checks.  
 **Release gates:** [Check workflow](../../actions/workflows/check.yml) · [Publish preview](../../actions/workflows/release.yml) · [Releases](../../releases).
 
 ## Ground rules
@@ -27,7 +27,7 @@ This is the project's living roadmap. All development is on `main`; use small, r
 | 0.4 Marketplace and distribution | Device-tested | Catalog, search, sources and permanent Morphe remote source |
 | 0.5 Settings and playback | Device-tested | API 3, toggle/text controls, skip-next, update discovery; timeout and rollback verified |
 | 0.6 Advanced APIs | Device-tested, signing pending | API 4, native controls and pages, playlist snapshots, context playback implementation, signed update policy, diagnostics, catalog metadata; user confirmed general UI and snapshot functionality, but full native command and signed OTA coverage remains open |
-| 0.7 Interface redesign | Implemented, validation pending | New installed, marketplace, update, source, review and developer screens; one-time demo cleanup |
+| 0.7 Interface redesign | Published, 10/10 device checks passed | New installed, marketplace, update, source, review and developer screens; one-time demo cleanup |
 | 0.8 Spotify integration | Planned | Full playback, timeline, queue, library, lyrics and events |
 | 0.9 UI extension framework | Planned | Player buttons, menus, sheets, pages, widgets, themes |
 | 0.10 Developer platform | Planned | Development server, live reload, console, SDK, profiling, emulator |
@@ -42,12 +42,14 @@ This is the project's living roadmap. All development is on `main`; use small, r
 - [x] Implement one-time cleanup matching exact official fixture IDs, repository and paths; preserve third-party add-ons.
 - [x] Redesign Installed, Marketplace, Updates, Sources, custom settings, developer tools and package review.
 - [x] Add inline marketplace search, status/empty/loading/error states, and grouped controls.
-- [ ] Resolve or rerun the latest CI dependency failure (Robolectric nativeruntime-dist-compat resolution/transform).
-- [ ] Confirm full Check workflow succeeds, publish 1.7.0 and test remote Morphe installation.
+- [x] Resolve or rerun the latest CI dependency failure (Robolectric nativeruntime-dist-compat resolution/transform); [subsequent Check passed](https://github.com/almogmaman12/SpotifyAndroid-Loader/actions/runs/47709656841).
+- [x] Confirm full Check workflow succeeds, publish 1.7.0 and test remote Morphe installation.
 - [ ] Device-test every redesigned screen, theme colors, accessibility, phone/tablet layout, and cleanup while retaining real third-party data.
 - [ ] Verify install/review, permissions, settings, rollback, safe mode, update discovery and sources still work.
 
-**Exit gate:** successful build and publication; user confirms the new UI and cleanup on-device.
+**Device evidence (2026-12-07):** user reported 10/10 PASS: Morphe recognizes 1.7.0; automatic fixture removal; Installed, Marketplace, Updates, Sources and Developer tools appearance; navigation; safe mode; normal Spotify behavior. Third-party data retention, additional device/theme/accessibility coverage and detailed package lifecycle regression were not separately confirmed, so their broader checkboxes remain open.
+
+**Exit gate:** successful build and publication; user confirmed the new UI and cleanup on-device. Broader regression coverage remains tracked above.
 
 ## 0.8 — Spotify integration
 
@@ -173,4 +175,4 @@ This is the project's living roadmap. All development is on `main`; use small, r
 
 For every task, record its implementation commit, automated test result and device evidence when relevant. Check a box only when its stated scope is satisfied. Keep partial implementations explicitly marked. Update the roadmap when a milestone is started or completed, or a blocker is discovered. The current main branch and release manifest, not this document alone, determine what has actually shipped.
 
-**Immediate order:** finish 0.7 validation; establish official signing and test signed OTA; implement 0.8 verified native routes in small increments; then proceed with 0.9–1.0. Website/docs and publisher setup can be developed in parallel without blocking native API research.
+**Immediate order:** establish official signing and test signed OTA; carry forward outstanding broader 0.7 regression coverage; implement 0.8 verified native routes in small increments; then proceed with 0.9–1.0. Website/docs and publisher setup can be developed in parallel without blocking native API research.

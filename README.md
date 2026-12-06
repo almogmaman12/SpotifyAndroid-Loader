@@ -1,6 +1,6 @@
 # SpotifyAndroid Loader
 
-Experimental add-on platform built on the upstream Spicetify Android patches. See the [loader development and installation guide](docs/addons.md), [JavaScript SDK](sdk/README.md), and **[development roadmap to 1.0](ROADMAP.md)**. Loader 0.6 is the published, device-tested baseline; Loader 0.7's interface redesign is awaiting validation. Development examples remain available for SDK and regression testing, not as public marketplace entries.
+Experimental add-on platform built on the upstream Spicetify Android patches. See the [loader development and installation guide](docs/addons.md), [JavaScript SDK](sdk/README.md), and **[development roadmap to 1.0](ROADMAP.md)**. Loader 0.7 is the published baseline, with all 10 reported interface and cleanup device checks passed. Development examples remain available for SDK and regression testing, not as public marketplace entries.
 
 ## Upstream Spicetify Android patches
 
