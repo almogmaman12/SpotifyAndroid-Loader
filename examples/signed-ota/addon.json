@@ -1,0 +1,12 @@
+{
+  "api": 5,
+  "runtime": "javascript-v5",
+  "id": "signed-ota-test",
+  "name": "Signed OTA Test",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "logs.write"
+  ],
+  "script": "Spotify.Events.on('trackChanged',()=>Spotify.Logs.info('Signed OTA v1')); "
+}
