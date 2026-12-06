@@ -43,6 +43,7 @@ public final class AddonRuntime {
             try {
                 if (!InstalledPatches.extensions()) return;
                 AddonStore store = new AddonStore(app);
+                store.retireDevelopmentFixtures();
                 if (store.safeMode()) return;
                 UpdateCenter.start(app);
                 for (AddonStore.Entry entry : store.list()) if (entry.enabled) active.add(entry);

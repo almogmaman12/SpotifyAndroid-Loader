@@ -33,6 +33,24 @@ public final class AddonStore {
         prefs = context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
+    /** One-time retirement of first-party development fixtures; never match by display name alone. */
+    public void retireDevelopmentFixtures() {
+        synchronized(LOCK){
+            if(prefs.getBoolean("retiredFixtures17",false))return;
+            SharedPreferences.Editor editor=prefs.edit();
+            for(Entry entry:list()){
+                if(!"almogmaman12/spotifyandroid-loader".equals(AddonSource.publisher(entry.source)))continue;
+                String path=AddonSource.path(entry.source);
+                String id=entry.addon.id;
+                boolean fixture=(java.util.Arrays.asList("track-notifier","javascript-notifier","storage-counter","settings-skip","advanced-settings","playlist-context").contains(id) &&
+                        path.equals("examples/"+id+"/addon.json")) ||
+                        ("recovery-test".equals(id) && ("examples/recovery-test/good.json".equals(path)||"examples/recovery-test/timeout.json".equals(path)));
+                if(fixture)editor.remove(PREFIX+id);
+            }
+            save(editor.putBoolean("retiredFixtures17",true));
+        }
+    }
+
     public boolean safeMode() { return prefs.getBoolean("safeMode", false); }
     public void setSafeMode(boolean on) { synchronized (LOCK) { save(prefs.edit().putBoolean("safeMode", on)); } }
 
