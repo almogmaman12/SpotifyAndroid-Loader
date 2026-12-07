@@ -1,10 +1,12 @@
 // Explicit maintainer command: creates/updates a local schema 3 entry, never commits or publishes.
 import { readFile,writeFile } from "node:fs/promises";
 import { validate } from "./validate-addon.mjs";
+import { checkSubmission } from "./submission-check.mjs";
+import { parseStrictObject } from "./strict-json.mjs";
 import { digest,packagePath,assetPath,historyBytes,imageDimensions,validateV3 } from "./catalog-v3-tools.mjs";
 const [path,metadataPath]=process.argv.slice(2);
 if(!packagePath(path)||!metadataPath)throw Error("Usage: node sdk/update-catalog.mjs path/to/addon.json metadata.json");
-const bytes=await readFile(path),pkg=validate(bytes.toString("utf8")),metadata=JSON.parse(await readFile(metadataPath,"utf8"));
+const bytes=await readFile(path),pkg=validate(bytes.toString("utf8")),metadata=parseStrictObject(await readFile(metadataPath,"utf8"));
 const {description,category,developer,changelog,compatibility,media=[],history=[]}=metadata;
 const valid=(v,n)=>typeof v==="string"&&v.trim()&&v.length<=n&&!/\p{C}/u.test(v);
 if(!valid(description,240)||!valid(category,40)||!valid(developer,80)||!valid(changelog,400))throw Error("Missing catalog metadata");
@@ -19,7 +21,11 @@ for(const old of history){
     entry.history.push({version:old.version,commit:old.commit,changelog:old.changelog,sha256:digest(data)});
 }
 validateV3(entry,pkg);
-const catalog=JSON.parse(await readFile("catalog-v3.json","utf8"));
+// Fail before changing the catalog if the candidate has no complete device record.
+if(path!=="addons/"+pkg.id+"/addon.json")throw Error("Only production candidates can be listed");
+const record=parseStrictObject(await readFile("addons/"+pkg.id+"/validation.json","utf8"));
+checkSubmission(entry,record);
+const catalog=parseStrictObject(await readFile("catalog-v3.json","utf8"));
 if(catalog.schema!==3||!Array.isArray(catalog.addons))throw Error("Invalid catalog");
 const existing=catalog.addons.findIndex(x=>x.id===pkg.id);
 if(existing<0){if(catalog.addons.length>=40)throw Error("Catalog full");catalog.addons.push(entry);}

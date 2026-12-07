@@ -4,6 +4,7 @@ import { resolve, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { validate } from "./validate-addon.mjs";
 import { digest } from "./catalog-v3-tools.mjs";
+import { parseStrictObject } from "./strict-json.mjs";
 
 export const DEVICE_CHECKS=Object.freeze(["install","permissionReview","enable","declaredFeatures","safeMode","restart","manualUpdates","normalSpotify"]);
 const exact=(o,keys)=>o&&typeof o==="object"&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
@@ -27,11 +28,11 @@ export function checkSubmission(entry,record,root=realpathSync(".")){
 export function checkProduction(root=realpathSync(".")){
     const reports=[];
     for(const file of ["catalog.json","catalog-v2.json","catalog-v3.json"]){
-        const catalog=JSON.parse(localFile(root,file).toString("utf8"));
+        const catalog=parseStrictObject(localFile(root,file).toString("utf8"));
         if(!Array.isArray(catalog.addons))throw Error("Invalid catalog");
         for(const entry of catalog.addons){
             if(typeof entry.id!=="string"||! /^[a-z0-9][a-z0-9._-]{0,63}$/.test(entry.id))throw Error("Invalid ID");
-            const record=JSON.parse(localFile(root,"addons/"+entry.id+"/validation.json").toString("utf8"));
+            const record=parseStrictObject(localFile(root,"addons/"+entry.id+"/validation.json").toString("utf8"));
             reports.push(checkSubmission(entry,record,root));
         }
     }

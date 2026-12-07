@@ -8,3 +8,5 @@ These are intended as useful end-user add-ons, not regression fixtures. They are
 - **Playback Inspector** (API 12): manual native playback and queue snapshots, position/duration, captured progress, shuffle/repeat, upcoming URI entries and exact queue revision. Unavailable values stay unknown; track/context changes clear saved snapshots. No playback commands or network permission. Queue data may change between samples; no live queue editor or lyrics access.
 
 After on-device tests, use the catalog publication toolkit to list validated packages. No automatic installation or updates.
+
+For each candidate, run `node sdk/prepare-validation.mjs addons/<id>/addon.json` when preparing device tests. Drafts intentionally contain PENDING checks; publication is blocked until real evidence is supplied.

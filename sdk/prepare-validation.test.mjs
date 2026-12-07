@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync,realpathSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {spawnSync} from "node:child_process";
+import {fileURLToPath} from "node:url";
+import {prepareValidation} from "./prepare-validation.mjs";
+import {checkSubmission,DEVICE_CHECKS} from "./submission-check.mjs";
+import {digest} from "./catalog-v3-tools.mjs";
+const path="addons/track-bookmark/addon.json",bytes=readFileSync(path),pkg=JSON.parse(bytes);
+test("pending draft never certifies or overwrites a candidate",t=>{
+    const root=realpathSync(mkdtempSync(join(tmpdir(),"loader-validation-")));
+    t.after(()=>rmSync(root,{recursive:true,force:true}));
+    mkdirSync(join(root,"addons/track-bookmark"),{recursive:true});
+    writeFileSync(join(root,path),bytes);
+    const result=prepareValidation(path,root);
+    const raw=readFileSync(result.path,"utf8"),record=JSON.parse(raw);
+    assert.equal(record.sha256,digest(bytes));assert.equal(record.id,pkg.id);
+    assert.deepEqual(record.checks,Object.fromEntries(DEVICE_CHECKS.map(k=>[k,"PENDING"])));
+    assert.deepEqual(Object.keys(record.permissionJustifications).sort(),[...pkg.permissions].sort());
+    assert.throws(()=>checkSubmission({id:pkg.id,name:pkg.name,version:pkg.version,path,sha256:result.sha256},record,root));
+    assert.throws(()=>prepareValidation(path,root));
+    assert.equal(readFileSync(result.path,"utf8"),raw);
+    assert.throws(()=>prepareValidation("../addon.json",root));
+});
+test("catalog updater refuses a pending validation before writing",t=>{
+    const root=realpathSync(mkdtempSync(join(tmpdir(),"loader-catalog-")));
+    t.after(()=>rmSync(root,{recursive:true,force:true}));
+    mkdirSync(join(root,"addons/track-bookmark"),{recursive:true});writeFileSync(join(root,path),bytes);
+    const catalog='{"schema":3,"name":"Synthetic catalog","addons":[]}\n';
+    writeFileSync(join(root,"catalog-v3.json"),catalog);
+    writeFileSync(join(root,"metadata.json"),JSON.stringify({description:"Synthetic",category:"Utility",developer:"Test",changelog:"Test",compatibility:{api:pkg.api,minAndroid:26,spotifyVersions:[]}}));
+    const prepared=prepareValidation(path,root);
+    const run=()=>spawnSync(process.execPath,[fileURLToPath(new URL("./update-catalog.mjs",import.meta.url)),path,"metadata.json"],{cwd:root,encoding:"utf8",timeout:10000});
+    const pending=run();assert.notEqual(pending.status,0);assert.equal(readFileSync(join(root,"catalog-v3.json"),"utf8"),catalog);
+    const record=JSON.parse(readFileSync(prepared.path,"utf8"));
+    // Synthetic unit-test-only record: never written to the actual repository.
+    Object.assign(record,{loaderVersion:"1.9.8",spotifyVersion:"9.2.4.2644",androidSdk:35,reviewedBy:"Synthetic test",evidence:"Synthetic test",license:"MIT",checks:Object.fromEntries(DEVICE_CHECKS.map(k=>[k,"PASS"])),permissionJustifications:Object.fromEntries(pkg.permissions.map(k=>[k,"Synthetic reason"]))});
+    writeFileSync(prepared.path,JSON.stringify(record));
+    const valid=run();assert.equal(valid.status,0,valid.stderr);assert.equal(JSON.parse(readFileSync(join(root,"catalog-v3.json"),"utf8")).addons[0].sha256,prepared.sha256);
+});
