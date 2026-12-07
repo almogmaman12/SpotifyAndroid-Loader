@@ -4,7 +4,7 @@ This is the project's living roadmap. All development is on `main`; use small, r
 
 **Last reviewed:** 2026-12-07  
 **Published and device-tested baseline:** Loader 0.8 / bundle 1.8.0 (first API 5 preview).  
-**Current work:** Loader 0.9.2 / API 9 development, with manual-only updates, native UI, developer preview, marketplace schema 3, recovery, permissions and dependencies. Latest verified device baseline remains 0.8.
+**Current work:** Loader 0.9.3 / API 10 development, with manual-only updates, native UI, developer preview, marketplace schema 3, recovery, permissions and dependencies. Latest verified device baseline remains 0.8.
 **Release gates:** [Check workflow](../../actions/workflows/check.yml) · [Publish preview](../../actions/workflows/release.yml) · [Releases](../../releases).
 
 ## Ground rules
@@ -89,7 +89,7 @@ This is the project's living roadmap. All development is on `main`; use small, r
 - [ ] Custom navigation pages inside Spotify, with consistent back navigation and lifecycle. **In progress:** active add-on dashboard inside the existing manager, live eligibility checks, source-bound persistent page pins and quick panels; no new Spotify Home ABI hooks.
 - [ ] Home screen widgets for statistics, shortcuts and recommendations.
 - [ ] Dynamic native UI updates while pages are open; validated data bindings and event handling, no arbitrary Android view or HTML execution. **In progress:** API 7 native value/progress rows and explicit page actions, with bounded local storage bindings and attached-view refresh; device validation pending.
-- [ ] Add-on theme presets compatible with Spotify themes; preview, reset and safe fallback.
+- [ ] Add-on theme presets compatible with Spotify themes; preview, reset and safe fallback. **In progress:** API 10 static validated dark palettes, host preview and explicit personal-theme import using existing Theme colors engine; user-owned selection is independent of add-on activation, reset via Theme settings. Device validation pending.
 - [ ] UI permission scopes, collision handling, stable IDs, accessibility and phone/tablet layouts.
 - [ ] Remove contributed UI immediately when an add-on is disabled, removed or safe mode is active.
 
@@ -98,7 +98,7 @@ This is the project's living roadmap. All development is on `main`; use small, r
 ## 0.10 — developer platform
 
 - [x] Basic TypeScript declarations, package tooling, runtime reload, source inspection and bounded log history.
-- [ ] Complete TypeScript SDK with versioned types, documented permissions and type checking. **In progress:** API 1–9 target declaration generator and positive/negative compiler fixtures; compile checks in CI; permission-specific static typing remains outstanding.
+- [ ] Complete TypeScript SDK with versioned types, documented permissions and type checking. **In progress:** API 1–10 target declaration generator and positive/negative compiler fixtures; compile checks in CI; permission-specific static typing remains outstanding.
 - [ ] Desktop local development server (no paid hosting, explicit device pairing and authenticated access).
 - [ ] Live hot reload for development packages without repatching; opt-in developer mode, isolation from production trust and reviewed permissions. **In progress:** desktop browser preview can watch an explicitly selected local package and refresh the editor, resetting trust and mock state on each edit. Device pairing/hot reload remains outstanding.
 - [ ] JavaScript console with real-time local logs/errors and filtering; no unrestricted eval into Spotify. **In progress:** native attached-view log console with per-add-on and search filters; no remote console or eval.

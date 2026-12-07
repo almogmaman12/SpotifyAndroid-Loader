@@ -74,3 +74,6 @@ Active custom pages can be pinned to the Installed screen. Pins are local and ti
 
 ### Reviewed historical versions
 An online catalog's immutable historical release can be reviewed and installed disabled. For an existing package, only the same repository/path/ID and a lower version qualify; normal updates must still increase versions. A downgrade starts with default settings and empty storage, preserves the original package/data as the single recovery copy and carries shared revoked scopes. The original installation can be restored disabled even if its version is higher. A failed historical switch may also restore that recovery copy. Older releases may be incompatible or lack fixes; current catalog compatibility is not a guarantee about older versions. Offline history remains metadata-only. Device validation pending.
+
+### Add-on theme palettes (API 10)
+A bounded declarative dark palette can be previewed and explicitly copied to the existing personal theme settings. Applying is a separate user action, not a script command. It replaces the selected theme and removes any background image; reset through Theme settings. Requires Theme colors patch on Android 11+; unsupported devices only show previews. Device verification pending.

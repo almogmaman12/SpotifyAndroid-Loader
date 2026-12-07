@@ -14,7 +14,8 @@ const cases=[
     [6,"Spotify.Library.extended(); Spotify.Volume.get();","Spotify.Events.on('pageAction',()=>{});"],
     [7,"Spotify.Events.on('pageAction',()=>{});","Spotify.Player.timeline();"],
     [8,"Spotify.Queue.snapshot(); Spotify.Player.seek(1000);","Spotify.Events.on('queueChanged',()=>{});"],
-    [9,"Spotify.Events.on('queueChanged',()=>{});","Spotify.Player.nonexistent();"]
+    [9,"Spotify.Events.on('queueChanged',()=>{});","Spotify.Player.nonexistent();"],
+    [10,"Spotify.Player.currentTrack();","Spotify.Theme.apply();"]
 ];
 try{
     for(const [api,valid,invalid] of cases){
@@ -24,5 +25,5 @@ try{
         if(result.error)throw result.error;
         if(result.status!==0)throw Error("Type check failed for API "+api+"\n"+result.stdout+result.stderr);
     }
-    console.log("All nine API type-check targets passed.");
+    console.log("All ten API type-check targets passed.");
 }finally{rmSync(dir,{recursive:true,force:true});}

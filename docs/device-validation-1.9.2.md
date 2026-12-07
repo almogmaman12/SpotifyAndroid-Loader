@@ -53,3 +53,6 @@ If private native APIs are still missing, run the local ABI inventory task from 
 
 ### Additional UI checks (latest candidate)
 Pin an active dynamic page, return to Installed and verify the shortcut survives restart. Unpin and verify it disappears. Open the quick panel, test values and declared actions, close it, and verify rotation/back navigation. Disabled or blocked pages and safe mode must not expose active shortcuts or commands. The panel is inside the manager, not Spotify's Now Playing or Home screen.
+
+### Subsequent 1.9.3 / API 10 candidate
+The preceding 1.9.2 fixture URLs remain valid, but use the actual published 1.9.3 bundle when testing the newer features. Also test [static theme fixture](https://raw.githubusercontent.com/almogmaman12/SpotifyAndroid-Loader/653ea07223975e9c1337478b87f4a1ea7a6e1b25/examples/theme-palettes/addon.json): preview before activation, enable, explicitly apply only if Theme colors patch is installed, restart, inspect text and controls, reset to Spotify in Theme settings. Applying replaces the personal theme and removes any existing image. It is independent of add-on removal. Test historical downgrade from the catalog fixture's v2 to v1, then restore v2 and its prior settings/storage disabled; verify ordinary updates remain monotonic.

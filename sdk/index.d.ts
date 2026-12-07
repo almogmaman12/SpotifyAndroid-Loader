@@ -1,4 +1,4 @@
-/** API 9 (javascript-v9); API 1 supports only uri, Events, Player and Notifications. */
+/** API 10 (javascript-v10); static themes are manifest-only; API 1 supports only uri, Events, Player and Notifications. */
 interface SpotifyTrack { readonly uri: string; readonly name?: string; readonly artist?: string; readonly album?: string; readonly artistUris?: readonly string[]; readonly contextUri?: string; readonly trackUid?: string; readonly occurrenceChanged?: boolean; readonly actionKey?: string; readonly playbackChanged?: boolean; readonly queueChanged?: boolean; }
 declare const Spotify: {
     readonly Events: { on(event: "trackChanged" | "contextChanged" | "startup" | "timer" | "occurrenceChanged" | "pageAction" | "playbackChanged" | "queueChanged", handler: (track: SpotifyTrack) => void): void };

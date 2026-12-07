@@ -10,7 +10,7 @@ const part=(value,start,end)=>{
     if(i<0||j<0)throw Error("Type anchor missing: "+start);return value.slice(i,j);
 };
 export function targetTypes(api){
-    if(!Number.isInteger(api)||api<1||api>9)throw Error("API must be an integer 1–9");
+    if(!Number.isInteger(api)||api<1||api>10)throw Error("API must be an integer 1–10");
     const track=["readonly uri: string"];
     if(api>=2)track.push("readonly name?: string","readonly artist?: string","readonly album?: string","readonly artistUris?: readonly string[]");
     if(api>=4)track.push("readonly contextUri?: string","readonly trackChanged?: boolean","readonly contextChanged?: boolean");
