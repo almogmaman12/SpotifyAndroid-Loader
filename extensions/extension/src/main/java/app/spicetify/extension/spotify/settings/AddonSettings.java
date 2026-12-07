@@ -1130,6 +1130,7 @@ final class AddonSettings {
             case "volume.read":return "Read this Android device’s media volume.";
             case "native.queue":return "Read a bounded Spotify core queue snapshot only on explicit custom-page actions; no editing.";
             case "native.options.write":return "Request shuffle or repeat changes during an explicit custom-page action on local playback; Spotify can refuse.";
+            case "playlist.edit":return "Request removing one reviewed owned playlist row or moving it to the end. Fresh content/row checks and native confirmation required; Spotify can refuse.";
             case "native.pages.read":return "Read a fresh bounded page of an explicitly declared playlist or library source on a custom-page action, including offsets beyond cached scans.";
             case "network.get":return "Fetch explicitly declared public HTTPS resources after confirmation of each page action; no arbitrary URLs or credentials.";
             case "playlist.add":return "Request adding one track to your currently playing, owned, editable playlist after an explicit custom-page action. Spotify can refuse.";

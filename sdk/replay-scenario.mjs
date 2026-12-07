@@ -41,6 +41,7 @@ export function validateScenario(raw,pkg){
             if(!(e.playbackChanged===true&&has("timeline.read")||e.queueChanged===true&&has("queue.read")))fail("no permitted media change");
         }else if(own(e,"playbackChanged")||own(e,"queueChanged"))fail("unexpected media change flags");
         if(own(e,"nativeListPage")&&(e.event!=="pageAction"||!has("native.pages.read")||!plain(e.nativeListPage)||!(pkg.pageReads||[]).some(r=>r.action===e.actionKey&&r.source===e.nativeListPage.source&&r.limit===e.nativeListPage.limit)||!Number.isInteger(e.nativeListPage.offset)||e.nativeListPage.offset<0||e.nativeListPage.offset>100000||!Array.isArray(e.nativeListPage.items)||e.nativeListPage.items.length>e.nativeListPage.limit))fail("invalid synthetic native page");
+        if(own(e,"nativeListPage")&&e.nativeListPage.items.some(row=>row&&own(row,"editToken")&&(pkg.api<19||!has("playlist.edit")||e.nativeListPage.source!=="playlist"||typeof row.editToken!=="string"||!/^[a-f0-9]{64}$/.test(row.editToken))))fail("invalid synthetic edit token");
         if(own(e,"networkResponse")&&(e.event!=="pageAction"||!has("network.get")||!(pkg.resources||[]).some(r=>r.action===e.actionKey)||typeof e.networkResponse!=="string"||Buffer.byteLength(e.networkResponse)>8192))fail("invalid synthetic network response");
         if(own(e,"nativeQueue")&&e.event!=="pageAction")fail("native queue is page-action only");
         // Nested snapshot payloads are synthetic, not a validator of native wire data.

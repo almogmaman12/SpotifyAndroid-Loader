@@ -65,7 +65,24 @@ return `(function(){'use strict';
         commands.push(["transport","playlistAdd:"+p+":"+u]);
     });
     if(api>=17)sdk.Network={response:guard("network.get",()=>sample.event==="pageAction"&&pkg.resources?.some(r=>r.action===sample.actionKey)&&typeof sample.networkResponse==="string"?sample.networkResponse:null)};
-    if(api>=18)sdk.Lists={page:guard("native.pages.read",()=>sample.event==="pageAction"&&pkg.pageReads?.some(r=>r.action===sample.actionKey&&r.source===sample.nativeListPage?.source)?freeze(sample.nativeListPage):null)};
+    if(api>=18)sdk.Lists={page:guard("native.pages.read",()=>{
+        const p=sample.nativeListPage;
+        if(sample.event!=="pageAction"||!p||!pkg.pageReads?.some(r=>r.action===sample.actionKey&&r.source===p.source))return null;
+        const items=p.items.map(row=>{
+            if(!row)return null;const {editToken,...rest}=row;
+            return api>=19&&has("playlist.edit")&&p.source==="playlist"?{...rest,...(typeof editToken==="string"?{editToken}:{})}:rest;
+        });
+        return freeze({...p,items});
+    })};
+    if(api>=19){
+        const edit=(op,n,u,t)=>{
+            if(sample.event!=="pageAction")throw Error("Explicit page action required");
+            if(!Number.isInteger(n)||n<0||n>100000||typeof u!=="string"||!/^spotify:track:[A-Za-z0-9]{22}$/.test(u)||typeof t!=="string"||!/^[a-f0-9]{64}$/.test(t))throw Error("Invalid reviewed playlist row");
+            commands.push(["transport",op+":"+n+":"+u+":"+t]);
+        };
+        sdk.Playlists.removeReviewed=guard("playlist.edit",(n,u,t)=>edit("playlistRemove",n,u,t));
+        sdk.Playlists.moveReviewedToEnd=guard("playlist.edit",(n,u,t)=>edit("playlistMoveEnd",n,u,t));
+    }
     const Spotify=freeze(sdk);
     (function(Spotify){'use strict';\n${p.script}\n})(Spotify);
     for(const [e,fn] of listeners)if(e==='trackChanged'?sample.trackChanged!==false:e==='contextChanged'?track.contextChanged===true:e==='occurrenceChanged'?track.occurrenceChanged===true:e==='playbackChanged'?sample.event==='mediaChanged'&&track.playbackChanged===true:e==='queueChanged'?sample.event==='mediaChanged'&&track.queueChanged===true:e===sample.event)fn(track);

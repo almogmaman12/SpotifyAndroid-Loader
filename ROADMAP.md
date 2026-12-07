@@ -4,7 +4,7 @@ This is the project's living roadmap. All development is on `main`; use small, r
 
 **Last reviewed:** 2026-12-07  
 **Published and device-tested baseline:** Loader 0.8 / bundle 1.8.0 (first API 5 preview).  
-**Current work:** bundle 1.9.11 / API 18 development, with manual-only updates, native UI, developer preview, marketplace schema 3, recovery, permissions and dependencies. Latest verified device baseline remains 0.8.
+**Current work:** bundle 1.9.12 / API 19 development, with manual-only updates, native UI, developer preview, marketplace schema 3, recovery, permissions and dependencies. Latest verified device baseline remains 0.8.
 **Release gates:** [Check workflow](../../actions/workflows/check.yml) · [Publish preview](../../actions/workflows/release.yml) · [Releases](../../releases).
 
 ## Ground rules
@@ -231,3 +231,5 @@ For every task, record its implementation commit, automated test result and devi
 **API 18 fresh native ranges:** explicit playlist, library and Liked Songs page reads beyond the old cached scan caps using existing verified range-query fields. Preserves duplicate/unknown rows and null unknown totals, refuses ambiguous pinned rows and inconsistent responses, enforces source scopes and rechecks offset/context/revision. SDK, preview/replay and parser regressions added. Real range semantics, large-list and duplicate-row behavior still require device testing; no unfiltered playlist row identities or exact duplicate playback position claimed.
 
 **Combined device validation kit:** CI produces a source-commit-bound package/fixture inventory, exact built patch digest, immutable URLs, copied review-only package manifests and pending structured results. Historical test checklist is included with current-build guidance. No fake device evidence or stock APK distribution. Tests cover byte identity and non-overwriting output.
+
+**API 19 reviewed playlist row edits:** verified string row IDs and content signature, separate playlist.edit scope, exact current owned playlist and row permission checks, row-specific fingerprint, explicit native confirmation and fresh row validation before remove or move-to-end. No removal by URI, arbitrary destination or bulk operations. No server-side compare-and-set field identified; concurrent changes after fresh validation are still possible. SDK, ABI guards, synthetic fixture and duplicate/stale regression tests added; real-device semantics and confirmation lifecycle must be tested.

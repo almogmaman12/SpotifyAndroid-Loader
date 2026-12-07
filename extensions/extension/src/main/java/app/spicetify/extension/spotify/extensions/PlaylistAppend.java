@@ -39,7 +39,7 @@ final class PlaylistAppend {
     private static void type(Wire.Reader r,int expected)throws IOException{
         if(r.type()!=expected)throw new IOException("Invalid playlist response field");
     }
-    private static byte[] field(byte[] raw,int number)throws IOException{
+    static byte[] field(byte[] raw,int number)throws IOException{
         Wire.Reader r=new Wire.Reader(raw);byte[] value=null;
         while(r.next()){
             if(r.field()!=number){r.skip();continue;}
@@ -47,7 +47,7 @@ final class PlaylistAppend {
         }
         return value;
     }
-    private static Long scalar(byte[] raw,int number)throws IOException{
+    static Long scalar(byte[] raw,int number)throws IOException{
         Wire.Reader r=new Wire.Reader(raw);Long value=null;
         while(r.next()){
             if(r.field()!=number){r.skip();continue;}
@@ -55,7 +55,7 @@ final class PlaylistAppend {
         }
         return value;
     }
-    private static boolean positive(byte[] raw,int number)throws IOException{return Long.valueOf(1).equals(scalar(raw,number));}
+    static boolean positive(byte[] raw,int number)throws IOException{return Long.valueOf(1).equals(scalar(raw,number));}
     private static boolean ok(byte[] raw)throws IOException{
         if(raw==null||raw.length>LIMIT)return false;
         byte[] status=field(raw,1);if(status==null)return false;

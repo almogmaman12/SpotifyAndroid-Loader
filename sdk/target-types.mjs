@@ -11,7 +11,7 @@ const part=(value,start,end)=>{
     if(i<0||j<0)throw Error("Type anchor missing: "+start);return value.slice(i,j);
 };
 function generate(api,manifest){
-    if(!Number.isInteger(api)||api<1||api>18)throw Error("API must be an integer 1–18");
+    if(!Number.isInteger(api)||api<1||api>19)throw Error("API must be an integer 1–19");
     const has=scope=>!manifest||manifest.permissions.includes(scope);
     const track=["readonly uri: string"];
     if(api>=2)track.push("readonly name?: string","readonly artist?: string","readonly album?: string","readonly artistUris?: readonly string[]");
@@ -40,6 +40,7 @@ function generate(api,manifest){
         let declaration=line("Playlists");
         if(api===4)declaration=part(declaration,"readonly Playlists:","; page(")+" };";
         else if(api<16)declaration=part(declaration,"readonly Playlists:","; addTrack(")+" };";
+        else if(api<19)declaration=part(declaration,"readonly Playlists:","; removeReviewed(")+" };";
         members.push(declaration);
     }
     if(api>=5){
@@ -50,7 +51,7 @@ function generate(api,manifest){
     if(api>=6)members.push(line("Volume"));
     if(api>=8)members.push(api>=15?line("Queue"):api>=14?part(line("Queue"),"readonly Queue:","; remove(")+" };":api>=12?part(line("Queue"),"readonly Queue:","; add(")+" };":part(line("Queue"),"readonly Queue:","; nativeSnapshot():")+" };");
     if(api>=17)members.push(line("Network"));
-    if(api>=18)members.push(line("Lists"));
+    if(api>=18)members.push(api>=19&&has("playlist.edit")?line("Lists"):line("Lists").replace(";readonly editToken?:string",""));
     const header="// Generated for javascript-v"+api+". Permissions remain separately enforced at runtime.\ninterface SpotifyTrack { "+track.join("; ")+"; }\n";
     const body=members.join("\n    ");
     if(!manifest)return header+"declare const Spotify: {\n    "+body+"\n};\n";
@@ -71,7 +72,7 @@ function generate(api,manifest){
     if(api>=2&&has("storage.local"))pick("Storage",["get","set","remove"]);
     if(api>=2&&has("logs.write"))pick("Logs",["info"]);
     if(api>=3)pick("Settings",["get"]);
-    if(api>=4&&has("playlist.read"))pick("Playlists",api>=5?["current","page",...(api>=16&&has("playlist.add")?["addTrack"]:[])]:["current"]);
+    if(api>=4&&has("playlist.read"))pick("Playlists",api>=5?["current","page",...(api>=16&&has("playlist.add")?["addTrack"]:[]),...(api>=19&&has("playlist.edit")?["removeReviewed","moveReviewedToEnd"]:[])]:["current"]);
     if(api>=5){
         const library=[];
         if(has("library.read")){library.push("snapshot");if(api>=6)library.push("extended");}

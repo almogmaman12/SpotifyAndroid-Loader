@@ -54,7 +54,8 @@ public final class PreviewFixture {
         if(addon.api>=18&&event.startsWith("pageAction:")){
             NativePageRead read=NativePageRead.forAction(addon,event.substring("pageAction:".length()));
             if(read!=null){int offset=read.offset(settings(addon));String kind=read.source.equals("library")?"album":"track";
-                t.put("nativeListPage",new JSONObject().put("source",read.source).put("uri",read.source.equals("playlist")?context:JSONObject.NULL).put("offset",offset).put("limit",read.limit).put("total",offset+1).put("nextOffset",JSONObject.NULL).put("items",new JSONArray().put(new JSONObject().put("uri","spotify:"+kind+":0000000000000000000001").put("kind",kind).put("name",JSONObject.NULL))));}
+                t.put("nativeListPage",new JSONObject().put("source",read.source).put("uri",read.source.equals("playlist")?context:JSONObject.NULL).put("offset",offset).put("limit",read.limit).put("total",offset+1).put("nextOffset",JSONObject.NULL).put("items",new JSONArray().put(new JSONObject().put("uri","spotify:"+kind+":0000000000000000000001").put("kind",kind).put("name",JSONObject.NULL))));
+                if(addon.api>=19&&addon.permissions.contains("playlist.edit")&&read.source.equals("playlist"))t.getJSONObject("nativeListPage").getJSONArray("items").getJSONObject(0).put("editToken","0".repeat(64));}
         }
         // Unavailable native data remains absent: don't fake playlist/library shapes or availability.
         return t;

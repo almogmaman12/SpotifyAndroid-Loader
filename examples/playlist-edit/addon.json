@@ -1,0 +1,105 @@
+{
+  "api": 19,
+  "runtime": "javascript-v19",
+  "id": "playlist-edit-test",
+  "name": "Playlist Edit Test",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "ui.pages",
+    "storage.local",
+    "playlist.read",
+    "native.pages.read",
+    "playlist.edit"
+  ],
+  "settings": [
+    {
+      "key": "offset",
+      "label": "Zero-based playable slot",
+      "type": "number",
+      "min": 0,
+      "max": 10000,
+      "default": 0
+    }
+  ],
+  "pageReads": [
+    {
+      "action": "review",
+      "source": "playlist",
+      "offsetKey": "offset",
+      "limit": 1
+    }
+  ],
+  "pages": [
+    {
+      "title": "Review owned playlist row",
+      "rows": [
+        {
+          "type": "info",
+          "label": "Disposable playlist only",
+          "text": "Select the playable slot. Review the exact occurrence. No removal by track URI alone."
+        },
+        {
+          "type": "setting",
+          "key": "offset"
+        },
+        {
+          "type": "action",
+          "key": "review",
+          "label": "Review row"
+        },
+        {
+          "type": "value",
+          "key": "playlist",
+          "label": "Reviewed playlist"
+        },
+        {
+          "type": "value",
+          "key": "track",
+          "label": "Reviewed track"
+        },
+        {
+          "type": "value",
+          "key": "slot",
+          "label": "Zero-based slot"
+        },
+        {
+          "type": "value",
+          "key": "status",
+          "label": "Status"
+        }
+      ]
+    },
+    {
+      "title": "Confirm requested edit",
+      "rows": [
+        {
+          "type": "info",
+          "label": "Single-row request",
+          "text": "Native confirmation and fresh row/content checks are required. Check actual result in Spotify."
+        },
+        {
+          "type": "value",
+          "key": "track",
+          "label": "Reviewed track"
+        },
+        {
+          "type": "action",
+          "key": "remove",
+          "label": "Request removal"
+        },
+        {
+          "type": "action",
+          "key": "move",
+          "label": "Request move to end"
+        },
+        {
+          "type": "value",
+          "key": "status",
+          "label": "Status"
+        }
+      ]
+    }
+  ],
+  "script": "function clear(message){for(const k of ['token','track','slot','playlist','uid'])Spotify.Storage.remove(k);Spotify.Storage.set('status',message);}\nSpotify.Events.on('trackChanged',()=>clear('Playback changed. Review again.'));\nSpotify.Events.on('occurrenceChanged',()=>clear('Playback occurrence changed. Review again.'));\nSpotify.Events.on('contextChanged',()=>clear('Playlist changed. Review again.'));\nSpotify.Events.on('pageAction',t=>{\n  if(t.actionKey==='review'){\n    clear('Unavailable: current owned editable playlist and row signature required.');\n    const p=Spotify.Lists.page(),row=p?.items[0];\n    if(!p||p.source!=='playlist'||!row?.editToken||p.uri!==t.contextUri||!t.trackUid)return;\n    Spotify.Storage.set('token',row.editToken);Spotify.Storage.set('track',row.uri);Spotify.Storage.set('slot',String(p.offset));Spotify.Storage.set('playlist',p.uri);Spotify.Storage.set('uid',t.trackUid);\n    Spotify.Storage.set('status','Review exact track and playlist. Confirm again in the native dialog.');\n  }else if(t.actionKey==='remove'||t.actionKey==='move'){\n    const token=Spotify.Storage.get('token'),track=Spotify.Storage.get('track'),slot=Number(Spotify.Storage.get('slot'));\n    if(!token||!track||Spotify.Storage.get('playlist')!==t.contextUri||Spotify.Storage.get('uid')!==t.trackUid||slot!==Spotify.Settings.get('offset')){clear('Review missing or stale. Review again.');return;}\n    if(t.actionKey==='remove')Spotify.Playlists.removeReviewed(slot,track,token);\n    else Spotify.Playlists.moveReviewedToEnd(slot,track,token);\n    clear('Request submitted for native confirmation. Check the actual playlist afterward.');\n  }\n});\n"
+}

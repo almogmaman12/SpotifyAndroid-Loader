@@ -1,0 +1,28 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {runInNewContext} from "node:vm";
+import {validate} from "./validate-addon.mjs";
+import {mockProgram} from "./mock-program.mjs";
+import {manifestTypes} from "./target-types.mjs";
+const p=validate(readFileSync("examples/playlist-edit/addon.json","utf8"));
+const uri="spotify:track:0000000000000000000001",playlist="spotify:playlist:0000000000000000000001",token="a".repeat(64);
+const event={uri,contextUri:playlist,trackUid:"one",event:"pageAction",actionKey:"review",trackChanged:false,nativeListPage:{source:"playlist",uri:playlist,offset:0,limit:1,total:2,nextOffset:1,items:[{uri,kind:"track",name:null,editToken:token}]}};
+const run=(pkg,e,storage={})=>JSON.parse(runInNewContext(mockProgram(pkg,e,storage),{}, {timeout:1000}));
+test("reviewed playlist rows require dedicated scope and one explicit request",()=>{
+    const reviewed=run(p,event);assert.equal(reviewed.storage.token,token);assert.deepEqual(reviewed.commands,[]);
+    const removed=run(p,{...event,actionKey:"remove"},reviewed.storage);
+    assert.deepEqual(removed.commands,[["transport","playlistRemove:0:"+uri+":"+token]]);
+    assert.equal(removed.storage.token,undefined);
+    assert.deepEqual(run(p,{...event,actionKey:"move"},reviewed.storage).commands,[["transport","playlistMoveEnd:0:"+uri+":"+token]]);
+    assert.deepEqual(run(p,{...event,actionKey:"remove",trackUid:"two"},reviewed.storage).commands,[]);
+    assert.deepEqual(run(p,{...event,actionKey:"remove"},removed.storage).commands,[]);
+    assert.throws(()=>run({...p,script:"Spotify.Playlists.removeReviewed(0,'"+uri+"','"+token+"');"},{...event,event:"timer"}),/Explicit page action/);
+    assert.throws(()=>run({...p,script:"Spotify.Playlists.removeReviewed(100001,'"+uri+"','"+token+"');"},event),/Invalid reviewed playlist row/);
+    const readonly={...p,permissions:p.permissions.filter(x=>x!=="playlist.edit")};
+    assert.equal(run(readonly,event).storage.token,undefined);
+    assert.doesNotMatch(manifestTypes(JSON.stringify(readonly)),/editToken\?:/);
+    assert.match(manifestTypes(JSON.stringify(p)),/editToken\?:/);
+    assert.throws(()=>validate(JSON.stringify({...p,api:18,runtime:"javascript-v18"})));
+    assert.throws(()=>validate(JSON.stringify({...p,permissions:p.permissions.filter(x=>x!=="native.pages.read")})));
+});

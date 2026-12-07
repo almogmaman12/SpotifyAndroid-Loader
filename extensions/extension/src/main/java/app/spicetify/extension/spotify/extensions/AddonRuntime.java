@@ -157,6 +157,7 @@ public final class AddonRuntime {
         int offset=read.offset(new AddonStore(app).settings(entry));
         String uri="likedSongs".equals(read.source)?Esperanto.LIKED_SONGS:state.contextUri;
         boolean library="library".equals(read.source);
+        boolean editable="playlist".equals(read.source)&&entry.addon.api>=19&&entry.addon.permissions.contains("playlist.edit");
         java.util.function.BooleanSupplier still=()->{
             try{return current.getAsBoolean()&&offset==read.offset(new AddonStore(app).settings(entry));}
             catch(Exception e){return false;}
@@ -172,13 +173,13 @@ public final class AddonRuntime {
         }
         listPageBusy=true;lastListPage=now;
         try{
-            byte[] request=library?Esperanto.yourLibraryPage(offset,read.limit,true):Esperanto.playlistGet(uri,offset,read.limit);
+            byte[] request=library?Esperanto.yourLibraryPage(offset,read.limit,true):editable?PlaylistEdit.rangeRequest(uri,offset,read.limit):Esperanto.playlistGet(uri,offset,read.limit);
             PlayerBridge.callBounded(library?Esperanto.YOUR_LIBRARY:Esperanto.PLAYLIST,library?"All":"Get",request,new PlayerBridge.Result(){
                 public void done(byte[] body){
                     listPageBusy=false;
                     try{
                         if(still.getAsBoolean()){
-                            JSONObject page=NativeListPage.parse(body,read.source,"playlist".equals(read.source)?uri:null,offset,read.limit);
+                            JSONObject page=editable?PlaylistEdit.reviewPage(body,uri,offset,read.limit,PlaylistEdit.binding(entry)):NativeListPage.parse(body,read.source,"playlist".equals(read.source)?uri:null,offset,read.limit);
                             if(page!=null)event.put("nativeListPage",page);
                         }
                     }catch(Exception e){Log.w("SpotifyAndroid","Native list page unavailable");}
@@ -265,12 +266,14 @@ public final class AddonRuntime {
                 if(scope==null||entry.addon.api<14||!entry.addon.permissions.contains("ui.pages")||!entry.addon.permissions.contains(scope)
                     ||("native.queue.edit".equals(scope)&&(entry.addon.api<15||!entry.addon.permissions.contains("native.queue")))
                     ||("playlist.add".equals(scope)&&(entry.addon.api<16||!entry.addon.permissions.contains("playlist.read")))
+                    ||("playlist.edit".equals(scope)&&(entry.addon.api<19||!entry.addon.permissions.contains("playlist.read")||!entry.addon.permissions.contains("native.pages.read")))
                     ||!current.getAsBoolean()||!InstalledPatches.extensions()||!new AddonStore(app).isCurrent(entry))return;
                 Esperanto.PlayerState state=PlayerBridge.lastState();long now=SystemClock.elapsedRealtime();
                 if(state==null||state.advertisement||state.episode||uid.isEmpty()||!uid.equals(bounded(state.trackUid))
                     ||!uri.equals(state.trackUri)||nativeWriteBusy||now-lastNativeWrite<3000||!MediaSessionBridge.local(app,uri))return;
                 if(!current.getAsBoolean())return;
                 if("playlist.add".equals(scope)&&!PlaylistAppend.matchesContext(command,state.contextUri))return;
+                if("playlist.edit".equals(scope)){confirmPlaylistEdit(app,entry,uri,state.contextUri,command,current);return;}
                 nativeWriteBusy=true;lastNativeWrite=now;
                 try{
                     if("native.queue.edit".equals(scope)){
@@ -311,6 +314,63 @@ public final class AddonRuntime {
                 }catch(RuntimeException e){nativeWriteBusy=false;throw e;}
             }catch(Exception e){Log.w("SpotifyAndroid","Native write request rejected",e);}
         });
+    }
+
+    private static boolean playlistPromptBusy;
+    private static long lastPlaylistPrompt=-3000;
+    private static void confirmPlaylistEdit(Context app,AddonStore.Entry entry,String playing,String playlist,String command,java.util.function.BooleanSupplier current){
+        PlaylistEdit.Command edit=PlaylistEdit.parse(command);
+        long now=SystemClock.elapsedRealtime();
+        if(edit==null||!PlaylistEdit.ordinaryPlaylist(playlist)||playlistPromptBusy||now-lastPlaylistPrompt<3000)return;
+        playlistPromptBusy=true;lastPlaylistPrompt=now;
+        Handler main=new Handler(Looper.getMainLooper());
+        main.post(()->{
+            try{
+                android.app.Activity activity=ActivityTracker.resumed();
+                if(activity==null||activity.isFinishing()||activity.isDestroyed()||!current.getAsBoolean()){
+                    PlayerBridge.post(()->playlistPromptBusy=false);return;
+                }
+                String verb=edit.move?"Move reviewed track to end":"Remove reviewed track";
+                android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(activity).setTitle(verb+"?")
+                    .setMessage(entry.addon.name+" requests one playlist edit.\n\nPlaylist: "+playlist+"\nTrack: "+edit.track+"\nReviewed playable slot: "+(edit.offset+1)+"\n\nThe loader will recheck the selected occurrence. Verify the actual result afterward.")
+                    .setNegativeButton("Cancel",null).setPositiveButton(edit.move?"Move":"Remove",(d,w)->{
+                        if(!activity.isFinishing()&&!activity.isDestroyed())PlayerBridge.post(()->applyPlaylistEdit(app,entry,playing,playlist,command,current));
+                    }).create();
+                Runnable expire=dialog::dismiss;
+                dialog.setOnDismissListener(d->{main.removeCallbacks(expire);PlayerBridge.post(()->playlistPromptBusy=false);});
+                dialog.show();main.postDelayed(expire,30000);
+            }catch(Exception e){PlayerBridge.post(()->playlistPromptBusy=false);}
+        });
+    }
+    private static void applyPlaylistEdit(Context app,AddonStore.Entry entry,String playing,String playlist,String command,java.util.function.BooleanSupplier current){
+        try{
+            PlaylistEdit.Command edit=PlaylistEdit.parse(command);
+            Esperanto.PlayerState state=PlayerBridge.lastState();long now=SystemClock.elapsedRealtime();
+            if(edit==null||state==null||!PlaylistEdit.ordinaryPlaylist(playlist)||!playlist.equals(state.contextUri)
+                ||!current.getAsBoolean()||!new AddonStore(app).isCurrent(entry)||!entry.addon.permissions.contains("playlist.edit")
+                ||!MediaSessionBridge.local(app,playing)||nativeWriteBusy||now-lastNativeWrite<3000)return;
+            nativeWriteBusy=true;lastNativeWrite=now;
+            try{
+                PlayerBridge.callBounded(Esperanto.PLAYLIST,"Get",PlaylistEdit.rangeRequest(playlist,edit.offset,1),new PlayerBridge.Result(){
+                    public void done(byte[] body){
+                        try{
+                            if(!current.getAsBoolean()||!MediaSessionBridge.local(app,playing)){nativeWriteBusy=false;return;}
+                            byte[] request=PlaylistEdit.build(body,playlist,PlaylistEdit.binding(entry),command);
+                            if(request==null||!current.getAsBoolean()){nativeWriteBusy=false;Log.w("SpotifyAndroid","Reviewed playlist row unavailable or changed");return;}
+                            PlayerBridge.callBounded(PlaylistAppend.SERVICE,"Modify",request,new PlayerBridge.Result(){
+                                public void done(byte[] response){
+                                    nativeWriteBusy=false;
+                                    try{if(!PlaylistAppend.success(response))Log.w("SpotifyAndroid","Playlist edit refused by Spotify");}
+                                    catch(Exception e){Log.w("SpotifyAndroid","Playlist edit result unavailable");}
+                                }
+                                public void failed(String reason){nativeWriteBusy=false;Log.w("SpotifyAndroid","Playlist edit failed or timed out");}
+                            });
+                        }catch(Exception e){nativeWriteBusy=false;Log.w("SpotifyAndroid","Playlist edit rejected");}
+                    }
+                    public void failed(String reason){nativeWriteBusy=false;Log.w("SpotifyAndroid","Playlist row validation unavailable");}
+                });
+            }catch(RuntimeException e){nativeWriteBusy=false;throw e;}
+        }catch(Exception e){Log.w("SpotifyAndroid","Playlist edit not admitted");}
     }
 
     private static void sendNativeWrite(NativeWriteRequest request){

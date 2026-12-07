@@ -54,7 +54,7 @@ final class ScriptResult {
             volume=(Integer)v;
         }
         if(addon.api>=6&&!obj.has("volume"))throw new JSONException("Missing volume result");
-        String transport=addon.api>=8?text(obj,"transport",addon.api>=15?100:addon.api>=14?64:24):"";
+        String transport=addon.api>=8?text(obj,"transport",addon.api>=19?160:addon.api>=15?100:addon.api>=14?64:24):"";
         if(!transport.isEmpty()){
             boolean allowed=addon.permissions.contains("player.transport")&&transport.matches("pause|resume|previous|seek:[0-9]{1,9}");
             if(addon.api>=14&&addon.permissions.contains("ui.pages")){
@@ -65,6 +65,7 @@ final class ScriptResult {
                 allowed|=transport.matches("queueRemove:(0|[1-9][0-9]{0,18}):(0|[1-5]?[0-9]|6[0-3]):spotify:track:[A-Za-z0-9]{22}")||transport.matches("queueMove:(0|[1-9][0-9]{0,18}):(0|[1-5]?[0-9]|6[0-3]):(0|[1-5]?[0-9]|6[0-3]):spotify:track:[A-Za-z0-9]{22}");
             }
             if(addon.api>=16&&addon.permissions.contains("playlist.add")&&addon.permissions.contains("playlist.read")&&addon.permissions.contains("ui.pages"))allowed|=transport.matches("playlistAdd:spotify:playlist:[A-Za-z0-9]{22}:spotify:track:[A-Za-z0-9]{22}");
+            if(addon.api>=19&&addon.permissions.contains("playlist.edit")&&addon.permissions.contains("playlist.read")&&addon.permissions.contains("native.pages.read")&&addon.permissions.contains("ui.pages"))allowed|=transport.matches("(playlistRemove|playlistMoveEnd):(0|[1-9][0-9]{0,4}|100000):spotify:track:[A-Za-z0-9]{22}:[a-f0-9]{64}");
             if(!allowed||skip||!play.isEmpty()||volume!=null)throw new JSONException("Invalid transport command");
         }
         String toast = text(obj, "toast", 120);
