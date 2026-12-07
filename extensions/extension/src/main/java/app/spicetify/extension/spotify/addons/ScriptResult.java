@@ -12,8 +12,9 @@ final class ScriptResult {
     final JSONObject storage;
     final boolean skip;
     final String play;
-    private ScriptResult(String toast, String log, JSONObject storage, boolean skip, String play) {
-        this.toast = toast; this.log = log; this.storage = storage; this.skip = skip; this.play=play;
+    final Integer volume;
+    private ScriptResult(String toast, String log, JSONObject storage, boolean skip, String play,Integer volume) {
+        this.toast = toast; this.log = log; this.storage = storage; this.skip = skip; this.play=play;this.volume=volume;
     }
     static JSONObject validateStorage(JSONObject data) throws JSONException {
         if (data.length() > 32 || data.toString().getBytes(StandardCharsets.UTF_8).length > 8192)
@@ -30,7 +31,7 @@ final class ScriptResult {
     static ScriptResult parse(AddonPackage addon, String raw) throws JSONException {
         if (raw == null || raw.length() > 16384) throw new JSONException("Invalid result size");
         JSONObject obj = new JSONObject(raw);
-        if (obj.length() != (addon.api >= 4 ? 5 : addon.api == 3 ? 4 : 3)) throw new JSONException("Invalid result");
+        if (obj.length() != (addon.api >= 6 ? 6 : addon.api >= 4 ? 5 : addon.api == 3 ? 4 : 3)) throw new JSONException("Invalid result");
         boolean skip = false;
         if (addon.api >= 3) {
             Object command = obj.get("skip");
@@ -44,6 +45,15 @@ final class ScriptResult {
             if(!play.isEmpty() && (!addon.permissions.contains("player.play") || !play.matches("spotify:(playlist|album):[A-Za-z0-9]{22}")))throw new JSONException("Invalid play context");
             if(skip && !play.isEmpty())throw new JSONException("One playback command per event");
         }
+        Integer volume=null;
+        if(addon.api>=6&&!obj.isNull("volume")){
+            Object v=obj.get("volume");
+            if(!(v instanceof Integer)||((Integer)v)<0||((Integer)v)>1000||!addon.permissions.contains("volume.write"))
+                throw new JSONException("Invalid volume request");
+            if(skip||!play.isEmpty())throw new JSONException("One native command per event");
+            volume=(Integer)v;
+        }
+        if(addon.api>=6&&!obj.has("volume"))throw new JSONException("Missing volume result");
         String toast = text(obj, "toast", 120);
         String log = text(obj, "log", 240);
         JSONObject data = validateStorage(obj.getJSONObject("storage"));
@@ -51,7 +61,7 @@ final class ScriptResult {
                 !addon.permissions.contains("logs.write") && !log.isEmpty() ||
                 !addon.permissions.contains("storage.local") && data.length() != 0)
             throw new JSONException("Permission denied");
-        return new ScriptResult(toast, log, data, skip, play);
+        return new ScriptResult(toast, log, data, skip, play,volume);
     }
     private static String text(JSONObject obj, String key, int max) throws JSONException {
         Object value = obj.get(key);

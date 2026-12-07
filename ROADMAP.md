@@ -59,14 +59,14 @@ This is the project's living roadmap. All development is on `main`; use small, r
 - [ ] Play/resume, pause, previous track and seek, with distinct permission-gated commands.
 - [ ] Current playback position (milliseconds), duration, progress, playing/paused state, shuffle and repeat state.
 - [ ] Expose current playlist position separately from playback time and shuffled queue position; handle repeated tracks using stable track identity where available. **In progress:** API 5 bounded playable-list scan, unique-URI position and neighbor access implemented; unique position and playlist total verified on device, including beyond track 32; duplicate occurrence identity, full pagination and raw row order outstanding.
-- [ ] Volume read/control; distinguish app/device volume and never exceed documented native capabilities.
+- [ ] Volume read/control; distinguish app/device volume and never exceed documented native capabilities. **In progress:** API 6 local Android media-stream read/write bridge, pending device verification; remote Spotify Connect volume not implemented.
 
 ### Queue, playlists, library and lyrics
 - [x] Bounded read-only snapshot of current playlist (first 32 playable tracks).
 - [ ] Paginated playlist reads, total track count, actual track index and previous/upcoming playlist tracks.
 - [ ] Actual queue including shuffle order; add/remove/reorder upcoming tracks with explicit scopes and conflict handling.
 - [ ] Create, edit and manage playlists; read/write scopes separate, validated identifiers, user confirmation for destructive operations.
-- [ ] Library API for saved songs, albums and artists with pagination and bounded results. **In progress:** bounded saved-playlist/album snapshot implemented; library snapshot verified on device; songs, artists and full pagination outstanding.
+- [ ] Library API for saved songs, albums and artists with pagination and bounded results. **In progress:** bounded saved-playlist/album snapshot implemented; library snapshot verified on device; API 6 adds bounded artist/library paging and playable Liked Songs, pending device validation; full pagination remains outstanding.
 - [ ] Synchronized lyrics where available, with timestamps, availability reporting and applicable access rights; no fabricated lyrics or access bypass.
 
 ### Events and lifecycle

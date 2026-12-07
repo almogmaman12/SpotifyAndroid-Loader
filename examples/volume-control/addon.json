@@ -1,0 +1,14 @@
+{
+  "api": 6,
+  "runtime": "javascript-v6",
+  "id": "volume-control-test",
+  "name": "Media Volume Control Test",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "volume.read",
+    "volume.write",
+    "logs.write"
+  ],
+  "script": "Spotify.Events.on('trackChanged',()=>{const v=Spotify.Volume.get();if(v&&!v.fixed&&v.current>v.min){Spotify.Volume.set(v.current-1);Spotify.Logs.info('Requested one-step media volume reduction');}});"
+}

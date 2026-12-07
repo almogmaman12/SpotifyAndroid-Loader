@@ -1,0 +1,16 @@
+{
+  "api": 6,
+  "runtime": "javascript-v6",
+  "id": "library-volume-test",
+  "name": "Library & Volume Test",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "library.read",
+    "library.tracks",
+    "volume.read",
+    "logs.write",
+    "notifications.show"
+  ],
+  "script": "Spotify.Events.on('trackChanged',()=>{const l=Spotify.Library.extended(),s=Spotify.Library.likedSongs(),v=Spotify.Volume.get(); const msg='Library: '+(l?l.items.length+' (artists '+l.items.filter(x=>x.kind==='artist').length+')':'unavailable')+'; liked: '+(s?s.tracks.length+'/'+s.total:'unavailable')+'; media volume: '+(v?v.current+'/'+v.max:'unavailable'); Spotify.Logs.info(msg);Spotify.Notifications.toast(msg.slice(0,120));}); Spotify.Events.on('occurrenceChanged',()=>Spotify.Logs.info('Repeated URI, different occurrence')); "
+}

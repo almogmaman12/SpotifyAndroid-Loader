@@ -44,3 +44,6 @@ API 5 introduces bounded playlist scanning, a unique playable-list position (not
 
 ## Loader 0.8.1 manual-update policy
 Package signing, publisher key management, automatic background discovery and automatic installation are removed. Existing real add-ons, settings, storage, backups and enabled states are preserved; legacy signing/automatic-update preferences and the exact official signed OTA fixture are removed on upgrade. Manual discovery is read-only. A review binds to the exact downloaded package and installed revision, checks source repository/path and version, shows newly requested permissions, and requires explicit installation and activation. Automatic rollback after runtime failure remains enabled for safety. Android APK signing/Morphe installation is unchanged.
+
+## Loader 0.8.2 preview
+API 6 extends read-only library snapshots to saved artists and bounded playable Liked Songs, adds track occurrence identity and a permission-gated local media-volume API. Device validation pending. Manual-only add-on updates are unchanged.

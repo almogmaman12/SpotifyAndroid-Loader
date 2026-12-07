@@ -66,19 +66,23 @@ final class ScriptSandbox {
         // Native validation remains authoritative even if the script tampers with its JS environment.
         return "(function(){'use strict'; const parse=JSON.parse, stringify=JSON.stringify;" +
                 "const track=Object.freeze(parse(" + JSONObject.quote(track.toString()) + "));" +
-                "Object.freeze(track.artistUris); if(track.playlist){Object.freeze(track.playlist.tracks);Object.freeze(track.playlist);} if(track.playlistScan){Object.freeze(track.playlistScan.tracks);Object.freeze(track.playlistScan);} if(track.library){for(const item of track.library.items)Object.freeze(item);Object.freeze(track.library.items);Object.freeze(track.library);} const data=Object.assign(Object.create(null),parse(" +
-                JSONObject.quote(storage.toString()) + ")); let toast='',log='',skip=false,play=''; const listeners=[];" +
+                "Object.freeze(track.artistUris); if(track.playlist){Object.freeze(track.playlist.tracks);Object.freeze(track.playlist);} if(track.playlistScan){Object.freeze(track.playlistScan.tracks);Object.freeze(track.playlistScan);} if(track.library){for(const item of track.library.items)Object.freeze(item);Object.freeze(track.library.items);Object.freeze(track.library);} if(track.extendedLibrary){for(const item of track.extendedLibrary.items)Object.freeze(item);Object.freeze(track.extendedLibrary.items);Object.freeze(track.extendedLibrary);} if(track.likedTracks){Object.freeze(track.likedTracks.tracks);Object.freeze(track.likedTracks);} if(track.volume)Object.freeze(track.volume); const data=Object.assign(Object.create(null),parse(" +
+                JSONObject.quote(storage.toString()) + ")); let toast='',log='',skip=false,play='',volume=null; const listeners=[];" +
                 "const deny=()=>{throw Error('Permission denied')};" +
                 "const config=Object.assign(Object.create(null),parse(" + JSONObject.quote(settings.toString()) + "));" +
                 "const key=k=>{if(typeof k!=='string'||! /^[A-Za-z0-9_.-]{1,48}$/.test(k))throw Error('Invalid key');};" +
-                "const Spotify=Object.freeze({Events:Object.freeze({on(e,f){if((e!=='trackChanged'"+(addon.api>=4?"&&e!=='contextChanged'":"")+(addon.api>=5?"&&e!=='startup'"+(addon.permissions.contains("events.timer")?"&&e!=='timer'":""):"")+")||typeof f!=='function'||listeners.length>=8)throw Error('Invalid listener');listeners.push([e,f]);}})," +
+                "const Spotify=Object.freeze({Events:Object.freeze({on(e,f){if((e!=='trackChanged'"+(addon.api>=4?"&&e!=='contextChanged'":"")+(addon.api>=5?"&&e!=='startup'"+(addon.permissions.contains("events.timer")?"&&e!=='timer'":""):"")+(addon.api>=6?"&&e!=='occurrenceChanged'":"")+")||typeof f!=='function'||listeners.length>=8)throw Error('Invalid listener');listeners.push([e,f]);}})," +
                 "Player:Object.freeze({currentTrack:()=>track" + (addon.api >= 3 ? ",skipNext:" +
                 (addon.permissions.contains("player.skip") ? "()=>{skip=true;}" : "deny") : "") +
                 (addon.api>=4?",state:()=>Object.freeze({track,contextUri:track.contextUri||null}),playContext:" + (addon.permissions.contains("player.play")?"u=>{if(typeof u!=='string')throw Error('Invalid URI');play=u;}":"deny"):"") + "})," +
                 (addon.api >= 3 ? "Settings:Object.freeze({get:k=>config[k]??null})," : "") +
                 (addon.api>=4?"Playlists:Object.freeze({current:"+ (addon.permissions.contains("playlist.read")?"()=>track.playlist||null":"deny")+
                 (addon.api>=5?",page:"+(addon.permissions.contains("playlist.read")?"(offset=0,limit=32)=>{if(!Number.isInteger(offset)||offset<0||!Number.isInteger(limit)||limit<1||limit>64)throw Error('Invalid page');const p=track.playlistScan;if(!p||offset>=p.tracks.length)return null;return Object.freeze({offset,tracks:Object.freeze(p.tracks.slice(offset,offset+limit)),total:p.total,complete:p.complete});}":"deny"):"")+"}),":"") +
-                (addon.api>=5?"Library:Object.freeze({snapshot:"+(addon.permissions.contains("library.read")?"()=>track.library||null":"deny")+"}),":"") +
+                (addon.api>=5?"Library:Object.freeze({snapshot:"+(addon.permissions.contains("library.read")?"()=>track.library||null":"deny")+
+                (addon.api>=6?",extended:"+(addon.permissions.contains("library.read")?"()=>track.extendedLibrary||null":"deny")+
+                ",likedSongs:"+(addon.permissions.contains("library.tracks")?"()=>track.likedTracks||null":"deny"):"")+"}),":"") +
+                (addon.api>=6?"Volume:Object.freeze({get:"+(addon.permissions.contains("volume.read")?"()=>track.volume||null":"deny")+
+                ",set:"+(addon.permissions.contains("volume.write")?"n=>{if(!Number.isInteger(n)||n<0||n>1000)throw Error('Invalid volume');volume=n;}":"deny")+"}),":"") +
                 "Notifications:Object.freeze({toast:" + (addon.permissions.contains("notifications.show") ?
                 "s=>{if(typeof s!=='string'||s.length>120)throw Error('Invalid toast');toast=s;}" : "deny") + "})," +
                 "Storage:Object.freeze({" + (addon.permissions.contains("storage.local") ?
@@ -87,7 +91,7 @@ final class ScriptSandbox {
                 "Logs:Object.freeze({info:" + (addon.permissions.contains("logs.write") ?
                 "s=>{if(typeof s!=='string'||s.length>240)throw Error('Invalid log');log=s;}" : "deny") + "})});" +
                 "(function(Spotify){'use strict';\n" + addon.script + "\n})(Spotify);" +
-                "for(const [e,fn] of listeners) if(e==='trackChanged' ? track.trackChanged!==false : e==='contextChanged' ? track.contextChanged===true : e==='startup' ? track.event==='startup' : e==='timer' && track.event==='timer') fn(track); return stringify({toast,log,storage:data" + (addon.api >= 3 ? ",skip" : "") + (addon.api>=4?",play":"") + "});})()";
+                "for(const [e,fn] of listeners) if(e==='trackChanged' ? track.trackChanged!==false : e==='contextChanged' ? track.contextChanged===true : e==='startup' ? track.event==='startup' : e==='occurrenceChanged' ? track.occurrenceChanged===true : e==='timer' && track.event==='timer') fn(track); return stringify({toast,log,storage:data" + (addon.api >= 3 ? ",skip" : "") + (addon.api>=4?",play":"") + (addon.api>=6?",volume":"") + "});})()";
     }
 
     static ScriptResult evaluate(Context context, AddonPackage addon, JSONObject track, JSONObject storage, JSONObject settings) throws Exception {
