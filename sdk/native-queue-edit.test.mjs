@@ -10,6 +10,11 @@ const run=(pkg,e,storage={})=>JSON.parse(runInNewContext(mockProgram(pkg,e,stora
 test("queue editing uses reviewed revision and index without numeric precision loss",()=>{
     const inspected=run(p,{...event,actionKey:"inspect"});
     assert.equal(inspected.storage.revision,revision);
+    const signed="-9223372036854775808", signedEvent={...event,nativeQueue:{...event.nativeQueue,revision:signed}};
+    const signedReview=run(p,{...signedEvent,actionKey:"inspect"});
+    assert.equal(signedReview.storage.revision,signed);
+    assert.deepEqual(run(p,{...signedEvent,actionKey:"removeFirst"},signedReview.storage).commands,[["transport","queueRemove:"+signed+":0:"+uri]]);
+    assert.throws(()=>run({...p,script:"Spotify.Queue.remove(0,'-9223372036854775809','"+uri+"');"},event),/Invalid queue edit/);
     assert.deepEqual(run(p,{...event,actionKey:"removeFirst"},inspected.storage).commands,[["transport","queueRemove:"+revision+":0:"+uri]]);
     assert.deepEqual(run(p,{...event,actionKey:"moveFirst"},inspected.storage).commands,[["transport","queueMove:"+revision+":0:1:"+uri]]);
     assert.deepEqual(run(p,{...event,actionKey:"removeFirst"}).commands,[]);

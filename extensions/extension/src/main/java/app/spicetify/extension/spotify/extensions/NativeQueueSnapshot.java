@@ -65,7 +65,7 @@ final class NativeQueueSnapshot {
         if(current.uid==null||current.uid.isEmpty())return unavailable("Queue occurrence ID missing");
         if(!expectedUid.equals(current.uid))return unavailable("Queue occurrence differs from player");
         if(revision==null)return unavailable("Queue revision missing");
-        if(revision<0)return unavailable("Queue revision has high bit set; editing unavailable");
+        // The target's native SetQueue client uses Long.parseLong for this opaque token.
         JSONObject snapshot=new JSONObject().put("source","spotifyContextPlayer").put("current",expectedUri)
             .put("revision",Long.toString(revision)).put("next",next).put("previous",previous)
             .put("nextCount",nextCount).put("previousCount",previousCount)

@@ -11,7 +11,7 @@ function inspect(t){
   invalidate('Queue unavailable. Try reviewing again.');
   const q=Spotify.Queue.nativeSnapshot(),from=Spotify.Settings.get('from'),to=Spotify.Settings.get('to');
   if(!q||q.current!==t.uri||!t.trackUid||q.truncated||q.nextCount!==q.next.length||
-     q.previousCount!==q.previous.length||!/^\d{1,19}$/.test(q.revision)||
+     q.previousCount!==q.previous.length||!/^(0|-?[1-9][0-9]{0,18})$/.test(q.revision)||
      !Number.isInteger(from)||from<1||from>64||!Number.isInteger(to)||to<1||to>64)return;
   const uri=q.next[from-1];
   if(!validUri(uri)){set('status','Selected slot is empty or unsupported.');return;}

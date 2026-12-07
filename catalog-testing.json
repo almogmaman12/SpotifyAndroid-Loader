@@ -45,10 +45,10 @@
     {
       "id": "queue-manager",
       "name": "Queue Manager",
-      "version": 1,
+      "version": 2,
       "description": "UNVALIDATED TEST CANDIDATE. Review and request individual upcoming queue edits.",
       "path": "addons/queue-manager/addon.json",
-      "sha256": "e357aeeb4c9538f7b01d4617879eaa2322c284b20b628b6c2654a53436a3fc39",
+      "sha256": "166d470c0266088506a7f3aaf987b4703c29577038d82bd7f9e0e3a9e0f747b4",
       "category": "Development",
       "developer": "SpotifyAndroid Loader",
       "changelog": "Testing only; production listing requires real device evidence.",

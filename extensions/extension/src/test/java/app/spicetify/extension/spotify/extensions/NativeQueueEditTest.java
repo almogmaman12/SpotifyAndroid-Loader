@@ -10,8 +10,9 @@ public class NativeQueueEditTest {
         track.message(3,meta);p.message(1,track);p.string(4,"fixture-provider");
         if(restricted)p.string(3,"restricted");return p.toByteArray();
     }
-    private byte[] queue(byte[]... tracks){
-        Wire.Writer q=new Wire.Writer();q.varint(1,REV);q.bytes(2,provided(A,"current",false));
+    private byte[] queue(byte[]... tracks){return queueWithRevision(REV,tracks);}
+    private byte[] queueWithRevision(long revision,byte[]... tracks){
+        Wire.Writer q=new Wire.Writer();q.varint(1,revision);q.bytes(2,provided(A,"current",false));
         for(byte[] t:tracks)q.bytes(3,t);
         q.bytes(4,provided(C,"previous",false));return q.toByteArray();
     }
@@ -43,6 +44,21 @@ public class NativeQueueEditTest {
         byte[][] many=new byte[65][];java.util.Arrays.fill(many,b);
         assertNull(NativeQueueEdit.build(queue(many),A,"current","queueRemove:"+REV+":0:"+B));
         assertNull(NativeQueueEdit.build(raw,A,"current","queueRemove:9999999999999999999:0:"+B));
+    }
+    @Test public void signedRevisionMatchesExactWireBits()throws Exception{
+        byte[] raw=queueWithRevision(Long.MIN_VALUE,provided(B,"b",false),provided(C,"c",false));
+        NativeWriteRequest edit=NativeQueueEdit.build(raw,A,"current","queueRemove:-9223372036854775808:0:"+B);
+        assertNotNull(edit);
+        Wire.Reader r=new Wire.Reader(edit.body);
+        while(r.next()){
+            if(r.field()==3){assertEquals(Long.MIN_VALUE,r.varint());break;}
+            r.skip();
+        }
+        assertEquals(3,r.field());
+        assertNull(NativeQueueEdit.build(raw,A,"current","queueRemove:-9223372036854775807:0:"+B));
+        assertNull(NativeQueueEdit.build(raw,A,"current","queueRemove:-9223372036854775809:0:"+B));
+        assertNull(NativeQueueEdit.build(raw,A,"current","queueRemove:-0:0:"+B));
+        assertNull(NativeQueueEdit.build(raw,A,"other","queueRemove:-9223372036854775808:0:"+B));
     }
     @Test public void malformedWireLengthsAndTagsAreRefused()throws Exception{
         assertThrows(java.io.IOException.class,()->new Wire.Reader(new byte[]{0}).next());

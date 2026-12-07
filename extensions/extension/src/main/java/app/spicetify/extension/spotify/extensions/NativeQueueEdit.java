@@ -6,7 +6,7 @@ import java.util.List;
 
 /** A conservative SetQueue builder. Preserve all untouched ProvidedTrack bytes verbatim. */
 final class NativeQueueEdit {
-    private static final String REV="(0|[1-9][0-9]{0,18})",INDEX="(0|[1-9]|[1-5][0-9]|6[0-3])",URI="spotify:track:[A-Za-z0-9]{22}";
+    private static final String REV="(0|-?[1-9][0-9]{0,18})",INDEX="(0|[1-9]|[1-5][0-9]|6[0-3])",URI="spotify:track:[A-Za-z0-9]{22}";
     private static final int LIMIT=64;
     private NativeQueueEdit(){}
     static boolean validCommand(String command){
@@ -65,7 +65,7 @@ final class NativeQueueEdit {
                 // Unknown queue-level fields may represent semantics we cannot preserve in SetQueue.
                 return null;
         }
-        if(revision==null||revision<0||revision!=wanted||current==null||current.restricted
+        if(revision==null||revision!=wanted||current==null||current.restricted
             ||!expectedUri.equals(current.uri)||!expectedUid.equals(current.uid)
             ||from>=next.size()||(move&&to>=next.size()))return null;
         Track selected=next.get(from);

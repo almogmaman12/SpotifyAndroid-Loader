@@ -53,7 +53,7 @@ return `(function(){'use strict';
     if(api>=15){
         const edit=(key,rev,from,to,uri)=>{
             if(sample.event!=="pageAction")throw Error("Explicit page action required");
-            if(typeof rev!=="string"||!/^(0|[1-9][0-9]{0,18})$/.test(rev)||!Number.isInteger(from)||from<0||from>63||typeof uri!=="string"||!/^spotify:track:[A-Za-z0-9]{22}$/.test(uri)||(key==="queueMove"&&(!Number.isInteger(to)||to<0||to>63||from===to)))throw Error("Invalid queue edit");
+            if(typeof rev!=="string"||!/^(0|-?[1-9][0-9]{0,18})$/.test(rev)||(rev[0]==="-"?rev.length===20&&rev.slice(1)>"9223372036854775808":rev.length===19&&rev>"9223372036854775807")||!Number.isInteger(from)||from<0||from>63||typeof uri!=="string"||!/^spotify:track:[A-Za-z0-9]{22}$/.test(uri)||(key==="queueMove"&&(!Number.isInteger(to)||to<0||to>63||from===to)))throw Error("Invalid queue edit");
             commands.push(["transport",key+":"+rev+":"+from+":"+(key==="queueMove"?to+":":"")+uri]);
         };
         sdk.Queue.remove=guard("native.queue.edit",(index,revision,uri)=>edit("queueRemove",revision,index,null,uri));
