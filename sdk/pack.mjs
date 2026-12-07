@@ -1,3 +1,4 @@
+import { parseStrictObject } from "./strict-json.mjs";
 import { readFile, writeFile, rename, unlink } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { validate } from "./validate-addon.mjs";
@@ -5,7 +6,7 @@ import { resolve } from "node:path";
 const dir = process.argv[2];
 if (!dir) throw new Error("Usage: node sdk/pack.mjs <addon-directory>");
 const manifest = resolve(dir, "addon.json");
-const pkg = JSON.parse(await readFile(manifest, "utf8"));
+const pkg = parseStrictObject(await readFile(manifest, "utf8"));
 if (!((pkg.runtime === "javascript-v1" && pkg.api === 1) || (pkg.runtime === "javascript-v2" && pkg.api === 2) || (pkg.runtime === "javascript-v3" && pkg.api === 3) || (pkg.runtime === "javascript-v4" && pkg.api === 4) || (pkg.runtime === "javascript-v5" && pkg.api === 5) || (pkg.runtime === "javascript-v6" && pkg.api === 6) || (pkg.runtime === "javascript-v7" && pkg.api === 7) || (pkg.runtime === "javascript-v8" && pkg.api === 8) || (pkg.runtime === "javascript-v9" && pkg.api === 9) || (pkg.runtime === "javascript-v10" && pkg.api === 10) || (pkg.runtime === "javascript-v11" && pkg.api === 11))) throw new Error("Invalid manifest");
 pkg.script = await readFile(resolve(dir, "index.js"), "utf8");
 const output = JSON.stringify(pkg, null, 2) + "\n";

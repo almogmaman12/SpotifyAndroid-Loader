@@ -1,10 +1,11 @@
 import { readFile } from "node:fs/promises";
 import { Script } from "node:vm";
+import { parseStrictObject } from "./strict-json.mjs";
 import { pathToFileURL } from "node:url";
 export function validate(raw){
     const fail=message=>{throw Error(message)};
     if(Buffer.byteLength(raw)>32768)fail("Package exceeds 32 KiB");
-    const p=JSON.parse(raw);
+    const p=parseStrictObject(raw);
     if(!p||typeof p!=="object"||Array.isArray(p))fail("Expected package object");
     const text=(v,max)=>typeof v==="string"&&v.trim().length>0&&v.length<=max&&!/\p{C}/u.test(v);
     if(!Number.isInteger(p.api)||p.api<1||p.api>11||!(p.runtime==="javascript-v"+p.api||(p.api===1&&p.runtime==="rules-v1")))fail("Unsupported runtime");

@@ -45,7 +45,7 @@ public final class AddonPackage {
         if (raw == null || raw.length() > MAX_BYTES ||
                 raw.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > MAX_BYTES)
             throw new JSONException("Package too large");
-        JSONObject obj = new JSONObject(raw);
+        JSONObject obj = StrictJson.object(raw,MAX_BYTES);
         String runtime = string(obj, "runtime", 32);
         int api = integer(obj, "api");
         int expectedFields=7+(api>=3 && obj.has("settings")?1:0)+(api>=4 && obj.has("pages")?1:0)+(api>=9 && obj.has("dependencies")?1:0)+(api>=10 && obj.has("themes")?1:0)+(api>=11 && obj.has("actions")?1:0);

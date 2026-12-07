@@ -49,7 +49,7 @@ public final class SetupTransfer {
     }
     public static List<Item> parse(String raw)throws JSONException{
         if(raw==null||raw.length()>MAX_BYTES||raw.getBytes(StandardCharsets.UTF_8).length>MAX_BYTES)throw new JSONException("Setup exceeds 64 KiB");
-        JSONObject obj=new JSONObject(raw);
+        JSONObject obj=StrictJson.object(raw,MAX_BYTES);
         if(obj.length()!=2||!Integer.valueOf(1).equals(obj.get("schema")))throw new JSONException("Unsupported setup format");
         JSONArray rows=obj.getJSONArray("addons");if(rows.length()>16)throw new JSONException("Maximum 16 packages");
         List<Item> items=new ArrayList<>();HashSet<String> ids=new HashSet<>();

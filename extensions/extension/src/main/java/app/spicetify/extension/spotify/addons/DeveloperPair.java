@@ -31,7 +31,7 @@ public final class DeveloperPair {
     }
     public static DeveloperPair parse(String raw)throws JSONException{
         if(raw==null||raw.length()>1024)throw new JSONException("Invalid pairing code");
-        JSONObject obj=new JSONObject(raw);
+        JSONObject obj=StrictJson.object(raw,1024);
         if(obj.length()!=5||!Integer.valueOf(1).equals(obj.get("schema"))||!(obj.get("port") instanceof Integer)||
             !(obj.get("host") instanceof String)||!(obj.get("fingerprint") instanceof String)||!(obj.get("token") instanceof String))throw new JSONException("Invalid pairing fields");
         String host=obj.getString("host"),pin=obj.getString("fingerprint"),token=obj.getString("token");int port=obj.getInt("port");

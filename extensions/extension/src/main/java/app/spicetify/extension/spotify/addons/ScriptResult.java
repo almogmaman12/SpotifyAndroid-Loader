@@ -30,7 +30,7 @@ final class ScriptResult {
     }
     static ScriptResult parse(AddonPackage addon, String raw) throws JSONException {
         if (raw == null || raw.length() > 16384) throw new JSONException("Invalid result size");
-        JSONObject obj = new JSONObject(raw);
+        JSONObject obj = StrictJson.object(raw,32768);
         if (obj.length() != (addon.api >= 8 ? 7 : addon.api >= 6 ? 6 : addon.api >= 4 ? 5 : addon.api == 3 ? 4 : 3)) throw new JSONException("Invalid result");
         boolean skip = false;
         if (addon.api >= 3) {

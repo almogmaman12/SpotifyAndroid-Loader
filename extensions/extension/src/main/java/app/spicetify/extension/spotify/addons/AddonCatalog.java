@@ -100,7 +100,7 @@ public final class AddonCatalog {
     public static AddonCatalog parse(String pinned, String raw) throws JSONException {
         AddonSource.publisher(pinned);
         if (raw.length() > AddonPackage.MAX_BYTES) throw new JSONException("Catalog too large");
-        JSONObject catalog=new JSONObject(raw);
+        JSONObject catalog=StrictJson.object(raw,AddonPackage.MAX_BYTES);
         Object schema=catalog.get("schema");
         boolean v3=Integer.valueOf(3).equals(schema);
         boolean v2=v3||Integer.valueOf(2).equals(schema);

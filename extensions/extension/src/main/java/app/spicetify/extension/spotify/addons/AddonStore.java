@@ -112,7 +112,7 @@ public final class AddonStore {
         synchronized(LOCK){
             String raw=prefs.getString(BACKUP,null);
             if(raw==null||raw.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>BACKUP_LIMIT)throw new JSONException("No valid backup");
-            JSONObject entries=new JSONObject(raw).getJSONObject("entries");
+            JSONObject entries=StrictJson.object(raw,BACKUP_LIMIT).getJSONObject("entries");
             if(entries.length()>16)throw new JSONException("Invalid backup");
             SharedPreferences.Editor editor=prefs.edit();
             for(String key:prefs.getAll().keySet())if(key.startsWith(PREFIX))editor.remove(key);
