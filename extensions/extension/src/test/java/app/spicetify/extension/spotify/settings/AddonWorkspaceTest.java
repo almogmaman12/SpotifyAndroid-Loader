@@ -63,6 +63,14 @@ public class AddonWorkspaceTest {
             View back=description(root,"Back to controls. Return to this add-on");
             assertNotNull(back);back.performClick();
             assertNotNull(description(root,"Choose slot. 3"));
+            description(root,"Manage add-on. Permissions, manual updates and recovery").performClick();
+            description(root,"Manage permissions. Review or revoke required capabilities").performClick();
+            manager.onBackPressed();
+            assertNotNull(description(root,"Choose slot. 3"));
+            manager.onBackPressed();
+            assertTrue(manager.isShowing());
+            assertNotNull(text(root,"Your add-ons"));
+            assertNull(text(root,"Review row"));
         }
     }
     @Test public void browseAndSettingsAreDirectDestinationsAndUpdatesStayManual(){

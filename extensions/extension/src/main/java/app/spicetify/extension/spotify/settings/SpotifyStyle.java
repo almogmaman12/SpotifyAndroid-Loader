@@ -80,7 +80,7 @@ final class SpotifyStyle {
      * A full-screen page in the dialog's window; its back button closes the dialog like Back does.
      * Content that scrolls on its own, such as a list, fills the page instead of scrolling in it.
      */
-    static View screen(Dialog dialog, String title, View content, View footer, boolean scrolls) {
+    static View screen(Dialog dialog, String title, View content, View footer, boolean scrolls, Runnable onBack) {
         Context context = dialog.getContext();
         Window window = dialog.getWindow();
         window.setStatusBarColor(surface());
@@ -94,7 +94,7 @@ final class SpotifyStyle {
         FrameLayout bar = new FrameLayout(context);
         header.addView(bar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 56)));
         View back = backButton(context);
-        back.setOnClickListener(view -> dialog.cancel());
+        back.setOnClickListener(view -> onBack.run());
         FrameLayout.LayoutParams backParams = new FrameLayout.LayoutParams(dp(context, 48), dp(context, 48),
                 Gravity.START | Gravity.CENTER_VERTICAL);
         backParams.setMarginStart(dp(context, 4));

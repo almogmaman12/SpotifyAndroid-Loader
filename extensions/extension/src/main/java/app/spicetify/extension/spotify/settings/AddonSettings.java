@@ -220,7 +220,9 @@ final class AddonSettings {
     }
     private static void permissionPage(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,AddonStore.Entry entry){
         page(screen,content,store,entry.addon.name+" permissions");
-        AddonUi.actionRow(content,"Back to controls","Return to this add-on",v->workspace(screen,content,store,entry));
+        Runnable backToControls=()->workspace(screen,content,store,entry);
+        screen.setPageBack(backToControls);
+        AddonUi.actionRow(content,"Back to controls","Return to this add-on",v->backToControls.run());
         AddonUi.infoRow(content,"Required capabilities","Revoking any requested capability disables this add-on immediately. Restoring permissions never enables it automatically.");
         LinearLayout card=AddonUi.card(content);
         for(String scope:new java.util.TreeSet<>(entry.addon.permissions)){
@@ -908,7 +910,7 @@ final class AddonSettings {
     private static void page(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,String title){
         String selected; String description;
         switch(title){
-            case "Marketplace": case "Browse add-ons": case "Updates": case "Catalog sources":
+            case "Marketplace": case "Browse add-ons": case "Updates": case "Catalog sources": case "Review package":
             case "Developer profile":
                 selected="Browse";description="Discover packages and review updates on your terms.";break;
             case "Loader settings": case "Backup & recovery": case "Developer tools":
@@ -922,6 +924,15 @@ final class AddonSettings {
     }
 
     private static void page(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,String title,String selected,String description){
+        if ("Installed".equals(title) || "Marketplace".equals(title) || "Loader settings".equals(title)) {
+            screen.setPageBack(null);
+        } else if ("Browse".equals(selected)) {
+            screen.setPageBack(()->marketplace(screen,content,store));
+        } else if ("Settings".equals(selected)) {
+            screen.setPageBack(()->loaderSettings(screen,content,store));
+        } else {
+            screen.setPageBack(()->build(screen,content));
+        }
         content.removeAllViews();
         int inset=AddonUi.dp(screen,16);content.setPadding(inset,AddonUi.dp(screen,8),inset,AddonUi.dp(screen,16));
         if(content.getParent() instanceof android.widget.ScrollView)((android.widget.ScrollView)content.getParent()).scrollTo(0,0);

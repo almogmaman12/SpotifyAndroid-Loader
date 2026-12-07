@@ -45,6 +45,7 @@ public final class SpicetifySettingsScreen extends ContextThemeWrapper {
     /** This is the root page, which a null or unknown page opens. */
     private boolean root;
     private View restartBar;
+    private Runnable pageBack;
 
     public static void open(Activity activity) {
         open(activity, null);
@@ -64,7 +65,11 @@ public final class SpicetifySettingsScreen extends ContextThemeWrapper {
         super(activity, android.R.style.Theme_Material_NoActionBar);
         this.activity = activity;
         this.page = page;
-        dialog = new Dialog(this, android.R.style.Theme_Material_NoActionBar);
+        dialog = new Dialog(this, android.R.style.Theme_Material_NoActionBar) {
+            @Override public void onBackPressed() {
+                if (!runPageBack()) super.onBackPressed();
+            }
+        };
         content = SpotifyStyle.column(this);
         String title;
         if (PAGE_ADS.equals(page)) {
@@ -97,7 +102,8 @@ public final class SpicetifySettingsScreen extends ContextThemeWrapper {
         restartBar = SpotifyStyle.restartBar(this, view -> SpotifyRestart.restart(this));
         // The Marketplace's list scrolls on its own.
         dialog.setContentView(SpotifyStyle.screen(dialog, title, content, restartBar,
-                !PAGE_MARKETPLACE.equals(page) && !PAGE_EXTENSIONS.equals(page)));
+                !PAGE_MARKETPLACE.equals(page) && !PAGE_EXTENSIONS.equals(page),
+                () -> { if (!runPageBack()) dialog.cancel(); }));
         refreshRestartBar();
         dialog.setOnDismissListener(closed -> {
             shown.remove(this);
@@ -139,6 +145,16 @@ public final class SpicetifySettingsScreen extends ContextThemeWrapper {
             @Override public void onActivityPaused(Activity activity) {}
             @Override public void onActivityStopped(Activity activity) {}
         });
+    }
+
+    void setPageBack(Runnable action) { pageBack = action; }
+
+    private boolean runPageBack() {
+        Runnable action = pageBack;
+        if (action == null) return false;
+        pageBack = null;
+        action.run();
+        return true;
     }
 
     /** Shows the restart bar while a setting read at startup is waiting for Spotify to restart. */
