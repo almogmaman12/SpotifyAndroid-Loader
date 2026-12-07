@@ -13,7 +13,7 @@
   "resources": [
     {
       "action": "fetch",
-      "url": "https://raw.githubusercontent.com/almogmaman12/SpotifyAndroid-Loader/2d10c063fb93052780727380218f014e6f5993ed/catalog-v3.json"
+      "url": "https://api.github.com/repos/almogmaman12/SpotifyAndroid-Loader/languages"
     }
   ],
   "pages": [

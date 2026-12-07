@@ -18,3 +18,6 @@ Use the [1.9.2 device validation plan](device-validation-1.9.2.md) for the accum
 
 ## Candidate inventory
 Run `node sdk/release-readiness.mjs` to inspect the source candidate version, current published channel manifests, exact production-candidate hashes, declared permissions and device-record status. Check and preview publication attach this JSON as a separate `release-readiness` artifact after the build safeguards. It never publishes a release, certifies a device test, or modifies the catalog. The patch artifact and actual CI result are still separate evidence.
+
+## Release recovery checklist
+Before the final beta, record the exact Check run, source commit, patch SHA-256 and candidate inventory. Verify all release aliases before publication. After publication, verify the release tag and uploaded asset match the built source; if the manifest push fails, recover it only against the already published immutable release, never rebuild under the same version. Do not treat a developer-channel preview as beta or stable. The published 1.8.0 baseline remains the currently available Morphe preview until a successful explicit beta publication. For stable promotion, retain actual device results and the same tested beta artifact. Never publish stock Spotify APKs.

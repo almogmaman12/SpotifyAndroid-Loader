@@ -62,7 +62,7 @@ final class PublicResourceFetch {
             secure.startHandshake();
             if(!current.getAsBoolean())return null;
             OutputStream out=secure.getOutputStream();
-            out.write(("GET "+r.path+" HTTP/1.0\r\nHost: "+r.host+"\r\nAccept: application/json\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));out.flush();
+            out.write(("GET "+r.path+" HTTP/1.0\r\nHost: "+r.host+"\r\nUser-Agent: SpotifyAndroid-Loader/1\r\nAccept: application/json\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));out.flush();
             String response=parse(secure.getInputStream());
             return current.getAsBoolean()?response:null;
         }
