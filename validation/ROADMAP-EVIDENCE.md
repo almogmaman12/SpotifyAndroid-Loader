@@ -53,6 +53,8 @@ An implementation commit, ABI inspection, mock test, CI build, and UI action ack
 
 - On the diagnostic engineering artifact, the built-in Appearance screen accepted an OLED preference and prompted for restart. Declining the restart and reselecting Spotify restored the original selection. This checks preference and restoration flow only, not fully applied theme colors. The same emulator presented a real landscape accessibility tree after rotation; all three manager tabs and the Browse GitHub entry were reachable. The exact original rotation setting was restored.
 
+- The timing-only lyrics candidate `0a7133c` passed Check 47941208057 and installed in place. Exact MPP SHA-256 `25a407b839386d85248966107d2f585384d4f97020aa5d3d9b17813d6bfed08c`. Original installation timestamp, 14 installed and 13 active, and Safe Mode off were verified. Pinned lyrics fixture v2 again failed closed with timing-only fields on the new exact build; no words were exposed or recorded by the fixture. This is still not a native lyrics pass.
+
 ## Open milestone checks
 
 | Milestone | Concrete open scope | Evidence / test entry point |
