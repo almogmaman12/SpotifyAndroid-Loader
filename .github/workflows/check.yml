@@ -31,6 +31,7 @@ jobs:
         run: ./gradlew :extensions:extension:testDebugUnitTest :extensions:extension:lintDebug :patches:test buildAndroid --no-daemon
       - name: Test device check safeguards
         run: python3 scripts/test-device-check.py
+          python3 scripts/test-promote-stable.py
       - name: Test artifact checker manifest rule
         run: python3 scripts/test-verify-artifact.py
       - name: Check standalone development app

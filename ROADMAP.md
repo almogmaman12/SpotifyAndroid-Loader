@@ -153,7 +153,7 @@ Add-on signing and unattended discovery/installation have been retired. The sign
 - [ ] Public project website with real screenshots, installation guide, changelog and roadmap.
 - [ ] Dedicated add-on repository separate from the loader; plan migration without breaking current source URLs or trust.
 - [ ] Automated marketplace submission checks: schema, package hashes, permissions, compatibility, size limits, review and provenance.
-- [ ] Stable, beta and developer release channels with explicit opt-in and separate manifests; stable users never receive beta builds implicitly.
+- [ ] Stable, beta and developer release channels with explicit opt-in and separate manifests; stable users never receive beta builds implicitly. **In progress:** explicit beta/developer publication and monotonic stable promotion of the identical tested beta asset with maintainer validation evidence; legacy preview URLs preserved. Workflows not yet dispatched.
 - [ ] Automated compatibility checks for new Spotify versions using legally available target APKs and ABI evidence; no redistribution of Spotify APKs.
 - [ ] Centralized documentation, release notes, compatibility matrix and migration instructions.
 - [ ] Preserve the existing remote Morphe source and signed APK update path; test updates from supported old releases.

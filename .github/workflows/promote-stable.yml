@@ -1,0 +1,64 @@
+name: Promote tested beta to stable
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Exact published beta version (e.g. 1.9.2)'
+        required: true
+        type: string
+      evidence:
+        description: 'Real-device validation report or link; maintainer must verify the full release gate'
+        required: true
+        type: string
+      confirm:
+        description: 'I confirm the selected beta passed the required device release gate'
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: loader-publication
+  cancel-in-progress: false
+jobs:
+  promote:
+    if: github.repository == 'almogmaman12/SpotifyAndroid-Loader' && github.ref == 'refs/heads/main' && inputs.confirm
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Verify promotion tests
+        run: python3 scripts/test-promote-stable.py
+      - name: Verify published beta and promote the identical artifact
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ inputs.version }}
+          EVIDENCE: ${{ inputs.evidence }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test -f beta-bundle.json
+          tag="v$VERSION-loader"
+          artifact="patches-$VERSION.mpp"
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          gh release view "$tag" --json isDraft,isPrerelease,assets > "$tmp/release.json"
+          python3 - "$tmp/release.json" "$artifact" <<'PY'
+          import json,sys
+          r=json.load(open(sys.argv[1]))
+          assert not r["isDraft"] and r["isPrerelease"], "Expected published beta prerelease"
+          matches=[a for a in r["assets"] if a["name"]==sys.argv[2] and a["size"]>0]
+          assert len(matches)==1, "Missing beta artifact"
+          PY
+          gh release download "$tag" --pattern "$artifact" --dir "$tmp"
+          digest="$(sha256sum "$tmp/$artifact" | cut -d' ' -f1)"
+          python3 scripts/promote-stable.py --version "$VERSION" --repo "$GITHUB_REPOSITORY" --evidence "$EVIDENCE" --sha256 "$digest"
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "$GITHUB_SHA" || { echo "main moved; repeat promotion"; exit 1; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add stable-bundle.json stable-validation.json
+          git commit -m "chore: promote tested beta $VERSION to stable [skip ci]"
+          git push origin HEAD:main

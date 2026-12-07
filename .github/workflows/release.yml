@@ -2,9 +2,16 @@ name: Publish loader preview
 
 on:
   workflow_dispatch:
+    inputs:
+      channel:
+        description: 'Release channel (beta preserves the existing Morphe preview URLs)'
+        type: choice
+        options: [beta, developer]
+        default: beta
+        required: true
 
 concurrency:
-  group: loader-preview
+  group: loader-publication
   cancel-in-progress: false
 
 permissions:
@@ -25,6 +32,8 @@ jobs:
           java-version: '21'
       - name: Verify catalog
         run: node sdk/check-catalog.mjs
+      - name: Test developer tooling
+        run: node --test sdk/dev-tools.test.mjs sdk/catalog-tools.test.mjs sdk/browser-preview.test.mjs
       - name: Test and build
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -37,6 +46,7 @@ jobs:
       - name: Publish preview and update source
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CHANNEL: ${{ inputs.channel }}
         shell: bash
         run: |
           set -euo pipefail
@@ -44,15 +54,16 @@ jobs:
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           bundle="patches/build/libs/patches-$version.mpp"
           test -s "$bundle"
-          tag="v$version-loader"
+          channel="${CHANNEL:-beta}"
+          case "$channel" in beta) tag="v$version-loader"; manifest="loader-bundle.json";; developer) tag="v$version-loader-dev"; manifest="developer-bundle.json";; *) exit 1;; esac
           git fetch origin main
           test "$(git rev-parse origin/main)" = "$GITHUB_SHA" || { echo "main changed; rerun from latest commit"; exit 1; }
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "Version already exists; bump gradle.properties before publishing another preview."
             exit 1
           fi
-          gh release create "$tag" "$bundle" --target "$GITHUB_SHA" --prerelease --title "SpotifyAndroid Loader preview $version" --notes "Experimental loader build. Spotify 9.2.4.2644 ARM64. Built from $GITHUB_SHA; Android device validation required. Patch bundle only."
-          export VERSION="$version" TAG="$tag"
+          gh release create "$tag" "$bundle" --target "$GITHUB_SHA" --prerelease --title "SpotifyAndroid Loader $channel $version" --notes "Experimental $channel loader build. Spotify 9.2.4.2644 ARM64. Built from $GITHUB_SHA; Android device validation required. Patch bundle only."
+          export VERSION="$version" TAG="$tag" MANIFEST="$manifest" CHANNEL="$channel"
           python3 - <<'PY'
           import datetime, json, os
           v = os.environ["VERSION"]
@@ -60,18 +71,23 @@ jobs:
           repo = os.environ["GITHUB_REPOSITORY"]
           data = {
               "created_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S"),
-              "description": "Experimental SpotifyAndroid Loader preview " + v,
+              "description": "Experimental SpotifyAndroid Loader " + os.environ["CHANNEL"] + " " + v,
               "download_url": f"https://github.com/{repo}/releases/download/{tag}/patches-{v}.mpp",
               "signature_download_url": "",
               "version": v,
           }
-          with open("loader-bundle.json", "w") as f:
+          with open(os.environ["MANIFEST"], "w") as f:
               json.dump(data, f, indent=2)
               f.write("\n")
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          cp loader-bundle.json patches-bundle.json
-          git add loader-bundle.json patches-bundle.json
-          git commit -m "chore: publish loader preview source $version [skip ci]"
+          if [[ "$channel" == beta ]]; then
+            cp loader-bundle.json patches-bundle.json
+            cp loader-bundle.json beta-bundle.json
+            git add loader-bundle.json patches-bundle.json beta-bundle.json
+          else
+            git add developer-bundle.json
+          fi
+          git commit -m "chore: publish loader $channel source $version [skip ci]"
           git push origin HEAD:main
