@@ -1,0 +1,42 @@
+{
+  "api": 7,
+  "runtime": "javascript-v7",
+  "id": "dynamic-page-test",
+  "name": "Listening Counter",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "storage.local",
+    "ui.pages",
+    "logs.write"
+  ],
+  "pages": [
+    {
+      "title": "Listening dashboard",
+      "rows": [
+        {
+          "type": "info",
+          "label": "Track changes",
+          "text": "Counts observed events, not full listening history."
+        },
+        {
+          "type": "value",
+          "label": "Most recent song",
+          "key": "last"
+        },
+        {
+          "type": "progress",
+          "label": "Observed changes (goal 10)",
+          "key": "count",
+          "max": 10
+        },
+        {
+          "type": "action",
+          "label": "Reset counter",
+          "key": "reset"
+        }
+      ]
+    }
+  ],
+  "script": "Spotify.Events.on('trackChanged',t=>{const count=Math.min(10,Number(Spotify.Storage.get('count')||'0')+1);Spotify.Storage.set('count',String(count));Spotify.Storage.set('last',(t.name||t.uri).slice(0,240));});Spotify.Events.on('pageAction',t=>{if(t.actionKey==='reset'){Spotify.Storage.set('count','0');Spotify.Logs.info('Counter reset');}});"
+}

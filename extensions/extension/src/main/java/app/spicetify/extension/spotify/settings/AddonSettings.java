@@ -28,7 +28,7 @@ final class AddonSettings {
         java.util.List<AddonStore.Entry> entries=store.list();
         int active=0;for(AddonStore.Entry e:entries)if(e.enabled && !store.safeMode())active++;
         LinearLayout overview=AddonUi.card(content);
-        AddonUi.infoRow(overview,"Your add-ons","Manage your Spotify experience · Loader 0.8.2");
+        AddonUi.infoRow(overview,"Your add-ons","Manage your Spotify experience · Loader 0.9");
         LinearLayout stats=AddonUi.line(screen);
         AddonUi.chip(stats,entries.size()+" installed",false);
         AddonUi.chip(stats,active+" active",active>0);
@@ -119,7 +119,8 @@ final class AddonSettings {
         try{
             org.json.JSONObject data=store.settings(entry);
             for(AddonPage.Row row:model.rows){
-                if(row.key.isEmpty()){AddonUi.infoRow(form,row.label,row.text);continue;}
+                if("info".equals(row.type)){AddonUi.infoRow(form,row.label,row.text);continue;}
+                if(!"setting".equals(row.type)){dynamicRow(screen,form,store,entry,row);continue;}
                 for(AddonSetting setting:entry.addon.settings)if(setting.key.equals(row.key)){
                     Object value=data.get(setting.key);
                     if("toggle".equals(setting.type))
@@ -128,6 +129,51 @@ final class AddonSettings {
                 }
             }
         }catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();build(screen,content);}
+    }
+
+    private static void dynamicRow(SpicetifySettingsScreen screen,LinearLayout parent,AddonStore store,AddonStore.Entry entry,AddonPage.Row row){
+        if("action".equals(row.type)){
+            Button button=AddonUi.button(screen,row.label,true,v->{
+                if(!store.isCurrent(entry)){Toast.makeText(screen,"Enable the add-on and turn off safe mode first",Toast.LENGTH_SHORT).show();return;}
+                AddonRuntime.pageAction(screen,entry,row.key,accepted->Toast.makeText(screen,accepted?"Action requested":"Unavailable or runtime busy; play a track and retry",Toast.LENGTH_SHORT).show());
+            });
+            parent.addView(button,new LinearLayout.LayoutParams(-1,AddonUi.dp(screen,48)));
+            bindVisible(button,()->button.setEnabled(store.isCurrent(entry)));return;
+        }
+        LinearLayout box=SpotifyStyle.column(screen);
+        box.setPadding(0,AddonUi.dp(screen,8),0,AddonUi.dp(screen,8));
+        box.addView(AddonUi.title(screen,row.label,16));
+        android.widget.TextView value=AddonUi.body(screen,"Unavailable");box.addView(value);
+        android.widget.ProgressBar bar=new android.widget.ProgressBar(screen,null,android.R.attr.progressBarStyleHorizontal);
+        if("progress".equals(row.type)){
+            bar.setMax(row.max);bar.setProgressTintList(android.content.res.ColorStateList.valueOf(SpotifyStyle.accent()));
+            box.addView(bar,new LinearLayout.LayoutParams(-1,AddonUi.dp(screen,12)));
+        }
+        parent.addView(box,new LinearLayout.LayoutParams(-1,-2));
+        bindVisible(box,()->{
+            try{
+                String text=store.pageValues(entry).optString(row.key,"");
+                if("progress".equals(row.type)){
+                    int n=-1;try{n=Integer.parseInt(text);}catch(NumberFormatException ignored){}
+                    boolean valid=n>=0&&n<=row.max;bar.setProgress(valid?n:0);value.setText(valid?n+" / "+row.max:"Unavailable");
+                }else value.setText(text.isEmpty()?"Unavailable":text.substring(0,Math.min(240,text.length())));
+            }catch(Exception e){value.setText("Unavailable");bar.setProgress(0);}
+        });
+    }
+
+    /** No background polling: refresh bound native rows only while attached to a visible page. */
+    private static void bindVisible(View view,Runnable refresh){
+        Handler handler=new Handler(Looper.getMainLooper());
+        Runnable pulse=new Runnable(){public void run(){
+            if(!view.isAttachedToWindow())return;
+            if(view.isShown())refresh.run();
+            handler.postDelayed(this,2000);
+        }};
+        view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+            public void onViewAttachedToWindow(View v){handler.removeCallbacks(pulse);handler.post(pulse);}
+            public void onViewDetachedFromWindow(View v){handler.removeCallbacks(pulse);}
+        });
+        if(view.isAttachedToWindow())handler.post(pulse);
     }
 
     private static void addonSettings(SpicetifySettingsScreen screen, LinearLayout content, AddonStore store, AddonStore.Entry entry) {
@@ -405,6 +451,7 @@ final class AddonSettings {
             case "library.read":return "Read a bounded snapshot of saved playlists, albums and (API 6) artists.";
             case "library.tracks":return "Read up to 512 playable Liked Songs.";
             case "volume.read":return "Read this Android device’s media volume.";
+            case "ui.pages":return "Render local dynamic pages and handle explicitly tapped actions.";
             case "volume.write":return "Change this Android device’s media volume.";
             case "events.timer":return "Receive a periodic event while Spotify is running.";
             case "storage.local":return "Keep private add-on data on this device.";

@@ -108,6 +108,27 @@ public final class AddonRuntime {
         });
     }
 
+    /** Explicit action in a native custom page. No new native playback commands on UI events. */
+    public static void pageAction(Context supplied,AddonStore.Entry entry,String key,java.util.function.Consumer<Boolean> complete){
+        Context app=supplied.getApplicationContext();
+        PlayerBridge.post(()->{
+            boolean accepted=false;
+            try{
+                boolean declared=entry.addon.pages.stream().flatMap(page->page.rows.stream()).anyMatch(row->"action".equals(row.type)&&key.equals(row.key));
+                if(declared&&entry.addon.api>=7&&entry.addon.permissions.contains("ui.pages")&&InstalledPatches.extensions()&&new AddonStore(app).isCurrent(entry)){
+                    Esperanto.PlayerState state=PlayerBridge.lastState();
+                    if(state!=null&&state.trackUri!=null&&!state.advertisement&&!state.episode&&state.trackUri.startsWith("spotify:track:")){
+                        long ticket=generation;
+                        JSONObject event=eventTrack(state,"pageAction",false,false).put("actionKey",key);
+                        accepted=ScriptDispatcher.dispatch(app,java.util.Collections.singletonList(entry),event,()->ticket==generation&&InstalledPatches.extensions());
+                    }
+                }
+            }catch(Exception e){Log.w("SpotifyAndroid","Page action rejected",e);}
+            final boolean ok=accepted;
+            new Handler(Looper.getMainLooper()).post(()->complete.accept(ok));
+        });
+    }
+
     public static void requestVolume(Context app,AddonStore.Entry entry,String uri,String uid,int level,java.util.function.BooleanSupplier current){
         PlayerBridge.post(()->{
             try{Esperanto.PlayerState state=PlayerBridge.lastState();if(current.getAsBoolean()&&InstalledPatches.extensions()&&entry.addon.permissions.contains("volume.write")&&new AddonStore(app).isCurrent(entry)&&state!=null&&!state.advertisement&&!state.episode&&uri.equals(state.trackUri)&&(uid.isEmpty()||uid.equals(bounded(state.trackUid))))MediaVolume.set(app,level);}

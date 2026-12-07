@@ -80,7 +80,7 @@ This is the project's living roadmap. All development is on `main`; use small, r
 
 **Exit gate:** all exposed commands and events tested on a supported APK; no player regressions, feedback loops or arbitrary native routes. Unsupported routes stay explicitly unavailable.
 
-## 0.9 — UI extension framework
+## 0.9 — UI extension framework (first API 7 preview in development)
 
 - [x] Declarative native add-on pages and toggle/text/number/slider/select/color settings.
 - [ ] Now Playing custom buttons and actions with placement limits.
@@ -88,7 +88,7 @@ This is the project's living roadmap. All development is on `main`; use small, r
 - [ ] Custom bottom sheets with bounded interactive controls.
 - [ ] Custom navigation pages inside Spotify, with consistent back navigation and lifecycle.
 - [ ] Home screen widgets for statistics, shortcuts and recommendations.
-- [ ] Dynamic native UI updates while pages are open; validated data bindings and event handling, no arbitrary Android view or HTML execution.
+- [ ] Dynamic native UI updates while pages are open; validated data bindings and event handling, no arbitrary Android view or HTML execution. **In progress:** API 7 native value/progress rows and explicit page actions, with bounded local storage bindings and attached-view refresh; device validation pending.
 - [ ] Add-on theme presets compatible with Spotify themes; preview, reset and safe fallback.
 - [ ] UI permission scopes, collision handling, stable IDs, accessibility and phone/tablet layouts.
 - [ ] Remove contributed UI immediately when an add-on is disabled, removed or safe mode is active.

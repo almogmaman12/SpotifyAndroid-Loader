@@ -47,3 +47,6 @@ Package signing, publisher key management, automatic background discovery and au
 
 ## Loader 0.8.2 preview
 API 6 extends read-only library snapshots to saved artists and bounded playable Liked Songs, adds track occurrence identity and a permission-gated local media-volume API. Device validation pending. Manual-only add-on updates are unchanged.
+
+## Loader 0.9 preview
+API 7 adds native custom page live values, progress bars and explicit action buttons. The sandbox can update its scoped local storage and handle pageAction events; all dynamic rows and actions are inactive in safe mode. No arbitrary Android views, HTML, network or native routes are exposed. See examples/dynamic-page and SDK. Device validation pending.

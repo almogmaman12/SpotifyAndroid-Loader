@@ -258,6 +258,14 @@ public final class AddonStore {
         }
     }
 
+    /** UI bindings may read only the current active package's own validated storage. */
+    public JSONObject pageValues(Entry expected)throws JSONException{
+        synchronized(LOCK){
+            if(!expected.addon.permissions.contains("ui.pages")||!isCurrent(expected))return new JSONObject();
+            return storage(expected);
+        }
+    }
+
     /** Persist only validated results from the current enabled revision. */
     boolean record(Entry expected, ScriptResult result) throws JSONException {
         synchronized (LOCK) {
