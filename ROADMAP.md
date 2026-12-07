@@ -98,7 +98,7 @@ This is the project's living roadmap. All development is on `main`; use small, r
 ## 0.10 — developer platform
 
 - [x] Basic TypeScript declarations, package tooling, runtime reload, source inspection and bounded log history.
-- [ ] Complete TypeScript SDK with versioned types, documented permissions and type checking.
+- [ ] Complete TypeScript SDK with versioned types, documented permissions and type checking. **In progress:** API 1–9 target declaration generator and positive/negative compiler fixtures; compile checks in CI; permission-specific static typing remains outstanding.
 - [ ] Desktop local development server (no paid hosting, explicit device pairing and authenticated access).
 - [ ] Live hot reload for development packages without repatching; opt-in developer mode, isolation from production trust and reviewed permissions. **In progress:** desktop browser preview can watch an explicitly selected local package and refresh the editor, resetting trust and mock state on each edit. Device pairing/hot reload remains outstanding.
 - [ ] JavaScript console with real-time local logs/errors and filtering; no unrestricted eval into Spotify. **In progress:** native attached-view log console with per-add-on and search filters; no remote console or eval.

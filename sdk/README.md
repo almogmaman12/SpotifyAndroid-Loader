@@ -64,3 +64,6 @@ The SDK now validates native settings types, exact field sets, bounds, options a
 
 ### Version-aware simulation and packing
 Mock capabilities, input fields and listeners now respect the declared API version and permissions, with basic request bounds and event checks. This remains an approximation, not an Android security boundary. The packer validates the entire resulting package and JavaScript syntax before replacing the manifest via a temporary sibling file; failed validation leaves the existing manifest intact.
+
+### Version-targeted TypeScript
+Use `node sdk/target-types.mjs 7 spotify-api.d.ts` (replace 7 with your target API). Include the generated file in your TypeScript project instead of the all-capabilities index.d.ts. The generated declarations omit newer APIs and event names; permission enforcement and native availability are still runtime checks. The command refuses to overwrite an existing file. `node sdk/typecheck-targets.mjs` checks all nine targets using an installed `tsc`; CI uses a pinned TypeScript compiler. TypeScript is optional for JavaScript-only developers.
