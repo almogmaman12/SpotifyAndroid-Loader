@@ -398,10 +398,12 @@ public final class AddonRuntime {
     private static JSONObject eventTrack(Esperanto.PlayerState state,String event,boolean changed,boolean contextChanged)throws JSONException{
         JSONArray artists=new JSONArray();
         for(String artist:state.artistUris)if(artists.length()<16)artists.put(bounded(artist));
-        return new JSONObject().put("uri",state.trackUri).put("name",bounded(state.trackName))
+        JSONObject out=new JSONObject().put("uri",state.trackUri).put("name",bounded(state.trackName))
                 .put("artist",bounded(state.artistName)).put("album",bounded(state.albumName)).put("artistUris",artists)
                 .put("contextUri",bounded(state.contextUri)).put("trackUid",bounded(state.trackUid)).put("trackChanged",changed)
                 .put("contextChanged",contextChanged).put("event",event);
+        if(state.nativeSnapshot!=null&&state.trackUri!=null&&state.trackUri.matches("spotify:track:[A-Za-z0-9]{22}")&&!state.advertisement&&!state.episode)out.put("nativeState",state.nativeSnapshot.json());
+        return out;
     }
 
     /** Best-effort lifecycle events on an observed playable state, not Android boot or process shutdown. */

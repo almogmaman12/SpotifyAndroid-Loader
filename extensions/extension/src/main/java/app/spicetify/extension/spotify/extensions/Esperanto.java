@@ -47,6 +47,7 @@ final class Esperanto {
         List<String> artistUris = new ArrayList<>();
         boolean advertisement;
         boolean episode;
+        NativePlayerSnapshot nativeSnapshot;
     }
 
     /** {@code ContextPlayerState{2 context_uri, 7 track: ProvidedTrack{1 context_track}}}; everything else is skipped. */
@@ -65,6 +66,8 @@ final class Esperanto {
                     reader.skip();
             }
         }
+        // Keep existing track parsing independent of optional new snapshot fields.
+        try{state.nativeSnapshot=NativePlayerSnapshot.parse(contextPlayerState);}catch(IOException ignored){}
         return state;
     }
 

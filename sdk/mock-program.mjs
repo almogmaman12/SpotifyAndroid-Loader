@@ -13,6 +13,7 @@ return `(function(){'use strict';
     if(api>=6){copy("trackUid","occurrenceChanged");if(has("library.read"))copy("extendedLibrary");if(has("library.tracks"))copy("likedTracks");if(has("volume.read"))copy("volume");}
     if(api>=7&&has("ui.pages"))copy("actionKey");
     if(api>=11&&has("ui.actions")&&sample.event==="surfaceAction")copy("actionKey","surface","targetUri");
+    if(api>=12&&has("native.state"))copy("nativeState");
     if(api>=8){if(has("timeline.read"))copy("timeline");if(has("queue.read"))copy("queue");}
     if(api>=9&&has("events.playback")){if(has("timeline.read"))copy("playbackChanged");if(has("queue.read"))copy("queueChanged");}
     const freeze=o=>{if(o&&typeof o==="object"){Object.values(o).forEach(freeze);Object.freeze(o);}return o;};freeze(track);
@@ -36,6 +37,7 @@ return `(function(){'use strict';
     if(api<5)delete sdk.Library;if(api===4)delete sdk.Playlists.page;
     if(api<6){delete sdk.Volume;if(sdk.Library){delete sdk.Library.extended;delete sdk.Library.likedSongs;}}
     if(api<8){delete sdk.Queue;for(const k of ["timeline","pause","resume","previous","seek"])delete sdk.Player[k];}
+    if(api>=12)sdk.Player.nativeState=guard("native.state",()=>track.nativeState||null);
     const Spotify=freeze(sdk);
     (function(Spotify){'use strict';\n${p.script}\n})(Spotify);
     for(const [e,fn] of listeners)if(e==='trackChanged'?sample.trackChanged!==false:e==='contextChanged'?track.contextChanged:e==='occurrenceChanged'?track.occurrenceChanged:e==='playbackChanged'?track.playbackChanged:e==='queueChanged'?track.queueChanged:e===sample.event)fn(track);
