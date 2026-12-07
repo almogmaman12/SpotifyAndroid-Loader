@@ -58,3 +58,6 @@ Manifest optional `dependencies` array (maximum four) uses `{id,path,minVersion,
 
 ### Local preview file watching
 In supported Chromium browsers, use **Watch local addon.json** to select an explicit local file. While the preview is visible, it checks for changed contents and refreshes the editor, clears mock state and terminates any running simulation. Each edit requires a fresh trust confirmation and manual load; no code is executed automatically. Stop watching or close the page to release the handle. Unsupported browsers can reopen the file manually. This is desktop preview refresh, not Android hot reload or a change to the manual add-on update policy.
+
+## Production submission checks
+The SDK now validates native settings types, exact field sets, bounds, options and defaults. `node sdk/submission-check.mjs` checks every production catalog entry against a version/hash-bound maintainer device validation record and permission justifications; it never executes submitted scripts. See [submission guide](../docs/submissions.md). Android parser and real-device review remain authoritative. The official catalog stays empty until real records are available.

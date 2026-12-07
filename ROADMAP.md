@@ -128,7 +128,7 @@ Add-on signing and unattended discovery/installation have been retired. The sign
 - [ ] Compatibility indicators for loader API, Spotify version, Android/WebView and required capabilities. **In progress:** schema 3 API/Android/Spotify version metadata and filters; WebView support preflight and developer diagnostics added; required heap/termination feature support still checked at execution.
 - [ ] Clearly identify repository and developer metadata without claiming cryptographic publisher verification.
 - [ ] GitHub-based package publishing automation and catalog update workflow. **In progress:** explicit local catalog-generation CLI and CI checks of exact package/media/history bytes; publication remains manual.
-- [ ] User reviews and ratings, potentially using GitHub Discussions; only genuine feedback, moderation and opt-in.
+- [ ] User reviews and ratings, potentially using GitHub Discussions; only genuine feedback, moderation and opt-in. **In progress:** public opt-in GitHub feedback issue template; aggregate ratings/moderation workflow not implemented.
 - [ ] Publish an initial curated selection of useful production add-ons (no test fixtures in the public catalog). **In progress:** Track Bookmark and Playlist Progress unlisted release candidates, deterministic mock tests; production catalog remains unchanged pending real-device checks.
 
 **Exit gate:** production packages install and update reliably with manual review; marketplace data is validated; no misleading publisher badge or fabricated ratings.
@@ -152,7 +152,7 @@ Add-on signing and unattended discovery/installation have been retired. The sign
 
 - [ ] Public project website with real screenshots, installation guide, changelog and roadmap. **In progress:** static responsive documentation website source in docs/index.html; no deployment or fabricated screenshots.
 - [ ] Dedicated add-on repository separate from the loader; plan migration without breaking current source URLs or trust.
-- [ ] Automated marketplace submission checks: schema, package hashes, permissions, compatibility, size limits, review and provenance.
+- [ ] Automated marketplace submission checks: schema, package hashes, permissions, compatibility, size limits, review and provenance. **In progress:** production-only paths, exact version/hash-bound device attestation, required permission justifications and license metadata, SDK native settings validation, CI release gate. Human review and actual device evidence still required.
 - [ ] Stable, beta and developer release channels with explicit opt-in and separate manifests; stable users never receive beta builds implicitly. **In progress:** explicit beta/developer publication and monotonic stable promotion of the identical tested beta asset with maintainer validation evidence; legacy preview URLs preserved. Workflows not yet dispatched.
 - [ ] Automated compatibility checks for new Spotify versions using legally available target APKs and ABI evidence; no redistribution of Spotify APKs.
 - [ ] Centralized documentation, release notes, compatibility matrix and migration instructions.

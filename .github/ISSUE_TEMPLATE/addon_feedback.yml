@@ -1,0 +1,31 @@
+name: Add-on feedback
+description: Report an experience with a specific add-on version
+title: "[Add-on feedback]: "
+body:
+  - type: input
+    id: package
+    attributes:
+      label: Package ID and version
+      placeholder: "track-bookmark v1"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Loader, Spotify and Android versions
+    validations:
+      required: true
+  - type: textarea
+    id: experience
+    attributes:
+      label: What worked or did not work?
+      description: Describe your actual experience, without account details, private logs or secrets.
+    validations:
+      required: true
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Public feedback
+      options:
+        - label: I tested this version and understand that this issue is public.
+          required: true

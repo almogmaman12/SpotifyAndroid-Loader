@@ -5,9 +5,10 @@ export function validate(raw){
     const fail=message=>{throw Error(message)};
     if(Buffer.byteLength(raw)>32768)fail("Package exceeds 32 KiB");
     const p=JSON.parse(raw);
+    if(!p||typeof p!=="object"||Array.isArray(p))fail("Expected package object");
     const text=(v,max)=>typeof v==="string"&&v.trim().length>0&&v.length<=max&&!/\p{C}/u.test(v);
     if(!Number.isInteger(p.api)||p.api<1||p.api>9||!(p.runtime==="javascript-v"+p.api||(p.api===1&&p.runtime==="rules-v1")))fail("Unsupported runtime");
-    if(!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(p.id||"")||!text(p.name,80)||!Number.isInteger(p.version)||p.version<1||p.version>2147483647)fail("Invalid identity/version");
+    if(typeof p.id!=="string"||!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(p.id||"")||!text(p.name,80)||!Number.isInteger(p.version)||p.version<1||p.version>2147483647)fail("Invalid identity/version");
     const scopes={ "player.read":1,"notifications.show":1,"storage.local":2,"logs.write":2,"player.skip":3,"player.play":4,"playlist.read":4,"library.read":5,"events.timer":5,"library.tracks":6,"volume.read":6,"volume.write":6,"ui.pages":7,"timeline.read":8,"queue.read":8,"player.transport":8,"events.playback":9 };
     if(!Array.isArray(p.permissions)||new Set(p.permissions).size!==p.permissions.length||!p.permissions.includes("player.read")||p.permissions.some(x=>typeof x!=="string"||!Object.hasOwn(scopes,x)||scopes[x]>p.api))fail("Invalid permissions");
     if(p.permissions.includes("events.playback")&&!p.permissions.some(x=>x==="timeline.read"||x==="queue.read"))fail("Playback events require timeline.read or queue.read");
@@ -32,17 +33,43 @@ export function validate(raw){
             ids.add(d.id);
         }
     }
-    if(p.settings!==undefined&&(!Array.isArray(p.settings)||p.settings.length>8))fail("Invalid settings");
+    if(p.settings!==undefined){
+        if(!Array.isArray(p.settings)||p.settings.length>8)fail("Invalid settings");
+        const keys=new Set();
+        for(const item of p.settings){
+            if(!item||typeof item!=="object"||Array.isArray(item)||typeof item.key!=="string"||! /^[A-Za-z0-9_.-]{1,48}$/.test(item.key)||keys.has(item.key)||!text(item.label,80))fail("Invalid setting identity");
+            keys.add(item.key);
+            const fields=["key","label","type","default"];
+            if(Object.hasOwn(item,"section")){if(!text(item.section,40))fail("Invalid setting section");fields.push("section");}
+            const v=item.default;
+            switch(item.type){
+                case "toggle":if(typeof v!=="boolean")fail("Invalid toggle default");break;
+                case "text":if(typeof v!=="string"||v.length>120||/\p{C}/u.test(v))fail("Invalid text default");break;
+                case "color":if(typeof v!=="string"||!/^#[0-9a-fA-F]{6}$/.test(v))fail("Invalid color default");break;
+                case "number":case "slider":
+                    fields.push("min","max");
+                    if(!Number.isInteger(item.min)||!Number.isInteger(item.max)||item.min< -100000||item.max>100000||item.min>=item.max||item.max-item.min>10000||!Number.isInteger(v)||v<item.min||v>item.max)fail("Invalid numeric setting");
+                    break;
+                case "select":
+                    fields.push("options");
+                    if(!Array.isArray(item.options)||item.options.length<2||item.options.length>16||new Set(item.options).size!==item.options.length||item.options.some(x=>!text(x,80))||!item.options.includes(v))fail("Invalid choices or default");
+                    break;
+                default:fail("Invalid setting type");
+            }
+            if(Object.keys(item).length!==fields.length||fields.some(k=>!Object.hasOwn(item,k)))fail("Unexpected setting fields");
+        }
+    }
     if(p.pages!==undefined){
         if(!Array.isArray(p.pages)||p.pages.length>3)fail("Too many pages");
         const titles=new Set(),keys=new Set((p.settings||[]).map(x=>x.key));
         for(const page of p.pages){
-            if(!text(page.title,60)||titles.has(page.title)||Object.keys(page).length!==2||!Array.isArray(page.rows)||page.rows.length<1||page.rows.length>8)fail("Invalid page");
+            if(!page||typeof page!=="object"||Array.isArray(page)||!text(page.title,60)||titles.has(page.title)||Object.keys(page).length!==2||!Array.isArray(page.rows)||page.rows.length<1||page.rows.length>8)fail("Invalid page");
             titles.add(page.title);
             for(const row of page.rows){
+                if(!row||typeof row!=="object"||Array.isArray(row))fail("Invalid page row");
                 if(row.type==="info"&&Object.keys(row).length===3&&text(row.label,80)&&text(row.text,240))continue;
                 if(row.type==="setting"&&Object.keys(row).length===2&&keys.has(row.key))continue;
-                if(p.api>=7&&p.permissions.includes("ui.pages")&&text(row.label,80)&&/^[A-Za-z0-9_.-]{1,48}$/.test(row.key||"")){
+                if(p.api>=7&&p.permissions.includes("ui.pages")&&text(row.label,80)&&typeof row.key==="string"&&/^[A-Za-z0-9_.-]{1,48}$/.test(row.key)){
                     if(row.type==="action"&&Object.keys(row).length===3)continue;
                     if(p.permissions.includes("storage.local")){
                         if(row.type==="value"&&Object.keys(row).length===3)continue;

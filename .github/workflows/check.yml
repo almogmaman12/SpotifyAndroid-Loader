@@ -22,9 +22,11 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Verify marketplace catalog
-        run: node sdk/check-catalog.mjs
+        run: |
+          node sdk/check-catalog.mjs
+          node sdk/submission-check.mjs
       - name: Test developer tools
-        run: node --test sdk/dev-tools.test.mjs sdk/catalog-tools.test.mjs sdk/browser-preview.test.mjs sdk/candidates.test.mjs
+        run: node --test sdk/dev-tools.test.mjs sdk/catalog-tools.test.mjs sdk/browser-preview.test.mjs sdk/candidates.test.mjs sdk/submission-check.test.mjs
       - name: Test and build
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
