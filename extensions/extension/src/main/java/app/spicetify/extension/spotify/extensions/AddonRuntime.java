@@ -161,6 +161,14 @@ public final class AddonRuntime {
     }
 
     private static boolean listPageBusy;
+    private static volatile String listPageDiagnostic="No list request in this process";
+    public static String listPageDiagnostic(){return listPageDiagnostic;}
+    private static String nativeFailure(String reason){
+        if(PlayerBridge.NOT_CONNECTED.equals(reason))return "Player bridge disconnected";
+        if("native request timeout".equals(reason))return "Request timed out";
+        if(reason!=null&&reason.matches("status [0-9]{3}"))return "Service "+reason;
+        return "Service unavailable";
+    }
     private static long lastListPage=-3000;
     private static void requestListPage(Context app,AddonStore.Entry entry,Esperanto.PlayerState state,JSONObject event,
         java.util.function.BooleanSupplier current,java.util.function.Consumer<Boolean> report,NativePageRead read)throws Exception{
@@ -179,9 +187,10 @@ public final class AddonRuntime {
         long now=SystemClock.elapsedRealtime();
         if(listPageBusy||now-lastListPage<3000||!still.getAsBoolean()||
             (!library&&(uri==null||!uri.matches("spotify:playlist:[A-Za-z0-9]{22}")||"playlist".equals(read.source)&&Esperanto.isLikedSongs(uri)))){
+            listPageDiagnostic=listPageBusy?"List request already in progress":now-lastListPage<3000?"List request cooldown":!still.getAsBoolean()?"Playback or add-on changed":"No supported current playlist context";
             dispatch.run();return;
         }
-        listPageBusy=true;lastListPage=now;
+        listPageBusy=true;lastListPage=now;listPageDiagnostic="List request in progress";
         try{
             byte[] request=library?Esperanto.yourLibraryPage(offset,read.limit,true):editable?PlaylistEdit.rangeRequest(uri,offset,read.limit):Esperanto.playlistGet(uri,offset,read.limit);
             PlayerBridge.callBounded(library?Esperanto.YOUR_LIBRARY:Esperanto.PLAYLIST,library?"All":"Get",request,new PlayerBridge.Result(){
@@ -190,14 +199,15 @@ public final class AddonRuntime {
                     try{
                         if(still.getAsBoolean()){
                             JSONObject page=editable?PlaylistEdit.reviewPage(body,uri,offset,read.limit,PlaylistEdit.binding(entry)):NativeListPage.parse(body,read.source,"playlist".equals(read.source)?uri:null,offset,read.limit);
-                            if(page!=null)event.put("nativeListPage",page);
-                        }
-                    }catch(Exception e){Log.w("SpotifyAndroid","Native list page unavailable");}
+                            if(page!=null){event.put("nativeListPage",page);listPageDiagnostic="List response accepted";}
+                            else listPageDiagnostic="List response rejected: incomplete, unavailable or incompatible";
+                        }else listPageDiagnostic="Playback or add-on changed before response";
+                    }catch(Exception e){listPageDiagnostic="Malformed list response";Log.w("SpotifyAndroid","Native list page unavailable");}
                     dispatch.run();
                 }
-                public void failed(String reason){listPageBusy=false;dispatch.run();}
+                public void failed(String reason){listPageBusy=false;listPageDiagnostic=nativeFailure(reason);dispatch.run();}
             });
-        }catch(RuntimeException e){listPageBusy=false;throw e;}
+        }catch(RuntimeException e){listPageBusy=false;listPageDiagnostic="List request could not start";throw e;}
     }
 
     private static void requestNativeQueue(Context app,AddonStore.Entry entry,Esperanto.PlayerState state,JSONObject event,

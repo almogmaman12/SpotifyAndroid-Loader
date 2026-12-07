@@ -297,6 +297,7 @@ final class AddonSettings {
         LinearLayout profile=AddonUi.card(content);
         AddonUi.infoRow(profile,"Native playback fields",AddonRuntime.nativeStateDiagnostic());
         AddonUi.infoRow(profile,"Last native queue read",AddonRuntime.nativeQueueDiagnostic());
+        AddonUi.infoRow(profile,"Last native list read",AddonRuntime.listPageDiagnostic());
         AddonUi.infoRow(profile,"Runtime profiler","Dropped dispatches (worker busy): "+app.spicetify.extension.spotify.addons.RuntimeMetrics.droppedEvents());
         AddonUi.infoRow(profile,"Execution budget",app.spicetify.extension.spotify.addons.RuntimeMetrics.skippedSummary()+" · 30 automatic evaluations per package per minute; stop starting new work after 8 seconds per dispatch.");
         AddonUi.infoRow(profile,"Timing","Process-local elapsed evaluation/dispatch time and host worker CPU time. Host CPU excludes the separate WebView JavaScript process; memory attribution unavailable.");
@@ -307,7 +308,7 @@ final class AddonSettings {
         AddonUi.actionRow(profile,"Copy privacy-safe diagnostics","Review aggregate counters before copying; excludes add-on names, source URLs, scripts, logs and song data.",v->{
             String report="Loader API: "+AddonPackage.MAX_API+"\nAndroid SDK: "+android.os.Build.VERSION.SDK_INT+
                 "\nSafe mode: "+(store.safeMode()?"On":"Off")+"\nSandbox: "+(SandboxAvailability.problem()==null?"Supported (feature limits checked at execution)":"Unavailable")+
-                "\nInstalled add-ons: "+store.list().size()+"\n\n"+app.spicetify.extension.spotify.addons.RuntimeMetrics.redactedReport();
+                "\nInstalled add-ons: "+store.list().size()+"\nNative playback fields: "+AddonRuntime.nativeStateDiagnostic()+"\nLast native queue read: "+AddonRuntime.nativeQueueDiagnostic()+"\nLast native list read: "+AddonRuntime.listPageDiagnostic()+"\n\n"+app.spicetify.extension.spotify.addons.RuntimeMetrics.redactedReport();
             new AlertDialog.Builder(screen).setTitle("Privacy-safe diagnostics").setMessage(report)
                 .setNegativeButton("Close",null).setPositiveButton("Copy",(d,w)->{
                     android.content.ClipboardManager clipboard=(android.content.ClipboardManager)screen.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
