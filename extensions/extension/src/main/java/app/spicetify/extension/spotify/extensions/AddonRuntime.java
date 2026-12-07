@@ -13,6 +13,7 @@ import app.spicetify.extension.spotify.settings.InstalledPatches;
 import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONObject;
+import app.spicetify.extension.spotify.addons.NativePageRead;
 import org.json.JSONArray;
 import org.json.JSONException;
 
@@ -140,7 +141,7 @@ public final class AddonRuntime {
                     &&new AddonStore(app).isCurrent(entry)&&identity.matches(PlayerBridge.lastState());
                 JSONObject event=eventTrack(state,"pageAction",false,false).put("actionKey",key);
                 attachSession(app,java.util.Collections.singletonList(entry),event);
-                app.spicetify.extension.spotify.addons.NativePageRead read=app.spicetify.extension.spotify.addons.NativePageRead.forAction(entry.addon,key);
+                NativePageRead read=NativePageRead.forAction(entry.addon,key);
                 if(read!=null){requestListPage(app,entry,state,event,current,report,read);}
                 else if(entry.addon.api>=12&&entry.addon.permissions.contains("native.queue")){
                     requestNativeQueue(app,entry,state,event,current,report);
@@ -152,7 +153,7 @@ public final class AddonRuntime {
     private static boolean listPageBusy;
     private static long lastListPage=-3000;
     private static void requestListPage(Context app,AddonStore.Entry entry,Esperanto.PlayerState state,JSONObject event,
-        java.util.function.BooleanSupplier current,java.util.function.Consumer<Boolean> report,app.spicetify.extension.spotify.addons.NativePageRead read)throws Exception{
+        java.util.function.BooleanSupplier current,java.util.function.Consumer<Boolean> report,NativePageRead read)throws Exception{
         int offset=read.offset(new AddonStore(app).settings(entry));
         String uri="likedSongs".equals(read.source)?Esperanto.LIKED_SONGS:state.contextUri;
         boolean library="library".equals(read.source);
