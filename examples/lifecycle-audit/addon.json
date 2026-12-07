@@ -3,7 +3,7 @@
   "runtime": "javascript-v7",
   "id": "lifecycle-audit",
   "name": "Lifecycle Audit Fixture",
-  "version": 1,
+  "version": 2,
   "permissions": [
     "player.read",
     "storage.local",
@@ -24,7 +24,7 @@
         {
           "type": "info",
           "label": "Fixture version",
-          "text": "v1. Test only. Enter 1 to 24 letters, digits, hyphens or underscores; invalid input leaves the saved marker unchanged."
+          "text": "v2. Test only. Enter 1 to 24 letters, digits, hyphens or underscores; invalid input leaves the saved marker unchanged."
         },
         {
           "type": "setting",
