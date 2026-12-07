@@ -7,6 +7,7 @@ import android.os.SystemClock;
 import android.util.Log;
 import android.widget.Toast;
 import app.spicetify.extension.spotify.addons.AddonStore;
+import app.spicetify.extension.spotify.addons.AddonAction;
 import app.spicetify.extension.spotify.addons.ScriptDispatcher;
 import app.spicetify.extension.spotify.settings.InstalledPatches;
 import java.util.ArrayList;
@@ -131,6 +132,35 @@ public final class AddonRuntime {
             final boolean ok=accepted;
             new Handler(Looper.getMainLooper()).post(()->complete.accept(ok));
         });
+    }
+
+    /** Explicit selected surface action. No playback command is admitted for this event type. */
+    public static void surfaceAction(Context supplied,AddonStore.Entry entry,AddonAction action,String target,java.util.function.Consumer<Boolean> complete){
+        Context app=supplied.getApplicationContext();
+        PlayerBridge.post(()->{
+            boolean accepted=false;
+            try{
+                if(entry.addon.api>=11&&entry.addon.permissions.contains("ui.actions")&&entry.addon.actions.contains(action)&&
+                    AddonAction.validTarget(action.surface,target)&&NativeAddonSurfaces.enabled(app)&&
+                    InstalledPatches.extensions()&&new AddonStore(app).isCurrent(entry)){
+                    Esperanto.PlayerState state=PlayerBridge.lastState();
+                    boolean playable=state!=null&&state.trackUri!=null&&!state.advertisement&&!state.episode&&state.trackUri.matches("spotify:track:[A-Za-z0-9]{22}");
+                    if(!"nowPlaying".equals(action.surface)||playable&&target.equals(state.trackUri)){
+                        long ticket=generation;
+                        JSONObject event=playable?eventTrack(state,"surfaceAction",false,false):
+                            new JSONObject().put("uri","").put("name","").put("artist","").put("album","").put("artistUris",new JSONArray()).put("trackChanged",false).put("contextChanged",false).put("event","surfaceAction");
+                        event.put("actionKey",action.key).put("surface",action.surface).put("targetUri",target);
+                        accepted=ScriptDispatcher.dispatch(app,java.util.Collections.singletonList(entry),event,()->ticket==generation&&NativeAddonSurfaces.enabled(app)&&InstalledPatches.extensions()&&
+                            (!"nowPlaying".equals(action.surface)||currentTrackMatches(target)));
+                    }
+                }
+            }catch(Exception e){Log.w("SpotifyAndroid","Surface action rejected",e);}
+            final boolean ok=accepted;new Handler(Looper.getMainLooper()).post(()->complete.accept(ok));
+        });
+    }
+    private static boolean currentTrackMatches(String uri){
+        Esperanto.PlayerState state=PlayerBridge.lastState();
+        return state!=null&&!state.advertisement&&!state.episode&&uri.equals(state.trackUri);
     }
 
     public static void requestTransport(Context app,AddonStore.Entry entry,String uri,String uid,String command,java.util.function.BooleanSupplier current){

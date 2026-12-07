@@ -58,7 +58,7 @@ public final class ScriptDispatcher {
                 AddonStore store = new AddonStore(context);
                 boolean notified = false;
                 String event=track.optString("event");
-                boolean explicit="pageAction".equals(event);
+                boolean explicit="pageAction".equals(event)||"surfaceAction".equals(event);
                 long batch=android.os.SystemClock.elapsedRealtime();
                 java.util.List<AddonStore.Entry> ordered=new java.util.ArrayList<>(entries);
                 if(!explicit&&resumeAt!=null){
@@ -91,7 +91,9 @@ public final class ScriptDispatcher {
                         if(entry.addon.api<9||!entry.addon.permissions.contains("events.playback")||!entry.addon.permissions.contains("queue.read"))input.remove("queueChanged");
                         if(entry.addon.api<8||!entry.addon.permissions.contains("timeline.read"))input.remove("timeline");
                         if(entry.addon.api<8||!entry.addon.permissions.contains("queue.read"))input.remove("queue");
-                        if(entry.addon.api<7||!entry.addon.permissions.contains("ui.pages"))input.remove("actionKey");
+                        boolean surface=entry.addon.api>=11&&entry.addon.permissions.contains("ui.actions")&&"surfaceAction".equals(event);
+                        if(!surface){input.remove("surface");input.remove("targetUri");}
+                        if(!surface&&(entry.addon.api<7||!entry.addon.permissions.contains("ui.pages")))input.remove("actionKey");
                         if(entry.addon.api<6){input.remove("trackUid");input.remove("occurrenceChanged");}
                         if(entry.addon.api<6||!entry.addon.permissions.contains("library.read"))input.remove("extendedLibrary");
                         if(entry.addon.api<6||!entry.addon.permissions.contains("library.tracks"))input.remove("likedTracks");

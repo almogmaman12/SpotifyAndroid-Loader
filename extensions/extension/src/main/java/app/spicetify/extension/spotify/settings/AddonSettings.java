@@ -33,7 +33,7 @@ final class AddonSettings {
         java.util.List<AddonStore.Entry> entries=store.list();
         int active=0;for(AddonStore.Entry e:entries)if(store.isCurrent(e))active++;
         LinearLayout overview=AddonUi.card(content);
-        AddonUi.infoRow(overview,"Your add-ons","Manage your Spotify experience · Loader 0.9.3");
+        AddonUi.infoRow(overview,"Your add-ons","Manage your Spotify experience · Loader 0.9.4");
         LinearLayout stats=AddonUi.line(screen);
         AddonUi.chip(stats,entries.size()+" installed",false);
         AddonUi.chip(stats,active+" active",active>0);
@@ -69,6 +69,7 @@ final class AddonSettings {
         }
         AddonUi.label(content,"Loader controls");
         LinearLayout controls=AddonUi.card(content);
+        AddonUi.toggleRow(controls,"Native add-on shortcuts","Show a single action launcher on supported Spotify surfaces when a compatible add-on is active. Home may need to rebuild its filter row.",app.spicetify.extension.spotify.extensions.NativeAddonSurfaces.enabled(screen),(button,on)->change(screen,content,()->app.spicetify.extension.spotify.extensions.NativeAddonSurfaces.setEnabled(screen,on)));
         AddonUi.toggleRow(controls,"Safe mode","Pause execution without deleting add-ons.",store.safeMode(),(button,on)->change(screen,content,()->store.setSafeMode(on)));
         AddonUi.actionRow(controls,"Refresh status","Reload the installed list",v->build(screen,content));
         AddonUi.actionRow(controls,"Developer tools","Source inspection and local logs",v->developer(screen,content,store));
@@ -972,6 +973,7 @@ final class AddonSettings {
             case "library.read":return "Read a bounded snapshot of saved playlists, albums and (API 6) artists.";
             case "library.tracks":return "Read up to 512 playable Liked Songs.";
             case "volume.read":return "Read this Android device’s media volume.";
+            case "ui.actions":return "Offer declared user-tapped actions on supported Spotify surfaces. No automatic native commands.";
             case "ui.theme":return "Offer static color palettes for explicit user selection; cannot change themes from JavaScript.";
             case "events.playback":return "Receive best-effort playback-state or published queue changes from the matching Android media session.";
             case "timeline.read":return "Read playback timeline from the matching Android media session.";
@@ -1057,6 +1059,7 @@ final class AddonSettings {
                     if(reviewed!=null)AddonUi.infoRow(summary,"Update","v"+reviewed.addon.version+" → v"+addon.version);
                     AddonUi.infoRow(summary,"Review required","Only install code from repositories you trust.");
                     showDependencies(summary,addon,pinned);
+                    for(app.spicetify.extension.spotify.addons.AddonAction action:addon.actions)AddonUi.infoRow(summary,"Native action · "+action.surface,action.label);
                     for(app.spicetify.extension.spotify.addons.AddonTheme theme:addon.themes)AddonUi.infoRow(summary,"Theme palette",theme.name+" · explicit personal-theme import only");
                     AddonUi.label(content,"Permissions");
                     LinearLayout scopes=AddonUi.card(content);

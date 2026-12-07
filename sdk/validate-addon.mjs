@@ -7,9 +7,9 @@ export function validate(raw){
     const p=JSON.parse(raw);
     if(!p||typeof p!=="object"||Array.isArray(p))fail("Expected package object");
     const text=(v,max)=>typeof v==="string"&&v.trim().length>0&&v.length<=max&&!/\p{C}/u.test(v);
-    if(!Number.isInteger(p.api)||p.api<1||p.api>10||!(p.runtime==="javascript-v"+p.api||(p.api===1&&p.runtime==="rules-v1")))fail("Unsupported runtime");
+    if(!Number.isInteger(p.api)||p.api<1||p.api>11||!(p.runtime==="javascript-v"+p.api||(p.api===1&&p.runtime==="rules-v1")))fail("Unsupported runtime");
     if(typeof p.id!=="string"||!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(p.id||"")||!text(p.name,80)||!Number.isInteger(p.version)||p.version<1||p.version>2147483647)fail("Invalid identity/version");
-    const scopes={ "player.read":1,"notifications.show":1,"storage.local":2,"logs.write":2,"player.skip":3,"player.play":4,"playlist.read":4,"library.read":5,"events.timer":5,"library.tracks":6,"volume.read":6,"volume.write":6,"ui.pages":7,"timeline.read":8,"queue.read":8,"player.transport":8,"events.playback":9,"ui.theme":10 };
+    const scopes={ "player.read":1,"notifications.show":1,"storage.local":2,"logs.write":2,"player.skip":3,"player.play":4,"playlist.read":4,"library.read":5,"events.timer":5,"library.tracks":6,"volume.read":6,"volume.write":6,"ui.pages":7,"timeline.read":8,"queue.read":8,"player.transport":8,"events.playback":9,"ui.theme":10,"ui.actions":11 };
     if(!Array.isArray(p.permissions)||new Set(p.permissions).size!==p.permissions.length||!p.permissions.includes("player.read")||p.permissions.some(x=>typeof x!=="string"||!Object.hasOwn(scopes,x)||scopes[x]>p.api))fail("Invalid permissions");
     if(p.permissions.includes("events.playback")&&!p.permissions.some(x=>x==="timeline.read"||x==="queue.read"))fail("Playback events require timeline.read or queue.read");
     if(p.permissions.includes("player.transport")&&!p.permissions.includes("ui.pages"))fail("Transport requires ui.pages");
@@ -19,6 +19,7 @@ export function validate(raw){
     if(p.api>=4&&Object.hasOwn(p,"pages"))allowed.push("pages");
     if(p.api>=9&&Object.hasOwn(p,"dependencies"))allowed.push("dependencies");
     if(p.api>=10&&Object.hasOwn(p,"themes"))allowed.push("themes");
+    if(p.api>=11&&Object.hasOwn(p,"actions"))allowed.push("actions");
     if(Object.keys(p).length!==allowed.length||allowed.some(k=>!Object.hasOwn(p,k)))fail("Unexpected/missing manifest fields");
     if(p.runtime==="rules-v1"){
         if(!p.rule||Object.keys(p.rule).length!==3||p.rule.event!=="trackChanged"||p.rule.action!=="toast"||!text(p.rule.message,120))fail("Invalid rule");
@@ -27,6 +28,15 @@ export function validate(raw){
         new Script("(function(Spotify){'use strict';\n"+p.script+"\n})"); // syntax only, not execution
     }
     if(p.permissions.includes("ui.theme")!==(p.api>=10&&Object.hasOwn(p,"themes")))fail("Theme contributions require API 10 and ui.theme");
+    if(p.permissions.includes("ui.actions")!==(p.api>=11&&Object.hasOwn(p,"actions")))fail("Surface actions require API 11 and ui.actions");
+    if(p.actions!==undefined){
+        if(!Array.isArray(p.actions)||p.actions.length<1||p.actions.length>4)fail("Provide one to four surface actions");
+        const keys=new Set();
+        for(const a of p.actions){
+            if(!a||Object.keys(a).length!==3||typeof a.key!=="string"||! /^[A-Za-z0-9_.-]{1,48}$/.test(a.key)||keys.has(a.key)||!text(a.label,60)||!["track","artist","playlist","home","nowPlaying"].includes(a.surface))fail("Invalid surface action");
+            keys.add(a.key);
+        }
+    }
     if(p.themes!==undefined){
         if(!Array.isArray(p.themes)||p.themes.length<1||p.themes.length>3)fail("Provide one to three palettes");
         const names=new Set();
