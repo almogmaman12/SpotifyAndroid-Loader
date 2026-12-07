@@ -1,11 +1,12 @@
-# Combined beta 1.9.2 validation plan
+# Combined beta validation plan (historical and current checks)
 
 **Not a completed test report.** The last device-confirmed baseline is loader 0.8 / bundle 1.8.0. The accumulated API 6–9 features and manual update migration should be tested in one combined repatch rather than one per commit. Candidate source: `f923d3cf2fccb2c143e5a18ff1fb4e84dd75b910` (later documentation/build-only commits may follow). Record the actual published release commit, artifact hash, Android SDK, WebView version and stock Spotify version in the report.
 
 ## Before installation
+Use the exact source commit, patch SHA-256, current release version and immutable package links from the successful build's `validation-kit` artifact. The 1.9.2 links and version references in the original sections below are historical; do not mistake them for the latest beta.
 - Wait for the Check workflow for the exact intended main commit to pass.
 - Publish beta via the existing Publish loader preview workflow. Do not promote stable.
-- Refresh the existing Morphe remote source and confirm bundle 1.9.2.
+- Refresh the existing Morphe remote source and confirm the exact published candidate bundle.
 - Preserve the same APK signing key and existing app data; no add-on publisher key is needed. Keep a recovery copy of the prior known working build.
 - Leave a real previously installed add-on in place to test migration. Avoid clearing Spotify app data.
 

@@ -53,6 +53,13 @@ jobs:
           ./gradlew -p dev-app testDebugUnitTest lintDebug assembleDebug --no-daemon
       - name: Generate release readiness inventory
         run: node sdk/release-readiness.mjs > release-readiness.json
+      - name: Prepare combined device validation kit
+        run: node sdk/validation-kit.mjs "$GITHUB_REPOSITORY" validation-kit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: validation-kit
+          path: validation-kit/
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: release-readiness
