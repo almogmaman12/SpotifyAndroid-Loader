@@ -21,6 +21,29 @@ val sharedSources = tasks.register<SharedExtensionSources>("sharedSources") {
     outputDirectory.set(layout.buildDirectory.dir("generated/extension"))
 }
 
+abstract class SharedExtensionTests : DefaultTask() {
+    @get:InputDirectory abstract val inputDirectory: DirectoryProperty
+    @get:OutputDirectory abstract val outputDirectory: DirectoryProperty
+    @get:Inject abstract val files: FileSystemOperations
+
+    @TaskAction fun sync() {
+        files.sync {
+            from(inputDirectory)
+            include(
+                "app/spicetify/extension/spotify/addons/BackupRecoveryTest.java",
+                "app/spicetify/extension/spotify/addons/InstalledDraftSessionTest.java",
+                "app/spicetify/extension/spotify/addons/NetworkResourceTest.java",
+                "app/spicetify/extension/spotify/addons/PermissionDependencyTest.java",
+            )
+            into(outputDirectory)
+        }
+    }
+}
+val sharedTests = tasks.register<SharedExtensionTests>("sharedTests") {
+    inputDirectory.set(layout.projectDirectory.dir("../extensions/extension/src/test/java"))
+    outputDirectory.set(layout.buildDirectory.dir("generated/extensionTests"))
+}
+
 val qaInstance = providers.gradleProperty("loaderQa").orNull
 val qaOffline = providers.gradleProperty("loaderQaOffline").orNull
 require(qaOffline == null || (qaOffline == "true" && qaInstance != null)) {
@@ -55,6 +78,7 @@ androidComponents {
     beforeVariants(selector().withBuildType("release")) { it.enable = false }
     onVariants { variant ->
         variant.sources.java?.addGeneratedSourceDirectory(sharedSources) { it.outputDirectory }
+        variant.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.sources?.java?.addGeneratedSourceDirectory(sharedTests) { it.outputDirectory }
     }
 }
 

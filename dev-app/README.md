@@ -27,3 +27,11 @@ Then build the same QA package, with Internet permission removed, using:
 ```
 
 Check both APKs have the exact QA package name and use `aapt2 dump permissions` to confirm that only the second lacks `android.permission.INTERNET`. Update **only the QA package you just created**, preserving its synthetic cache. A saved catalog should open without network access; installation and update review must still require a successful online refresh. This verifies the shared catalog code on Android, not Spotify's entire disconnected runtime. No emulator or host wireless settings need changing.
+
+## Local regression tests
+
+```sh
+./gradlew -p dev-app testDebugUnitTest
+```
+
+The standalone build runs four allowlisted production test classes from their original test sources: backup and restore; installed draft session; HTTPS response and permission rules with mocked network inputs; and dependency, revocation and Safe Mode rules. The test-only files are staged by Gradle, not copied into the repository or packaged in the APK. This is JVM coverage using Android test doubles, not device verification or a Spotify release report.
