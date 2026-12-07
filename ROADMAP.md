@@ -3,8 +3,8 @@
 This is the project's living roadmap. All development is on `main`; use small, reviewable commits and the existing Morphe remote source. No paid hosting is required for the core platform. Version numbers below are milestones, not delivery dates. A checked implementation item is not a substitute for automated checks and on-device validation.
 
 **Last reviewed:** 2026-12-07  
-**Published and device-tested baseline:** Loader 0.7 / bundle 1.7.0.  
-**Current work:** Official publisher signing and Loader 0.8 planning; Loader 0.7 released and passed all 10 reported device checks.  
+**Published and device-tested baseline:** Loader 0.8 / bundle 1.8.0 (first API 5 preview).  
+**Current work:** Official publisher signing and remaining Loader 0.8 native integration; first API 5 preview passed all 11 reported device checks.  
 **Release gates:** [Check workflow](../../actions/workflows/check.yml) · [Publish preview](../../actions/workflows/release.yml) · [Releases](../../releases).
 
 ## Ground rules
@@ -28,7 +28,7 @@ This is the project's living roadmap. All development is on `main`; use small, r
 | 0.5 Settings and playback | Device-tested | API 3, toggle/text controls, skip-next, update discovery; timeout and rollback verified |
 | 0.6 Advanced APIs | Device-tested, signing pending | API 4, native controls and pages, playlist snapshots, context playback implementation, signed update policy, diagnostics, catalog metadata; user confirmed general UI and snapshot functionality, but full native command and signed OTA coverage remains open |
 | 0.7 Interface redesign | Published, 10/10 device checks passed | New installed, marketplace, update, source, review and developer screens; one-time demo cleanup |
-| 0.8 Spotify integration | In development | Full playback, timeline, queue, library, lyrics and events |
+| 0.8 Spotify integration | First preview published, 11/11 device checks passed; remaining integration in development | Full playback, timeline, queue, library, lyrics and events |
 | 0.9 UI extension framework | Planned | Player buttons, menus, sheets, pages, widgets, themes |
 | 0.10 Developer platform | Planned | Development server, live reload, console, SDK, profiling, emulator |
 | 0.11 Marketplace ecosystem | Planned | Discovery, verified publishers, publishing, reviews |
@@ -58,7 +58,7 @@ This is the project's living roadmap. All development is on `main`; use small, r
 - [ ] Verify native play-context command on-device.
 - [ ] Play/resume, pause, previous track and seek, with distinct permission-gated commands.
 - [ ] Current playback position (milliseconds), duration, progress, playing/paused state, shuffle and repeat state.
-- [ ] Expose current playlist position separately from playback time and shuffled queue position; handle repeated tracks using stable track identity where available. **In progress:** API 5 bounded playable-list scan, unique-URI position and neighbor access implemented; actual duplicate occurrence identity, full pagination, raw row order and device validation outstanding.
+- [ ] Expose current playlist position separately from playback time and shuffled queue position; handle repeated tracks using stable track identity where available. **In progress:** API 5 bounded playable-list scan, unique-URI position and neighbor access implemented; unique position and playlist total verified on device, including beyond track 32; duplicate occurrence identity, full pagination and raw row order outstanding.
 - [ ] Volume read/control; distinguish app/device volume and never exceed documented native capabilities.
 
 ### Queue, playlists, library and lyrics
@@ -66,15 +66,17 @@ This is the project's living roadmap. All development is on `main`; use small, r
 - [ ] Paginated playlist reads, total track count, actual track index and previous/upcoming playlist tracks.
 - [ ] Actual queue including shuffle order; add/remove/reorder upcoming tracks with explicit scopes and conflict handling.
 - [ ] Create, edit and manage playlists; read/write scopes separate, validated identifiers, user confirmation for destructive operations.
-- [ ] Library API for saved songs, albums and artists with pagination and bounded results. **In progress:** bounded saved-playlist/album snapshot implemented; songs, artists, full pagination and device validation outstanding.
+- [ ] Library API for saved songs, albums and artists with pagination and bounded results. **In progress:** bounded saved-playlist/album snapshot implemented; library snapshot verified on device; songs, artists and full pagination outstanding.
 - [ ] Synchronized lyrics where available, with timestamps, availability reporting and applicable access rights; no fabricated lyrics or access bypass.
 
 ### Events and lifecycle
 - [x] Track-change and context-change events implemented.
 - [ ] Playback state, pause, resume, seek, shuffle, repeat and queue-change events.
-- [ ] Startup/shutdown events and bounded scheduled tasks with cancellation, lifecycle awareness, quotas and no unbounded background polling. **In progress:** best-effort first playable state startup and fixed one-minute opt-in timer; shutdown and configurable scheduling pending.
+- [ ] Startup/shutdown events and bounded scheduled tasks with cancellation, lifecycle awareness, quotas and no unbounded background polling. **In progress:** best-effort first playable state startup and fixed one-minute opt-in timer; startup and timer logs verified on device; shutdown and configurable scheduling pending.
 - [ ] Distinguish event snapshots, dropped/coalesced events and stale state in SDK documentation.
 - [ ] Verify request/response formats and supported Spotify versions; add native parser and permission tests for each capability.
+
+**Device evidence (2026-12-07):** user reported 11/11 PASS: Morphe recognizes 1.8.0, loader opens, API 5 packages install and enable, playlist position and total correct (including beyond track 32), startup/library/timer logs, safe mode, and normal Spotify behavior. This validates the first preview, not all planned 0.8 capabilities. Full pagination, neighbor results, signature/OTA device tests and additional native APIs remain outstanding.
 
 **Exit gate:** all exposed commands and events tested on a supported APK; no player regressions, feedback loops or arbitrary native routes. Unsupported routes stay explicitly unavailable.
 
