@@ -3,7 +3,7 @@
   "runtime": "javascript-v7",
   "id": "dynamic-page-test",
   "name": "Listening Counter",
-  "version": 1,
+  "version": 2,
   "permissions": [
     "player.read",
     "storage.local",
@@ -17,7 +17,7 @@
         {
           "type": "info",
           "label": "Track changes",
-          "text": "Counts observed events, not full listening history."
+          "text": "Counts observed track changes, capped at 10. Not full listening history."
         },
         {
           "type": "value",

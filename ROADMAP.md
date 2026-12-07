@@ -67,7 +67,7 @@ This is the project's living roadmap. All development is on `main`; use small, r
 - [ ] Actual queue including shuffle order; add/remove/reorder upcoming tracks with explicit scopes and conflict handling. **In progress:** API 8 bounded session-published queue, not guaranteed actual shuffle order; mutation pending.
 - [ ] Create, edit and manage playlists; read/write scopes separate, validated identifiers, user confirmation for destructive operations.
 - [ ] Library API for saved songs, albums and artists with pagination and bounded results. **In progress:** bounded saved-playlist/album snapshot implemented; library snapshot verified on device; API 6 adds bounded artist/library paging and playable Liked Songs, pending device validation; full pagination remains outstanding.
-- [ ] Synchronized lyrics where available, with timestamps, availability reporting and applicable access rights; no fabricated lyrics or access bypass.
+- [ ] Synchronized lyrics where available, with timestamps, availability reporting and applicable access rights; no fabricated lyrics or access bypass. **Blocker:** target APK not available in current workspace; read-only [native ABI inventory helper](docs/native-api-research.md) added for evidence gathering.
 
 ### Events and lifecycle
 - [x] Track-change and context-change events implemented.

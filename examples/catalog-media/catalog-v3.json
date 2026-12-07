@@ -1,0 +1,40 @@
+{
+  "schema": 3,
+  "name": "Development media fixture (not production)",
+  "addons": [
+    {
+      "id": "dynamic-page-test",
+      "name": "Listening Counter",
+      "version": 2,
+      "description": "Unlisted regression fixture for native pages and catalog media.",
+      "path": "examples/dynamic-page/addon.json",
+      "sha256": "cd713f8f8a8210f708d2834e7d065d91df618fcf4e863f8490a605ab9412e2ae",
+      "category": "Development",
+      "developer": "SpotifyAndroid Loader",
+      "changelog": "Clarify observed track-change count and cap.",
+      "compatibility": {
+        "api": 7,
+        "minAndroid": 26,
+        "spotifyVersions": [
+          "9.2.4.2644"
+        ]
+      },
+      "media": [
+        {
+          "kind": "icon",
+          "path": "examples/catalog-media/test-icon.png",
+          "sha256": "95a51195f223364190842ae8bf1899635b912a8227ba4fa1678c9679f3e1e5e4",
+          "alt": "Synthetic TEST icon for image rendering only"
+        }
+      ],
+      "history": [
+        {
+          "version": 1,
+          "commit": "c0a9f40a60b96033003645537c88ae9854bcaaa9",
+          "sha256": "379325d9b1beed3d4c37481d11e301ab422b22223bdc9be6d8e4d06975005468",
+          "changelog": "Initial dynamic page example."
+        }
+      ]
+    }
+  ]
+}
