@@ -114,6 +114,7 @@ final class AddonSettings {
         LinearLayout profile=AddonUi.card(content);
         AddonUi.infoRow(profile,"Runtime profiler","Dropped dispatches (worker busy): "+app.spicetify.extension.spotify.addons.RuntimeMetrics.droppedEvents());
         AddonUi.infoRow(profile,"Timing","Process-local elapsed evaluation/dispatch time; includes sandbox overhead, not memory or CPU profiling.");
+        AddonUi.actionRow(profile,"Live console","Filter recent local log messages and errors",v->consolePage(screen,content,store));
         AddonUi.actionRow(profile,"Refresh profiler","Show latest local counters",v->developer(screen,content,store));
         AddonUi.actionRow(profile,"Reset counters","Reset process-local timing samples",v->{app.spicetify.extension.spotify.addons.RuntimeMetrics.reset();developer(screen,content,store);});
         if(store.list().isEmpty())AddonUi.empty(content,"No installed add-ons","Install an add-on to inspect its source and logs.");
@@ -132,6 +133,46 @@ final class AddonSettings {
             });
             AddonUi.actionRow(card,"Review latest: "+entry.addon.name,"Download and review a higher version without repatching.",v->download(screen,content,store,entry.source,entry,null));
         }
+    }
+
+    private static void consolePage(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store){
+        page(screen,content,store,"Live console");
+        AddonUi.infoRow(content,"Local logs","Refreshes every two seconds while this page is attached. No remote logging or unrestricted JavaScript console.");
+        java.util.List<AddonStore.Entry> entries=store.list();
+        String[] ids=new String[entries.size()+1],names=new String[entries.size()+1];
+        ids[0]="";names[0]="All add-ons";
+        for(int i=0;i<entries.size();i++){ids[i+1]=entries.get(i).addon.id;names[i+1]=entries.get(i).addon.name;}
+        int[] selected={0};
+        LinearLayout filters=AddonUi.card(content);
+        android.widget.TextView selection=AddonUi.body(screen,names[0]);filters.addView(selection);
+        EditText search=new EditText(screen);search.setSingleLine(true);search.setHint("Filter log messages");SpotifyStyle.style(search);filters.addView(search);
+        LinearLayout output=AddonUi.card(content);
+        android.widget.TextView logs=AddonUi.body(screen,"No log history");logs.setTextIsSelectable(true);logs.setTypeface(android.graphics.Typeface.MONOSPACE);output.addView(logs);
+        Runnable refresh=()->{
+            String query=search.getText().toString().toLowerCase(java.util.Locale.ROOT);
+            StringBuilder text=new StringBuilder();
+            for(AddonStore.Entry entry:store.list()){
+                if(selected[0]!=0&&!ids[selected[0]].equals(entry.addon.id))continue;
+                try{
+                    String history=store.diagnosticHistory(entry);
+                    if(!entry.error.isEmpty())history+="\\nERROR: "+entry.error;
+                    for(String line:history.split("\\n")){
+                        if(line.isEmpty()||"No log history".equals(line))continue;
+                        String full=entry.addon.name+": "+line;
+                        if(full.toLowerCase(java.util.Locale.ROOT).contains(query)&&text.length()+full.length()<16000)text.append(full).append('\\n');
+                    }
+                }catch(Exception ignored){}
+            }
+            String value=text.length()==0?"No matching log entries":text.toString();
+            if(!value.contentEquals(logs.getText()))logs.setText(value);
+        };
+        AddonUi.actionRow(filters,"Add-on filter","Select a package",v->new AlertDialog.Builder(screen).setTitle("Show logs").setSingleChoiceItems(names,selected[0],(d,w)->{selected[0]=w;selection.setText(names[w]);d.dismiss();refresh.run();}).setNegativeButton("Cancel",null).show());
+        search.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence t,int start,int count,int after){}
+            public void onTextChanged(CharSequence t,int start,int before,int count){refresh.run();}
+            public void afterTextChanged(android.text.Editable t){}
+        });
+        bindVisible(output,refresh);refresh.run();
     }
 
     private static void customPage(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,AddonStore.Entry entry,AddonPage model){
