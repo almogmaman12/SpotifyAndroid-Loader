@@ -224,6 +224,7 @@ final class AddonSettings {
         AddonUi.infoRow(profile,"Runtime profiler","Dropped dispatches (worker busy): "+app.spicetify.extension.spotify.addons.RuntimeMetrics.droppedEvents());
         AddonUi.infoRow(profile,"Timing","Process-local elapsed evaluation/dispatch time; includes sandbox overhead, not memory or CPU profiling.");
         AddonUi.actionRow(profile,"Live console","Filter recent local log messages and errors",v->consolePage(screen,content,store));
+        AddonUi.actionRow(profile,"Android sandbox preview","Test your own package with synthetic events; no installation",v->previewPage(screen,content,store));
         AddonUi.actionRow(profile,"Refresh profiler","Show latest local counters",v->developer(screen,content,store));
         AddonUi.actionRow(profile,"Reset counters","Reset process-local timing samples",v->{app.spicetify.extension.spotify.addons.RuntimeMetrics.reset();developer(screen,content,store);});
         if(store.list().isEmpty())AddonUi.empty(content,"No installed add-ons","Install an add-on to inspect its source and logs.");
@@ -242,6 +243,42 @@ final class AddonSettings {
             });
             AddonUi.actionRow(card,"Review latest: "+entry.addon.name,"Download and review a higher version without repatching.",v->download(screen,content,store,entry.source,entry,null));
         }
+    }
+
+    private static void previewPage(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store){
+        page(screen,content,store,"Android sandbox preview");
+        AddonUi.infoRow(content,"Developer preview","Paste your own trusted JavaScript package. The real Android sandbox evaluates one synthetic event with empty temporary storage and default settings. No installation, native commands, real track data, notifications or persistent output. Safe mode prevents preview execution.");
+        EditText raw=new EditText(screen);raw.setHint("Paste addon.json");raw.setMinLines(5);raw.setMaxLines(12);
+        raw.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(AddonPackage.MAX_BYTES)});
+        SpotifyStyle.style(raw);content.addView(raw,new LinearLayout.LayoutParams(-1,-2));
+        AddonUi.primary(content,"Validate & review preview",v->{
+            try{
+                AddonPackage pkg=AddonPackage.parse(raw.getText().toString());
+                if(pkg.script==null)throw new IllegalArgumentException("JavaScript packages only");
+                java.util.List<String> events=app.spicetify.extension.spotify.addons.PreviewFixture.events(pkg);
+                String[] choices=events.toArray(new String[0]);
+                int[] selected={0};
+                new AlertDialog.Builder(screen).setTitle("Select synthetic event")
+                    .setSingleChoiceItems(choices,0,(d,w)->selected[0]=w).setNegativeButton("Cancel",null)
+                    .setPositiveButton("Review",(d,w)->{
+                        String event=choices[selected[0]];
+                        new AlertDialog.Builder(screen).setTitle("Run trusted local code?")
+                            .setMessage(pkg.name+" · API "+pkg.api+" · "+event+"\nPermissions: "+permissions(pkg)+"\nThis does not install or activate the package. Output commands are displayed only.")
+                            .setNegativeButton("Cancel",null).setPositiveButton("Run preview",(d2,w2)->{
+                                if(store.safeMode()){Toast.makeText(screen,"Turn off safe mode to run a preview",Toast.LENGTH_LONG).show();return;}
+                                View marker=content.getChildAt(0);
+                                boolean accepted=app.spicetify.extension.spotify.addons.ScriptDispatcher.preview(screen,pkg,event,result->{
+                                    if(!content.isAttachedToWindow()||content.getChildAt(0)!=marker)return;
+                                    android.widget.ScrollView scroll=new android.widget.ScrollView(screen);
+                                    android.widget.TextView output=AddonUi.body(screen,result);output.setTextIsSelectable(true);output.setTypeface(android.graphics.Typeface.MONOSPACE);scroll.addView(output);
+                                    new AlertDialog.Builder(screen).setTitle("Synthetic preview result").setView(scroll).setPositiveButton("Close",null).show();
+                                });
+                                Toast.makeText(screen,accepted?"Preview requested":"Preview unavailable or runtime busy",Toast.LENGTH_SHORT).show();
+                            }).show();
+                    }).show();
+            }catch(Exception error){Toast.makeText(screen,"Invalid preview package: "+error.getMessage(),Toast.LENGTH_LONG).show();}
+        });
+        AddonUi.actionRow(content,"Back to developer tools","Leave preview",v->developer(screen,content,store));
     }
 
     private static void consolePage(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store){

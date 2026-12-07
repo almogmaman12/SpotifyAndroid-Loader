@@ -24,6 +24,24 @@ public final class ScriptDispatcher {
     private static final AtomicBoolean BUSY = new AtomicBoolean();
     private ScriptDispatcher() {}
 
+    /** Explicit developer preview shares the bounded worker with production, but never records or dispatches output. */
+    public static boolean preview(Context supplied,AddonPackage addon,String event,java.util.function.Consumer<String> complete){
+        Context context=supplied.getApplicationContext();
+        if(addon.script==null||!PreviewFixture.events(addon).contains(event)||new AddonStore(context).safeMode()||!BUSY.compareAndSet(false,true))return false;
+        WORKER.execute(()->{
+            String result;
+            try{
+                if(new AddonStore(context).safeMode()||Build.VERSION.SDK_INT<26)throw new IllegalStateException("Preview unavailable");
+                ScriptResult output=ScriptSandbox.evaluate(context,addon,PreviewFixture.input(addon,event),new JSONObject(),PreviewFixture.settings(addon));
+                result=new AddonStore(context).safeMode()?"Preview cancelled by safe mode":PreviewFixture.output(output,event).toString(2);
+            }catch(Exception|LinkageError e){result="Preview failed: "+e.getClass().getSimpleName();}
+            finally{BUSY.set(false);}
+            final String display=result;
+            new Handler(Looper.getMainLooper()).post(()->complete.accept(display));
+        });
+        return true;
+    }
+
     public static boolean dispatch(Context context, List<AddonStore.Entry> entries, JSONObject track, BooleanSupplier current) {
         if (!BUSY.compareAndSet(false, true)) {RuntimeMetrics.dropped();return false;}
         WORKER.execute(() -> {

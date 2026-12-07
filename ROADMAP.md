@@ -179,3 +179,5 @@ For every task, record its implementation commit, automated test result and devi
 **Immediate order:** validate the manual-only update migration; carry forward outstanding broader 0.7 regression coverage; implement 0.8 verified native routes in small increments; then proceed with 0.9–1.0. Website/docs can be developed in parallel without blocking native API research.
 
 **0.9.1 recovery work:** explicit bounded app-private backup and restore; atomic replacement, restored entries disabled, safe mode on, new revisions. Portable backups, resource monitoring and device validation remain outstanding.
+
+**Developer preview progress:** explicit on-device Android sandbox evaluation with synthetic permitted events, default settings and temporary storage. Shares the production worker and output validation but never installs, persists or dispatches commands. Native device validation and pairing remain outstanding.

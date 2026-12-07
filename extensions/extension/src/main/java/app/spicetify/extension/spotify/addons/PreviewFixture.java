@@ -1,0 +1,54 @@
+package app.spicetify.extension.spotify.addons;
+import org.json.JSONObject;
+import org.json.JSONArray;
+import org.json.JSONException;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Synthetic fixtures only, with the same permission boundaries as installed add-ons. */
+public final class PreviewFixture {
+    private PreviewFixture(){}
+    public static List<String> events(AddonPackage addon){
+        List<String> events=new ArrayList<>();events.add("trackChanged");
+        if(addon.api>=4)events.add("contextChanged");
+        if(addon.api>=5){events.add("startup");if(addon.permissions.contains("events.timer"))events.add("timer");}
+        if(addon.api>=6)events.add("occurrenceChanged");
+        if(addon.api>=7&&addon.permissions.contains("ui.pages"))
+            for(AddonPage page:addon.pages)for(AddonPage.Row row:page.rows)
+                if("action".equals(row.type)&&!events.contains("pageAction:"+row.key))events.add("pageAction:"+row.key);
+        if(addon.api>=9&&addon.permissions.contains("events.playback")){
+            if(addon.permissions.contains("timeline.read"))events.add("playbackChanged");
+            if(addon.permissions.contains("queue.read"))events.add("queueChanged");
+        }
+        return events;
+    }
+    static JSONObject settings(AddonPackage addon)throws JSONException{
+        JSONObject result=new JSONObject();
+        for(AddonSetting setting:addon.settings)result.put(setting.key,setting.defaultValue);
+        return result;
+    }
+    static JSONObject input(AddonPackage addon,String event)throws JSONException{
+        if(!events(addon).contains(event))throw new JSONException("Unsupported preview event");
+        String uri="spotify:track:0000000000000000000001",context="spotify:playlist:0000000000000000000001";
+        JSONObject t=new JSONObject().put("uri",uri).put("name","Synthetic song").put("artist","Synthetic artist").put("album","Synthetic album").put("artistUris",new JSONArray());
+        if(addon.api>=4)t.put("contextUri",context).put("trackChanged","trackChanged".equals(event)).put("contextChanged","contextChanged".equals(event));
+        if(addon.api>=5)t.put("event",event.startsWith("pageAction:")?"pageAction":event.equals("playbackChanged")||event.equals("queueChanged")?"mediaChanged":event.equals("timer")||event.equals("startup")?event:"state");
+        if(addon.api>=6)t.put("trackUid","synthetic-occurrence").put("occurrenceChanged","occurrenceChanged".equals(event));
+        if(event.startsWith("pageAction:"))t.put("actionKey",event.substring("pageAction:".length()));
+        if(addon.api>=9&&addon.permissions.contains("events.playback")){
+            if(addon.permissions.contains("timeline.read"))t.put("playbackChanged","playbackChanged".equals(event));
+            if(addon.permissions.contains("queue.read"))t.put("queueChanged","queueChanged".equals(event));
+        }
+        if(addon.api>=8&&addon.permissions.contains("timeline.read"))t.put("timeline",new JSONObject().put("positionMs",12000).put("durationMs",180000).put("state","playbackChanged".equals(event)?"paused":"playing").put("local",true).put("actions",new JSONArray().put("pause").put("resume").put("previous").put("seek")).put("source","androidMediaSession"));
+        if(addon.api>=8&&addon.permissions.contains("queue.read"))t.put("queue",new JSONObject().put("items",new JSONArray().put(new JSONObject().put("uri",uri).put("title","Synthetic song").put("artist","Synthetic artist").put("active",true))).put("total",1).put("truncated",false).put("source","androidMediaSession"));
+        if(addon.api>=6&&addon.permissions.contains("volume.read"))t.put("volume",new JSONObject().put("current",5).put("min",0).put("max",15).put("fixed",false).put("scope","androidMedia"));
+        // Unavailable native data remains absent: don't fake playlist/library shapes or availability.
+        return t;
+    }
+    static JSONObject output(ScriptResult result,String event)throws JSONException{
+        return new JSONObject().put("preview",true).put("event",event).put("storage",result.storage)
+            .put("log",result.log).put("toast",result.toast).put("requestedSkip",result.skip)
+            .put("requestedPlay",result.play).put("requestedVolume",result.volume==null?JSONObject.NULL:result.volume)
+            .put("requestedTransport",result.transport).put("commandsApplied",false);
+    }
+}
