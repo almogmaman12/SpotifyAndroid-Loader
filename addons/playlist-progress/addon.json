@@ -1,0 +1,47 @@
+{
+  "api": 7,
+  "runtime": "javascript-v7",
+  "id": "playlist-progress",
+  "name": "Playlist Progress",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "playlist.read",
+    "storage.local",
+    "ui.pages"
+  ],
+  "pages": [
+    {
+      "title": "Playlist progress",
+      "rows": [
+        {
+          "type": "info",
+          "label": "About this snapshot",
+          "text": "Last observed playlist position, not the shuffle queue or listening completion. Repeated tracks may have unknown position."
+        },
+        {
+          "type": "value",
+          "label": "Last observed track",
+          "key": "song"
+        },
+        {
+          "type": "value",
+          "label": "Position",
+          "key": "position"
+        },
+        {
+          "type": "progress",
+          "label": "Position in playable list (%)",
+          "key": "percent",
+          "max": 100
+        },
+        {
+          "type": "value",
+          "label": "Playlist URI",
+          "key": "context"
+        }
+      ]
+    }
+  ],
+  "script": "function update(t){\n  const p=Spotify.Playlists.current();\n  Spotify.Storage.set('song',(t.name||t.uri).slice(0,240));\n  if(!p){\n    Spotify.Storage.set('position','Playlist snapshot unavailable');\n    Spotify.Storage.set('percent','');\n    Spotify.Storage.set('context','Not observed');\n    return;\n  }\n  Spotify.Storage.set('context',p.uri||'Unavailable');\n  if(Number.isInteger(p.position)&&p.position>0&&Number.isInteger(p.total)&&p.total>=p.position&&p.positionStatus==='unique'){\n    Spotify.Storage.set('position',p.position+' / '+p.total+' playable tracks');\n    Spotify.Storage.set('percent',String(Math.round(100*p.position/p.total)));\n  }else{\n    Spotify.Storage.set('position','Position unavailable: '+(p.positionStatus||'unknown'));\n    Spotify.Storage.set('percent','');\n  }\n}\nSpotify.Events.on('trackChanged',update);\nSpotify.Events.on('contextChanged',update);\nSpotify.Events.on('occurrenceChanged',update);"
+}

@@ -47,6 +47,12 @@ public class PermissionDependencyTest{
         store.install(pkg("base",3,null),ROOT+"base.json");store.setEnabled("base",true);
         assertFalse(store.isCurrent(entry("consumer")));assertTrue(entry("consumer").blockedReason.contains("version"));
     }
+    @Test public void safeModeToggleCannotReviveAnInFlightRevision()throws Exception{
+        store.install(pkg("test",1,null),ROOT+"test.json");store.setEnabled("test",true);
+        AddonStore.Entry old=entry("test");assertTrue(store.isCurrent(old));
+        store.setSafeMode(true);assertFalse(store.isCurrent(old));
+        store.setSafeMode(false);assertFalse(store.isCurrent(old));assertTrue(store.isCurrent(entry("test")));
+    }
     @Test public void circularAndSelfDependenciesCannotActivate()throws Exception{
         assertThrows(JSONException.class,()->pkg("a",1,"a"));
         store.install(pkg("a",1,"b"),ROOT+"a.json");store.install(pkg("b",1,"a"),ROOT+"b.json");

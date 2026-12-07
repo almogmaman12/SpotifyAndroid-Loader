@@ -24,13 +24,14 @@ jobs:
       - name: Verify marketplace catalog
         run: node sdk/check-catalog.mjs
       - name: Test developer tools
-        run: node --test sdk/dev-tools.test.mjs sdk/catalog-tools.test.mjs sdk/browser-preview.test.mjs
+        run: node --test sdk/dev-tools.test.mjs sdk/catalog-tools.test.mjs sdk/browser-preview.test.mjs sdk/candidates.test.mjs
       - name: Test and build
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew :extensions:extension:testDebugUnitTest :extensions:extension:lintDebug :patches:test buildAndroid --no-daemon
       - name: Test device check safeguards
-        run: python3 scripts/test-device-check.py
+        run: |
+          python3 scripts/test-device-check.py
           python3 scripts/test-promote-stable.py
       - name: Test artifact checker manifest rule
         run: python3 scripts/test-verify-artifact.py

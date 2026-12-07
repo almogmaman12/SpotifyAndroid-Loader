@@ -197,7 +197,20 @@ public final class AddonStore {
     public void clearRecoveryNotice(){synchronized(LOCK){save(prefs.edit().remove("recoveryNotice"));}}
 
     public boolean safeMode() { return prefs.getBoolean("safeMode", false); }
-    public void setSafeMode(boolean on) { synchronized (LOCK) { SharedPreferences.Editor editor=prefs.edit().putBoolean("safeMode",on);if(!on)editor.remove("interruptedAt").remove("interruptedCount");save(editor); } }
+    public void setSafeMode(boolean on) {
+        synchronized(LOCK){
+            SharedPreferences.Editor editor=prefs.edit().putBoolean("safeMode",on);
+            if(!on)editor.remove("interruptedAt").remove("interruptedCount");
+            if(on!=safeMode())for(String key:prefs.getAll().keySet()){
+                if(!key.startsWith(PREFIX))continue;
+                try{
+                    JSONObject row=read(key.substring(PREFIX.length()));
+                    if(row!=null){row.put("revision",revision());editor.putString(key,row.toString());}
+                }catch(JSONException|ClassCastException ignored){}
+            }
+            save(editor);
+        }
+    }
 
     public List<Entry> list() {
         synchronized (LOCK) {
@@ -401,6 +414,7 @@ public final class AddonStore {
     /** Every dependency must be installed, source-matched, enabled and transitively ready.
      * The stamp includes their revisions so a previous event cannot resume after dependency changes. */
     private String dependencyStamp(AddonPackage addon,String source)throws JSONException{
+        if(addon.dependencies.isEmpty())return "";
         java.util.TreeMap<String,String> seen=new java.util.TreeMap<>();
         java.util.HashSet<String> visiting=new java.util.HashSet<>();
         visitDependencies(addon,source,seen,visiting);

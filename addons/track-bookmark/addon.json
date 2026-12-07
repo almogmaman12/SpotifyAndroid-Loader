@@ -1,0 +1,63 @@
+{
+  "api": 7,
+  "runtime": "javascript-v7",
+  "id": "track-bookmark",
+  "name": "Track Bookmark",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "storage.local",
+    "ui.pages",
+    "logs.write"
+  ],
+  "settings": [
+    {
+      "key": "note",
+      "label": "Note for next bookmark",
+      "type": "text",
+      "default": ""
+    }
+  ],
+  "pages": [
+    {
+      "title": "Saved track",
+      "rows": [
+        {
+          "type": "value",
+          "label": "Track",
+          "key": "song"
+        },
+        {
+          "type": "value",
+          "label": "Artist",
+          "key": "artist"
+        },
+        {
+          "type": "value",
+          "label": "Spotify URI (select to copy)",
+          "key": "uri"
+        },
+        {
+          "type": "value",
+          "label": "Saved note",
+          "key": "note"
+        },
+        {
+          "type": "setting",
+          "key": "note"
+        },
+        {
+          "type": "action",
+          "label": "Bookmark current track",
+          "key": "save"
+        },
+        {
+          "type": "action",
+          "label": "Clear bookmark",
+          "key": "clear"
+        }
+      ]
+    }
+  ],
+  "script": "Spotify.Events.on('pageAction',t=>{\n  if(t.actionKey==='save'){\n    Spotify.Storage.set('song',(t.name||t.uri).slice(0,240));\n    Spotify.Storage.set('artist',(t.artist||'Unknown artist').slice(0,160));\n    Spotify.Storage.set('uri',t.uri);\n    Spotify.Storage.set('note',String(Spotify.Settings.get('note')||'').slice(0,120));\n    Spotify.Logs.info('Saved current track bookmark');\n  }else if(t.actionKey==='clear'){\n    for(const key of ['song','artist','uri','note'])Spotify.Storage.remove(key);\n    Spotify.Logs.info('Cleared bookmark');\n  }\n});"
+}

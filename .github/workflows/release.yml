@@ -33,7 +33,7 @@ jobs:
       - name: Verify catalog
         run: node sdk/check-catalog.mjs
       - name: Test developer tooling
-        run: node --test sdk/dev-tools.test.mjs sdk/catalog-tools.test.mjs sdk/browser-preview.test.mjs
+        run: node --test sdk/dev-tools.test.mjs sdk/catalog-tools.test.mjs sdk/browser-preview.test.mjs sdk/candidates.test.mjs
       - name: Test and build
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -41,6 +41,7 @@ jobs:
       - name: Verify safeguards and development app
         run: |
           python3 scripts/test-device-check.py
+          python3 scripts/test-promote-stable.py
           python3 scripts/test-verify-artifact.py
           ./gradlew -p dev-app testDebugUnitTest lintDebug assembleDebug --no-daemon
       - name: Publish preview and update source

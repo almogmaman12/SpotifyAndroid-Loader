@@ -38,6 +38,9 @@ final class AddonSettings {
         AddonUi.actionRow(overview,"Install from GitHub","Review a commit-pinned package",v->install(screen,content,store));
         if(store.safeMode())AddonUi.infoRow(overview,"Safe mode is on","All add-on execution is paused.");
         if(!store.recoveryNotice().isEmpty()){AddonUi.infoRow(overview,"Recovery notice",store.recoveryNotice());AddonUi.actionRow(overview,"Dismiss notice","Keep current safety settings",v->{store.clearRecoveryNotice();build(screen,content);});}
+        java.util.List<AddonStore.Entry> pageEntries=new java.util.ArrayList<>();
+        for(AddonStore.Entry entry:entries)if(store.isCurrent(entry)&&!entry.addon.pages.isEmpty())pageEntries.add(entry);
+        if(!pageEntries.isEmpty())AddonUi.actionRow(overview,"Add-on dashboard","Quick access to active add-on pages",v->dashboard(screen,content,store));
         AddonUi.label(content,"Installed");
         if(entries.isEmpty())AddonUi.empty(content,"Start with a clean library","Your installed add-ons will appear here. Browse the marketplace or install a package from GitHub.");
         for(AddonStore.Entry entry:entries){
@@ -66,6 +69,31 @@ final class AddonSettings {
         AddonUi.actionRow(controls,"Developer tools","Source inspection and local logs",v->developer(screen,content,store));
         AddonUi.actionRow(controls,"Backup & recovery","Manage an app-private snapshot",v->backupPage(screen,content,store));
         AddonUi.actionRow(controls,"Reload add-on runtime","Refresh active listeners",v->{AddonRuntime.reload(screen);Toast.makeText(screen,"Runtime reloaded",Toast.LENGTH_SHORT).show();});
+    }
+
+    private static void dashboard(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store){
+        page(screen,content,store,"Add-on dashboard");
+        AddonUi.infoRow(content,"Active pages","Local shortcuts inside Add-on Manager. Disabled, blocked and safe-mode add-ons are excluded.");
+        LinearLayout list=SpotifyStyle.column(screen);content.addView(list,new LinearLayout.LayoutParams(-1,-2));
+        String[] rendered={null};
+        Runnable refresh=()->{
+            java.util.List<AddonStore.Entry> active=new java.util.ArrayList<>();
+            StringBuilder stamp=new StringBuilder();
+            for(AddonStore.Entry entry:store.list())if(store.isCurrent(entry)&&!entry.addon.pages.isEmpty()){
+                active.add(entry);stamp.append(entry.addon.id).append(':').append(entry.revision).append(':').append(entry.dependencyStamp).append(';');
+            }
+            String next=stamp.toString();if(next.equals(rendered[0]))return;rendered[0]=next;
+            list.removeAllViews();
+            if(active.isEmpty()){AddonUi.empty(list,"No active pages","Enable a compatible add-on first.");return;}
+            for(AddonStore.Entry entry:active){
+                LinearLayout card=AddonUi.card(list);AddonUi.infoRow(card,entry.addon.name,"v"+entry.addon.version);
+                for(AddonPage model:entry.addon.pages)AddonUi.actionRow(card,model.title,"Open page",v->{
+                    if(store.isCurrent(entry))customPage(screen,content,store,entry,model);
+                    else{Toast.makeText(screen,"Add-on no longer active",Toast.LENGTH_SHORT).show();dashboard(screen,content,store);}
+                });
+            }
+        };
+        bindVisible(list,refresh);refresh.run();
     }
 
     private static void manage(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,AddonStore.Entry entry){
@@ -281,7 +309,7 @@ final class AddonSettings {
         LinearLayout box=SpotifyStyle.column(screen);
         box.setPadding(0,AddonUi.dp(screen,8),0,AddonUi.dp(screen,8));
         box.addView(AddonUi.title(screen,row.label,16));
-        android.widget.TextView value=AddonUi.body(screen,"Unavailable");box.addView(value);
+        android.widget.TextView value=AddonUi.body(screen,"Unavailable");if("value".equals(row.type))value.setTextIsSelectable(true);box.addView(value);
         android.widget.ProgressBar bar=new android.widget.ProgressBar(screen,null,android.R.attr.progressBarStyleHorizontal);
         if("progress".equals(row.type)){
             bar.setMax(row.max);bar.setProgressTintList(android.content.res.ColorStateList.valueOf(SpotifyStyle.accent()));
