@@ -316,6 +316,40 @@ final class AddonSettings {
         EditText raw=new EditText(screen);raw.setHint("Paste addon.json");raw.setMinLines(5);raw.setMaxLines(12);
         raw.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(AddonPackage.MAX_BYTES)});
         SpotifyStyle.style(raw);content.addView(raw,new LinearLayout.LayoutParams(-1,-2));
+        final app.spicetify.extension.spotify.addons.DeveloperPair[] pair={null};
+        final java.util.concurrent.atomic.AtomicBoolean fetching=new java.util.concurrent.atomic.AtomicBoolean();
+        android.widget.TextView paired=AddonUi.body(screen,"Not paired. Local HTTPS, temporary credentials, manual refresh only.");
+        content.addView(paired);
+        AddonUi.actionRow(content,"Pair with local PC","Paste the private code printed by the SDK pairing server",v->{
+            EditText code=new EditText(screen);code.setHint("Pairing JSON");code.setMaxLines(5);
+            code.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+            code.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(1024)});SpotifyStyle.style(code);
+            new AlertDialog.Builder(screen).setTitle("Pair trusted local developer server")
+                .setMessage("Use a code you generated on your own PC. This only fetches preview source; no installation or execution.")
+                .setView(code).setNegativeButton("Cancel",null).setPositiveButton("Pair",(d,w)->{
+                    try{pair[0]=app.spicetify.extension.spotify.addons.DeveloperPair.parse(code.getText().toString());paired.setText("Paired to "+pair[0].host+":"+pair[0].port+" · refresh manually");}
+                    catch(Exception error){Toast.makeText(screen,"Invalid pairing code",Toast.LENGTH_LONG).show();}
+                    finally{code.setText("");}
+                }).show();
+        });
+        AddonUi.actionRow(content,"Refresh paired package","Download the latest local file into this editor",v->{
+            final app.spicetify.extension.spotify.addons.DeveloperPair selectedPair=pair[0];
+            if(selectedPair==null){Toast.makeText(screen,"Pair with your PC first",Toast.LENGTH_SHORT).show();return;}
+            if(!fetching.compareAndSet(false,true)){Toast.makeText(screen,"Preview request already running",Toast.LENGTH_SHORT).show();return;}
+            View marker=content.getChildAt(0);
+            new Thread(()->{
+                try{
+                    String fetched=selectedPair.fetch();
+                    new Handler(Looper.getMainLooper()).post(()->{
+                        if(!content.isAttachedToWindow()||content.getChildAt(0)!=marker||pair[0]!=selectedPair)return;
+                        raw.setText(fetched);paired.setText("Paired package refreshed · SHA-256 "+AddonSource.fingerprint(fetched));
+                    });
+                }catch(Exception error){new Handler(Looper.getMainLooper()).post(()->{
+                    if(content.isAttachedToWindow()&&content.getChildAt(0)==marker&&pair[0]==selectedPair)paired.setText("Refresh failed. Check PC server, pairing code, expiry and connection.");
+                });}finally{fetching.set(false);}
+            },"SpotifyAndroid local preview").start();
+        });
+        AddonUi.actionRow(content,"Forget pairing","Forget temporary credentials and clear preview source",v->{pair[0]=null;raw.setText("");paired.setText("Not paired.");});
         AddonUi.primary(content,"Validate & review preview",v->{
             try{
                 AddonPackage pkg=AddonPackage.parse(raw.getText().toString());
