@@ -26,7 +26,7 @@ jobs:
           node sdk/check-catalog.mjs
           node sdk/submission-check.mjs
       - name: Test developer tools
-        run: node --test sdk/dev-tools.test.mjs sdk/catalog-tools.test.mjs sdk/browser-preview.test.mjs sdk/candidates.test.mjs sdk/submission-check.test.mjs sdk/mock-compatibility.test.mjs sdk/target-types.test.mjs sdk/theme-palettes.test.mjs sdk/pair-server.test.mjs sdk/native-actions.test.mjs sdk/strict-json.test.mjs sdk/native-state.test.mjs
+        run: node --test sdk/*.test.mjs
       - name: Compile versioned TypeScript SDK fixtures
         run: |
           npm install --no-save --ignore-scripts --no-audit --no-fund typescript@5.9.3
