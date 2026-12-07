@@ -422,6 +422,21 @@ final class AddonSettings {
         });
         AddonUi.actionRow(content,"Stop watching","Keep the current draft; no further automatic preview refresh",v->{draft.stop();paired.setText("Watch stopped. Draft retained.");});
         AddonUi.actionRow(content,"Forget pairing","Forget temporary credentials and clear preview source",v->{draft.stop();draft.pair=null;raw.setText("");paired.setText("Not paired.");});
+        AddonUi.actionRow(content,"Compare with installed add-on","Review version, permission changes and manifest sections without installing",v->{
+            draft.stop();
+            try{
+                String input=raw.getText().toString();
+                AddonPackage candidate=AddonPackage.parse(input);
+                AddonStore.Entry installed=null;
+                for(AddonStore.Entry entry:store.list())if(entry.addon.id.equals(candidate.id)){installed=entry;break;}
+                if(installed==null){Toast.makeText(screen,"No installed add-on with this package ID",Toast.LENGTH_LONG).show();return;}
+                String report=app.spicetify.extension.spotify.addons.DraftComparison.describe(installed.addon,candidate)+
+                    "\n\nInstalled source: "+installed.source+"\nDraft SHA-256: "+AddonSource.fingerprint(input);
+                android.widget.ScrollView scroll=new android.widget.ScrollView(screen);
+                android.widget.TextView output=AddonUi.body(screen,report);output.setTextIsSelectable(true);scroll.addView(output);
+                new AlertDialog.Builder(screen).setTitle("Draft comparison").setView(scroll).setPositiveButton("Close",null).show();
+            }catch(Exception error){Toast.makeText(screen,"Invalid draft: "+error.getMessage(),Toast.LENGTH_LONG).show();}
+        });
         AddonUi.primary(content,"Validate & review preview",v->{
             draft.stop();
             try{

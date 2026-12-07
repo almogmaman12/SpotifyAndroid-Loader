@@ -86,3 +86,6 @@ Use a disposable local queue and the native-queue-edit development fixture from 
 
 ### Marketplace recent history and feedback
 Using an available test catalog, open several package detail pages, return to browsing, and test Recently viewed and Recently viewed first. Confirm order survives restart, distinct source conflicts are separate, and clear history does not clear favorites or installed packages. For a first-party package, verify the feedback shortcut opens a browser only after confirmation, contains the correct package ID/version, and does not submit a public issue automatically.
+
+### Draft comparison
+In Android sandbox preview, compare a trusted local draft with an installed same-ID package. Confirm added and removed permissions, changed script/version sections, exact draft hash and installed source. Comparison stops watching and does not modify the installed revision, storage or enablement. A different ID must show no installed match.

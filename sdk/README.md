@@ -110,3 +110,6 @@ Declare `native.queue.edit`, `native.queue` and `ui.pages` for `Spotify.Queue.re
 
 ### Production validation drafts
 `node sdk/prepare-validation.mjs addons/<id>/addon.json` creates an exact-hash validation draft without marking any device check PASS or overwriting an existing record. Complete real evidence and permission explanations before using `sdk/update-catalog.mjs`; the updater now rejects pending or mismatched records before changing the catalog.
+
+### Compare a local draft with an installed add-on
+The Android sandbox preview offers a read-only comparison for the same package ID, including source, draft hash, versions, added/removed permissions and changed manifest sections. It stops watching before comparison. Local draft bytes never replace or activate an installed package: publish an immutable version and explicitly review the update. Changed sections are a summary, not a line-by-line code diff.

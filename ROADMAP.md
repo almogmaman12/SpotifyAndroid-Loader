@@ -209,3 +209,5 @@ For every task, record its implementation commit, automated test result and devi
 **Marketplace discovery:** local recently viewed list (40 hashed package identities), filter/sort, independent clear action, and explicit public GitHub feedback link for first-party packages. No tracking service, fake ratings or automated submission; production listings remain gated by real device reports.
 
 **Marketplace release preparation:** generate exact-hash pending validation drafts, refuse overwrite, require a completed device record before catalog changes, and reject ambiguous JSON in production records. Regression tests use temporary synthetic records only. No production entry has been listed.
+
+**Developer review:** compare an editor draft with an installed same-ID package, showing API/version, permission differences, manifest-section changes, installed source and draft hash. No installation or automatic execution. Installed hot reload remains deliberately separate from the manual update policy.
