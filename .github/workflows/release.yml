@@ -1,6 +1,10 @@
 name: Publish loader preview
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/release-requests/1.9.15-beta.json'
   workflow_dispatch:
     inputs:
       channel:
@@ -26,6 +30,16 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - name: Verify explicit version-bound beta request
+        if: github.event_name == 'push'
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, re
+          request = json.loads(pathlib.Path(".github/release-requests/1.9.15-beta.json").read_text())
+          assert request == {"version": "1.9.15", "channel": "beta", "intent": "combined-device-validation"}
+          versions = re.findall(r"^version = (.*)$", pathlib.Path("gradle.properties").read_text(), re.M)
+          assert versions == [request["version"]], "The one-time beta request does not authorize another version"
+          PY
       - uses: actions/setup-java@v6.0.0
         with:
           distribution: temurin
@@ -68,7 +82,7 @@ jobs:
       - name: Publish preview and update source
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          CHANNEL: ${{ inputs.channel }}
+          CHANNEL: ${{ github.event_name == 'push' && 'beta' || inputs.channel }}
         shell: bash
         run: |
           set -euo pipefail

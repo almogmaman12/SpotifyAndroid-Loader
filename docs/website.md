@@ -4,3 +4,6 @@ The static homepage and API reference are built with the standard Python library
 
 ## Catalog migration plan
 A dedicated GitHub add-on repository can host the production catalog after the first device-validated packages are ready. Do not move existing package paths or rewrite installed source identifiers. Installed add-ons use repository/path/ID as the trust and update boundary, so a new repository is a different source even if code or IDs match. Introduce the new catalog as an explicit additional source, keep the previous catalog and old package URLs available, and require users to review the replacement rather than silently migrating trust. Export settings first where necessary; do not transfer private storage to another publisher automatically. Test source conflicts and old-source update discovery before changing the built-in default. The official catalog remains empty until actual validation reports exist. No repository has been created by this plan.
+
+## Live website
+The first GitHub Pages deployment succeeded in [run 47896122266](https://github.com/almogmaman12/SpotifyAndroid-Loader/actions/runs/47896122266). Public URL: https://almogmaman12.github.io/SpotifyAndroid-Loader/. Future changes to the allowlisted website sources trigger deployment independently of patch publication.
