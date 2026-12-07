@@ -11,7 +11,7 @@ const part=(value,start,end)=>{
     if(i<0||j<0)throw Error("Type anchor missing: "+start);return value.slice(i,j);
 };
 function generate(api,manifest){
-    if(!Number.isInteger(api)||api<1||api>19)throw Error("API must be an integer 1–19");
+    if(!Number.isInteger(api)||api<1||api>20)throw Error("API must be an integer 1–20");
     const has=scope=>!manifest||manifest.permissions.includes(scope);
     const track=["readonly uri: string"];
     if(api>=2)track.push("readonly name?: string","readonly artist?: string","readonly album?: string","readonly artistUris?: readonly string[]");
@@ -41,6 +41,7 @@ function generate(api,manifest){
         if(api===4)declaration=part(declaration,"readonly Playlists:","; page(")+" };";
         else if(api<16)declaration=part(declaration,"readonly Playlists:","; addTrack(")+" };";
         else if(api<19)declaration=part(declaration,"readonly Playlists:","; removeReviewed(")+" };";
+        else if(api<20)declaration=part(declaration,"readonly Playlists:","; moveReviewedBefore(")+" };";
         members.push(declaration);
     }
     if(api>=5){
@@ -72,7 +73,7 @@ function generate(api,manifest){
     if(api>=2&&has("storage.local"))pick("Storage",["get","set","remove"]);
     if(api>=2&&has("logs.write"))pick("Logs",["info"]);
     if(api>=3)pick("Settings",["get"]);
-    if(api>=4&&has("playlist.read"))pick("Playlists",api>=5?["current","page",...(api>=16&&has("playlist.add")?["addTrack"]:[]),...(api>=19&&has("playlist.edit")?["removeReviewed","moveReviewedToEnd"]:[])]:["current"]);
+    if(api>=4&&has("playlist.read"))pick("Playlists",api>=5?["current","page",...(api>=16&&has("playlist.add")?["addTrack"]:[]),...(api>=19&&has("playlist.edit")?["removeReviewed","moveReviewedToEnd"]:[]),...(api>=20&&has("playlist.edit")?["moveReviewedBefore"]:[])]:["current"]);
     if(api>=5){
         const library=[];
         if(has("library.read")){library.push("snapshot");if(api>=6)library.push("extended");}

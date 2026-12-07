@@ -9,7 +9,7 @@ import java.util.Set;
 /** Versioned rule and JavaScript package formats with identical narrow permissions. */
 public final class AddonPackage {
     public static final int API = 1;
-    public static final int MAX_API = 19;
+    public static final int MAX_API = 20;
     public static final int MAX_BYTES = 32768;
     public final String id, name, message, script, runtime;
     public final int version;
@@ -54,7 +54,7 @@ public final class AddonPackage {
         int api = integer(obj, "api");
         int expectedFields=7+(api>=3 && obj.has("settings")?1:0)+(api>=4 && obj.has("pages")?1:0)+(api>=9 && obj.has("dependencies")?1:0)+(api>=10 && obj.has("themes")?1:0)+(api>=11 && obj.has("actions")?1:0)+(api>=17&&obj.has("resources")?1:0)+(api>=18&&obj.has("pageReads")?1:0);
         if (obj.length()!=expectedFields || !((api == API && ("rules-v1".equals(runtime) || "javascript-v1".equals(runtime))) ||
-                (api == 2 && "javascript-v2".equals(runtime)) || (api == 3 && "javascript-v3".equals(runtime)) || (api == 4 && "javascript-v4".equals(runtime)) || (api == 5 && "javascript-v5".equals(runtime)) || (api == 6 && "javascript-v6".equals(runtime)) || (api == 7 && "javascript-v7".equals(runtime)) || (api == 8 && "javascript-v8".equals(runtime)) || (api == 9 && "javascript-v9".equals(runtime)) || (api == 10 && "javascript-v10".equals(runtime)) || (api == 11 && "javascript-v11".equals(runtime)) || (api == 12 && "javascript-v12".equals(runtime)) || (api == 13 && "javascript-v13".equals(runtime)) || (api == 14 && "javascript-v14".equals(runtime)) || (api == 15 && "javascript-v15".equals(runtime)) || (api == 16 && "javascript-v16".equals(runtime)) || (api == 17 && "javascript-v17".equals(runtime)) || (api == 18 && "javascript-v18".equals(runtime)) || (api == 19 && "javascript-v19".equals(runtime)))) throw new JSONException("Unsupported package format");
+                (api == 2 && "javascript-v2".equals(runtime)) || (api == 3 && "javascript-v3".equals(runtime)) || (api == 4 && "javascript-v4".equals(runtime)) || (api == 5 && "javascript-v5".equals(runtime)) || (api == 6 && "javascript-v6".equals(runtime)) || (api == 7 && "javascript-v7".equals(runtime)) || (api == 8 && "javascript-v8".equals(runtime)) || (api == 9 && "javascript-v9".equals(runtime)) || (api == 10 && "javascript-v10".equals(runtime)) || (api == 11 && "javascript-v11".equals(runtime)) || (api == 12 && "javascript-v12".equals(runtime)) || (api == 13 && "javascript-v13".equals(runtime)) || (api == 14 && "javascript-v14".equals(runtime)) || (api == 15 && "javascript-v15".equals(runtime)) || (api == 16 && "javascript-v16".equals(runtime)) || (api == 17 && "javascript-v17".equals(runtime)) || (api == 18 && "javascript-v18".equals(runtime)) || (api == 19 && "javascript-v19".equals(runtime)) || (api == 20 && "javascript-v20".equals(runtime)))) throw new JSONException("Unsupported package format");
         String id = string(obj, "id", 64);
         if (!id.matches("[a-z0-9][a-z0-9._-]{0,63}")) throw new JSONException("Invalid add-on ID");
         String name = string(obj, "name", 80);

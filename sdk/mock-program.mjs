@@ -83,6 +83,12 @@ return `(function(){'use strict';
         sdk.Playlists.removeReviewed=guard("playlist.edit",(n,u,t)=>edit("playlistRemove",n,u,t));
         sdk.Playlists.moveReviewedToEnd=guard("playlist.edit",(n,u,t)=>edit("playlistMoveEnd",n,u,t));
     }
+    if(api>=20)sdk.Playlists.moveReviewedBefore=guard("playlist.edit",(n,u,t,b,v,w)=>{
+        if(sample.event!=="pageAction")throw Error("Explicit page action required");
+        const row=(i,uri,token)=>Number.isInteger(i)&&i>=0&&i<=100000&&typeof uri==="string"&&/^spotify:track:[A-Za-z0-9]{22}$/.test(uri)&&typeof token==="string"&&/^[a-f0-9]{64}$/.test(token);
+        if(!row(n,u,t)||!row(b,v,w)||n===b)throw Error("Invalid reviewed playlist move");
+        commands.push(["transport","playlistMoveBefore:"+n+":"+u+":"+t+":"+b+":"+v+":"+w]);
+    });
     const Spotify=freeze(sdk);
     (function(Spotify){'use strict';\n${p.script}\n})(Spotify);
     for(const [e,fn] of listeners)if(e==='trackChanged'?sample.trackChanged!==false:e==='contextChanged'?track.contextChanged===true:e==='occurrenceChanged'?track.occurrenceChanged===true:e==='playbackChanged'?sample.event==='mediaChanged'&&track.playbackChanged===true:e==='queueChanged'?sample.event==='mediaChanged'&&track.queueChanged===true:e===sample.event)fn(track);

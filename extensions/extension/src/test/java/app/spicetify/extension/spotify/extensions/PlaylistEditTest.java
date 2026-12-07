@@ -43,4 +43,23 @@ public class PlaylistEditTest{
         assertEquals("playlist.edit",NativeWriteRequest.scope(command));
         assertThrows(IllegalArgumentException.class,()->NativeWriteRequest.build(command));
     }
+    @Test public void moveBeforeRequiresTwoMatchingFreshOccurrences()throws Exception{
+        byte[] source=response("signature",true,true,"row-a"),target=response("signature",true,true,"row-b");
+        String a=PlaylistEdit.reviewPage(source,playlist,700,1,binding).getJSONArray("items").getJSONObject(0).getString("editToken");
+        String b=PlaylistEdit.reviewPage(target,playlist,900,1,binding).getJSONArray("items").getJSONObject(0).getString("editToken");
+        String command="playlistMoveBefore:700:"+track+":"+a+":900:"+track+":"+b;
+        assertEquals("playlist.edit",NativeWriteRequest.scope(command));
+        assertNull(PlaylistEdit.build(source,playlist,binding,command));
+        byte[] result=PlaylistEdit.buildBefore(source,target,playlist,binding,command);assertNotNull(result);
+        Wire.Reader outer=new Wire.Reader(result);assertTrue(outer.next());assertEquals(playlist,outer.string());assertTrue(outer.next());
+        Wire.Reader op=outer.message();assertTrue(op.next());assertEquals(1,op.field());assertEquals("move",op.string());
+        assertTrue(op.next());assertEquals(2,op.field());assertEquals("row-b",op.string());
+        assertTrue(op.next());assertEquals(8,op.field());assertEquals("row-a",op.string());assertFalse(op.next());
+        assertNull(PlaylistEdit.buildBefore(source,response("changed",true,true,"row-b"),playlist,binding,command));
+        assertNull(PlaylistEdit.buildBefore(source,response("signature",true,true,"other"),playlist,binding,command));
+        assertNull(PlaylistEdit.buildBefore(source,response("signature",false,true,"row-b"),playlist,binding,command));
+        String same=PlaylistEdit.reviewPage(source,playlist,900,1,binding).getJSONArray("items").getJSONObject(0).getString("editToken");
+        assertNull(PlaylistEdit.buildBefore(source,source,playlist,binding,"playlistMoveBefore:700:"+track+":"+a+":900:"+track+":"+same));
+        assertNull(PlaylistEdit.parse(command.replace(":900:",":700:")));
+    }
 }

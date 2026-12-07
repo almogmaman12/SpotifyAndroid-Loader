@@ -12,13 +12,23 @@ import org.json.*;
 /** Exact single-row requests. Never remove by track URI or replace an entire playlist. */
 final class PlaylistEdit {
     private static final Pattern COMMAND=Pattern.compile("(playlistRemove|playlistMoveEnd):(0|[1-9][0-9]{0,4}|100000):(spotify:track:[A-Za-z0-9]{22}):([a-f0-9]{64})");
+    private static final String ROW="(0|[1-9][0-9]{0,4}|100000):(spotify:track:[A-Za-z0-9]{22}):([a-f0-9]{64})";
+    private static final Pattern BEFORE=Pattern.compile("playlistMoveBefore:"+ROW+":"+ROW);
     private PlaylistEdit(){}
     static final class Command{
-        final boolean move;final int offset;final String track,token;
-        Command(boolean move,int offset,String track,String token){this.move=move;this.offset=offset;this.track=track;this.token=token;}
+        final boolean move;final int offset,beforeOffset;final String track,token,beforeTrack,beforeToken;
+        Command(boolean move,int offset,String track,String token){this(move,offset,track,token,-1,null,null);}
+        Command(boolean move,int offset,String track,String token,int beforeOffset,String beforeTrack,String beforeToken){this.move=move;this.offset=offset;this.track=track;this.token=token;this.beforeOffset=beforeOffset;this.beforeTrack=beforeTrack;this.beforeToken=beforeToken;}
+        boolean before(){return beforeOffset>=0;}
     }
     static Command parse(String value){
-        if(value==null)return null;Matcher m=COMMAND.matcher(value);if(!m.matches())return null;
+        if(value==null)return null;
+        Matcher b=BEFORE.matcher(value);
+        if(b.matches()){
+            int from=Integer.parseInt(b.group(1)),to=Integer.parseInt(b.group(4));
+            return from==to?null:new Command(true,from,b.group(2),b.group(3),to,b.group(5),b.group(6));
+        }
+        Matcher m=COMMAND.matcher(value);if(!m.matches())return null;
         return new Command("playlistMoveEnd".equals(m.group(1)),Integer.parseInt(m.group(2)),m.group(3),m.group(4));
     }
     static boolean ordinaryPlaylist(String uri){return uri!=null&&uri.matches("spotify:playlist:[A-Za-z0-9]{22}")&&!Esperanto.isLikedSongs(uri);}
@@ -79,7 +89,7 @@ final class PlaylistEdit {
         return page;
     }
     static byte[] build(byte[] raw,String playlist,String binding,String command)throws IOException,JSONException{
-        Command edit=parse(command);if(edit==null||!ordinaryPlaylist(playlist))return null;
+        Command edit=parse(command);if(edit==null||edit.before()||!ordinaryPlaylist(playlist))return null;
         JSONObject page=reviewPage(raw,playlist,edit.offset,1,binding);
         if(page==null)return null;JSONArray items=page.getJSONArray("items");
         JSONObject item=items.length()==1?items.optJSONObject(0):null;
@@ -93,5 +103,23 @@ final class PlaylistEdit {
         operation.string(8,row.id);
         request.string(1,playlist);request.message(2,operation);
         return request.toByteArray();
+    }
+    /** Two independently fresh row reads must carry the same full content signature. */
+    static byte[] buildBefore(byte[] source,byte[] destination,String playlist,String binding,String command)throws IOException,JSONException{
+        Command edit=parse(command);
+        if(edit==null||!edit.before()||!ordinaryPlaylist(playlist))return null;
+        JSONObject a=reviewPage(source,playlist,edit.offset,1,binding),b=reviewPage(destination,playlist,edit.beforeOffset,1,binding);
+        if(a==null||b==null||a.getJSONArray("items").length()!=1||b.getJSONArray("items").length()!=1)return null;
+        JSONObject first=a.getJSONArray("items").optJSONObject(0),second=b.getJSONArray("items").optJSONObject(0);
+        if(first==null||second==null||!edit.track.equals(first.optString("uri"))||!edit.beforeTrack.equals(second.optString("uri"))||
+            !edit.token.equals(first.optString("editToken"))||!edit.beforeToken.equals(second.optString("editToken")))return null;
+        if(!Objects.equals(a.opt("total"),b.opt("total")))return null;
+        Reviewed ar=reviewed(source,playlist,1),br=reviewed(destination,playlist,1);
+        if(ar==null||br==null||ar.rows.size()!=1||br.rows.size()!=1||!ar.signature.equals(br.signature))return null;
+        Row from=ar.rows.get(0),to=br.rows.get(0);
+        if(from.id==null||to.id==null||from.id.equals(to.id)||"start".equals(to.id)||"end".equals(to.id))return null;
+        Wire.Writer request=new Wire.Writer(),operation=new Wire.Writer();
+        operation.string(1,"move");operation.string(2,to.id);operation.string(8,from.id);
+        request.string(1,playlist);request.message(2,operation);return request.toByteArray();
     }
 }

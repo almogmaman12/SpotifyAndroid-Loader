@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>API reference | SpotifyAndroid Loader</title><link rel="stylesheet" href="site.css"></head>
-<body><header><nav><a href="index.html">Home</a><a href="#versions">Versions</a><a href="#permissions">Permissions</a><a href="#example">Example</a></nav><p class="eyebrow">DEVELOPER DOCUMENTATION</p><h1>Build a native add-on.</h1><p class="intro">Versioned JavaScript APIs with explicit permissions and bounded execution. API 6–19 are development previews, not fully device-validated capabilities.</p></header>
+<body><header><nav><a href="index.html">Home</a><a href="#versions">Versions</a><a href="#permissions">Permissions</a><a href="#example">Example</a></nav><p class="eyebrow">DEVELOPER DOCUMENTATION</p><h1>Build a native add-on.</h1><p class="intro">Versioned JavaScript APIs with explicit permissions and bounded execution. API 6–20 are development previews, not fully device-validated capabilities.</p></header>
 <main><section id="versions"><h2>API versions</h2><div class="tablewrap"><table><thead><tr><th>API</th><th>Capabilities</th></tr></thead><tbody>
 <tr><td>1</td><td>Track-change notification rules or JavaScript.</td></tr>
 <tr><td>2</td><td>Local string storage, logs and optional notifications.</td></tr>
@@ -21,6 +21,7 @@
 <tr><td>17</td><td>Explicit static public HTTPS resource reads bound to confirmed page actions; album-context actions on the existing shared list provider.</td></tr>
 <tr><td>18</td><td>Fresh bounded native playlist, library and Liked Songs ranges on declared page actions.</td></tr>
 <tr><td>19</td><td>Reviewed single-row removal or move to end in the current owned editable playlist; native confirmation and fresh row/content checks.</td></tr>
+<tr><td>20</td><td>Move one reviewed playlist occurrence before a second reviewed occurrence, with two fresh matching content signatures.</td></tr>
 </tbody></table></div><p>Use the lowest API version that supports your features. The complete method signatures and event types are in the <a href="https://github.com/almogmaman12/SpotifyAndroid-Loader/blob/main/sdk/index.d.ts">TypeScript declarations</a>. Session capabilities may return null. Queue edits are restricted to complete bounded snapshots and valid ordinary-track occurrences. Synchronized lyrics are not implemented. Spotify can refuse native requests; device tests remain mandatory.</p></section>
 <section id="permissions"><h2>Permission reference</h2><div class="tablewrap"><table><thead><tr><th>Scope</th><th>Minimum API</th><th>Access</th></tr></thead><tbody>
 <tr><td>player.read</td><td>1</td><td>Required track metadata.</td></tr>

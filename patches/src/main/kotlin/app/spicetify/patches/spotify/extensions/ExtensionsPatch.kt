@@ -90,7 +90,7 @@ internal val esperantoFieldNumbers = mapOf(
     "Lcom/spotify/playlist/policy/proto/PlaylistAllowsDecorationPolicy;" to mapOf("INSERT" to 1, "REMOVE" to 2),
     "Lspotify/playlist/esperanto/proto/PlaylistModificationRequest;" to mapOf("URI" to 1, "REQUEST" to 2),
     "Lspotify/playlist/esperanto/proto/PlaylistModificationResponse;" to mapOf("STATUS" to 1),
-    "Lcom/spotify/playlist/proto/ModificationRequest;" to mapOf("OPERATION" to 1, "AFTER" to 3, "URIS" to 7, "ROWS" to 8),
+    "Lcom/spotify/playlist/proto/ModificationRequest;" to mapOf("OPERATION" to 1, "BEFORE" to 2, "AFTER" to 3, "URIS" to 7, "ROWS" to 8),
     "Lcom/spotify/playlist/proto/PlaylistRequest\$Playlist;" to mapOf("PLAYLIST_METADATA" to 1),
     "Lcom/spotify/playlist/proto/PlaylistMetadata;" to mapOf("LINK" to 1, "OWNED_BY_SELF" to 4, "IS_LOADED" to 17, "ALLOWS" to 18, "DELETED_BY_OWNER" to 24),
     "Lcom/spotify/playlist/proto/Allows;" to mapOf("CAN_INSERT" to 1, "CAN_REMOVE" to 2),

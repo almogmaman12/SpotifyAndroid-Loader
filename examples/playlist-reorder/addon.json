@@ -1,0 +1,138 @@
+{
+  "api": 20,
+  "runtime": "javascript-v20",
+  "id": "playlist-reorder-test",
+  "name": "Playlist Reorder Test",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "ui.pages",
+    "storage.local",
+    "playlist.read",
+    "native.pages.read",
+    "playlist.edit"
+  ],
+  "settings": [
+    {
+      "key": "sourceOffset",
+      "label": "Source zero-based slot",
+      "type": "number",
+      "min": 0,
+      "max": 10000,
+      "default": 0
+    },
+    {
+      "key": "targetOffset",
+      "label": "Destination zero-based slot",
+      "type": "number",
+      "min": 0,
+      "max": 10000,
+      "default": 2
+    }
+  ],
+  "pageReads": [
+    {
+      "action": "source",
+      "source": "playlist",
+      "offsetKey": "sourceOffset",
+      "limit": 1
+    },
+    {
+      "action": "target",
+      "source": "playlist",
+      "offsetKey": "targetOffset",
+      "limit": 1
+    }
+  ],
+  "pages": [
+    {
+      "title": "Review both playlist rows",
+      "rows": [
+        {
+          "type": "info",
+          "label": "Set both offsets first",
+          "text": "Use a disposable owned playlist. Review source and destination without changing the settings between reviews."
+        },
+        {
+          "type": "setting",
+          "key": "sourceOffset"
+        },
+        {
+          "type": "setting",
+          "key": "targetOffset"
+        },
+        {
+          "type": "action",
+          "key": "source",
+          "label": "Review source occurrence"
+        },
+        {
+          "type": "action",
+          "key": "target",
+          "label": "Review destination occurrence"
+        },
+        {
+          "type": "value",
+          "key": "sourceTrack",
+          "label": "Source track"
+        },
+        {
+          "type": "value",
+          "key": "targetTrack",
+          "label": "Destination track"
+        },
+        {
+          "type": "value",
+          "key": "status",
+          "label": "Status"
+        }
+      ]
+    },
+    {
+      "title": "Request one move",
+      "rows": [
+        {
+          "type": "info",
+          "label": "Move before destination",
+          "text": "A second native confirmation and two fresh matching row reads are required. This is not a numeric index replacement."
+        },
+        {
+          "type": "value",
+          "key": "sourceTrack",
+          "label": "Source track"
+        },
+        {
+          "type": "value",
+          "key": "sourceSlot",
+          "label": "Source zero-based slot"
+        },
+        {
+          "type": "value",
+          "key": "targetTrack",
+          "label": "Destination track"
+        },
+        {
+          "type": "value",
+          "key": "targetSlot",
+          "label": "Destination zero-based slot"
+        },
+        {
+          "type": "action",
+          "key": "move",
+          "label": "Request move before destination"
+        },
+        {
+          "type": "action",
+          "key": "clear",
+          "label": "Clear review"
+        },
+        {
+          "type": "value",
+          "key": "status",
+          "label": "Status"
+        }
+      ]
+    }
+  ],
+  "script": "function clear(message){for(const k of ['sourceToken','sourceTrack','sourceSlot','sourcePlaylist','sourceUid','targetToken','targetTrack','targetSlot','targetPlaylist','targetUid'])Spotify.Storage.remove(k);Spotify.Storage.set('status',message);}\nSpotify.Events.on('trackChanged',()=>clear('Playback changed. Review both rows.'));\nSpotify.Events.on('occurrenceChanged',()=>clear('Occurrence changed. Review both rows.'));\nSpotify.Events.on('contextChanged',()=>clear('Playlist changed. Review both rows.'));\nSpotify.Events.on('pageAction',t=>{\n  if(t.actionKey==='clear'){clear('Review cleared.');return;}\n  if(t.actionKey==='source'||t.actionKey==='target'){\n    const prefix=t.actionKey;\n    for(const k of ['Token','Track','Slot','Playlist','Uid'])Spotify.Storage.remove(prefix+k);\n    const p=Spotify.Lists.page(),r=p?.items[0],expected=Spotify.Settings.get(prefix+'Offset');\n    if(!p||p.source!=='playlist'||p.uri!==t.contextUri||p.offset!==expected||!r?.editToken||!t.trackUid){\n      Spotify.Storage.set('status','Selected row is unavailable or not editable. Review again.');return;\n    }\n    Spotify.Storage.set(prefix+'Token',r.editToken);\n    Spotify.Storage.set(prefix+'Track',r.uri);\n    Spotify.Storage.set(prefix+'Slot',String(p.offset));\n    Spotify.Storage.set(prefix+'Playlist',p.uri);\n    Spotify.Storage.set(prefix+'Uid',t.trackUid);\n    Spotify.Storage.set('status','Reviewed '+prefix+' slot '+(p.offset+1)+'. Review both before requesting move.');\n  }else if(t.actionKey==='move'){\n    const read=k=>({token:Spotify.Storage.get(k+'Token'),track:Spotify.Storage.get(k+'Track'),slot:Number(Spotify.Storage.get(k+'Slot')),playlist:Spotify.Storage.get(k+'Playlist'),uid:Spotify.Storage.get(k+'Uid')});\n    const a=read('source'),b=read('target');\n    if(!a.token||!b.token||!a.track||!b.track||!t.trackUid||a.uid!==t.trackUid||b.uid!==t.trackUid||\n       a.playlist!==t.contextUri||b.playlist!==t.contextUri||a.slot!==Spotify.Settings.get('sourceOffset')||b.slot!==Spotify.Settings.get('targetOffset')||a.slot===b.slot){clear('Review both different slots again.');return;}\n    Spotify.Playlists.moveReviewedBefore(a.slot,a.track,a.token,b.slot,b.track,b.token);\n    clear('Requested native confirmation. Verify the actual order afterward.');\n  }\n});\n"
+}
