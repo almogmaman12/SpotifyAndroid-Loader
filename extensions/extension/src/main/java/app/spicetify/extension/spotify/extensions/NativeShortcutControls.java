@@ -16,7 +16,10 @@ import java.util.List;
 /** Optional host-owned entry points. Never replace stock controls or inject listening data into a native tile. */
 public final class NativeShortcutControls {
     private static final String HOME="spicetify:addon-dashboard",TITLE="Add-on dashboard";
+    private static volatile String homeStatus="Not checked", playerStatus="Not checked";
     private NativeShortcutControls(){}
+    public static String homePlacementDiagnostic(){return homeStatus;}
+    public static String playerPlacementDiagnostic(){return playerStatus;}
     private static SharedPreferences prefs(Context c){return c.getApplicationContext().getSharedPreferences("spotify_android_shortcut_controls",Context.MODE_PRIVATE);}
     public static boolean homeEnabled(Context c){return c!=null&&prefs(c).getBoolean("homeTile",false);}
     public static boolean playerEnabled(Context c){return c!=null&&prefs(c).getBoolean("playerButton",false);}
@@ -29,8 +32,14 @@ public final class NativeShortcutControls {
     public static List<Object> homeTile(boolean shortcuts,List<Object> rows){
         try{
             Context c=Extensions.appContext();
-            return appendTile(c!=null&&homeEnabled(c)&&InstalledPatches.homePins()&&HomePinnedPages.available(c),shortcuts,rows);
-        }catch(Throwable ignored){return rows;}
+            if(c==null){homeStatus="Context unavailable";return rows;}
+            if(!homeEnabled(c)){homeStatus="Switch off";return rows;}
+            if(!InstalledPatches.homePins()){homeStatus="Home pins patch unavailable";return rows;}
+            if(!HomePinnedPages.available(c)){homeStatus="No eligible pinned pages";return rows;}
+            List<Object> next=appendTile(true,shortcuts,rows);
+            homeStatus=next!=rows?"Tile offered to Home":!shortcuts?"Not the shortcuts row":rows==null||rows.isEmpty()?"No shortcut rows":"Shortcut row full";
+            return next;
+        }catch(Throwable ignored){homeStatus="Placement check failed";return rows;}
     }
     public static boolean homeTap(String uri){
         if(!HOME.equals(uri))return false;
@@ -58,19 +67,23 @@ public final class NativeShortcutControls {
                     try{
                         if(!anchor.isAttachedToWindow()){remove();return;}
                         String target=NativeAddonSurfaces.nowPlayingTarget();
-                        if(!anchor.isShown()||!playerEnabled(anchor.getContext())||target==null||!NativeAddonSurfaces.available(anchor.getContext(),"nowPlaying")||!(anchor.getParent() instanceof LinearLayout)){remove();return;}
+                        if(!anchor.isShown()){playerStatus="Anchor not visible";remove();return;}
+                        if(!playerEnabled(anchor.getContext())){playerStatus="Switch off";remove();return;}
+                        if(target==null){playerStatus="No eligible current track";remove();return;}
+                        if(!NativeAddonSurfaces.available(anchor.getContext(),"nowPlaying")){playerStatus="No active Now Playing actions";remove();return;}
+                        if(!(anchor.getParent() instanceof LinearLayout)){playerStatus="Unsupported control container";remove();return;}
                         LinearLayout candidate=(LinearLayout)anchor.getParent();
-                        if(candidate.getOrientation()!=LinearLayout.HORIZONTAL||candidate.getWidth()<=0){remove();return;}
+                        if(candidate.getOrientation()!=LinearLayout.HORIZONTAL||candidate.getWidth()<=0){playerStatus="Unsupported or unmeasured control row";remove();return;}
                         if(row!=null&&row!=candidate)remove();
                         int occupied=0,wanted=dp(anchor,48);
                         for(int i=0;i<candidate.getChildCount();i++){
                             View child=candidate.getChildAt(i);if(child==button||child.getVisibility()==View.GONE)continue;
-                            if(!(child.getLayoutParams() instanceof LinearLayout.LayoutParams)){remove();return;}
+                            if(!(child.getLayoutParams() instanceof LinearLayout.LayoutParams)){playerStatus="Unsupported control parameters";remove();return;}
                             LinearLayout.LayoutParams lp=(LinearLayout.LayoutParams)child.getLayoutParams();
-                            if(lp.weight!=0||lp.width==ViewGroup.LayoutParams.MATCH_PARENT||child.getWidth()<=0){remove();return;}
+                            if(lp.weight!=0||lp.width==ViewGroup.LayoutParams.MATCH_PARENT||child.getWidth()<=0){playerStatus="Variable-width or unmeasured control";remove();return;}
                             occupied+=child.getWidth()+Math.max(0,lp.leftMargin)+Math.max(0,lp.rightMargin);
                         }
-                        if(!fits(candidate.getWidth()-candidate.getPaddingLeft()-candidate.getPaddingRight(),occupied,wanted)||candidate.getHeight()<wanted){remove();return;}
+                        if(!fits(candidate.getWidth()-candidate.getPaddingLeft()-candidate.getPaddingRight(),occupied,wanted)||candidate.getHeight()<wanted){playerStatus="Insufficient room for a full-size button";remove();return;}
                         if(button==null){
                             ImageButton b=new ImageButton(anchor.getContext());b.setImageResource(android.R.drawable.ic_menu_more);
                             b.setImageTintList(ColorStateList.valueOf(Color.WHITE));b.setContentDescription("Add-on actions");
@@ -82,7 +95,8 @@ public final class NativeShortcutControls {
                             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(wanted,wanted);lp.gravity=android.view.Gravity.CENTER_VERTICAL;
                             row=candidate;button=b;candidate.addView(b,candidate.indexOfChild(anchor)+1,lp);
                         }
-                    }catch(Throwable ignored){remove();}
+                        playerStatus="Button attached";
+                    }catch(Throwable ignored){playerStatus="Placement check failed";remove();}
                     finally{if(anchor.isAttachedToWindow())anchor.postDelayed(this,2000);}
                 }
             }
