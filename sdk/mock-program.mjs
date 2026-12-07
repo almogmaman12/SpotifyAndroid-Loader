@@ -12,10 +12,11 @@ return `(function(){'use strict';
     if(api>=5){copy("event");if(has("playlist.read"))copy("playlistScan");if(has("library.read"))copy("library");}
     if(api>=6){copy("trackUid","occurrenceChanged");if(has("library.read"))copy("extendedLibrary");if(has("library.tracks"))copy("likedTracks");if(has("volume.read"))copy("volume");}
     if(api>=7&&has("ui.pages"))copy("actionKey");
+    if(api>=11&&has("ui.actions")&&sample.event==="surfaceAction")copy("actionKey","surface","targetUri");
     if(api>=8){if(has("timeline.read"))copy("timeline");if(has("queue.read"))copy("queue");}
     if(api>=9&&has("events.playback")){if(has("timeline.read"))copy("playbackChanged");if(has("queue.read"))copy("queueChanged");}
     const freeze=o=>{if(o&&typeof o==="object"){Object.values(o).forEach(freeze);Object.freeze(o);}return o;};freeze(track);
-    const allowed=["trackChanged"];if(api>=4)allowed.push("contextChanged");if(api>=5){allowed.push("startup");if(has("events.timer"))allowed.push("timer");}if(api>=6)allowed.push("occurrenceChanged");if(api>=7&&has("ui.pages"))allowed.push("pageAction");if(api>=9&&has("events.playback")){if(has("timeline.read"))allowed.push("playbackChanged");if(has("queue.read"))allowed.push("queueChanged");}const guard=(scope,fn)=>(...args)=>{if(!has(scope))throw Error('Permission denied: '+scope);return fn(...args)};
+    const allowed=["trackChanged"];if(api>=4)allowed.push("contextChanged");if(api>=5){allowed.push("startup");if(has("events.timer"))allowed.push("timer");}if(api>=6)allowed.push("occurrenceChanged");if(api>=7&&has("ui.pages"))allowed.push("pageAction");if(api>=11&&has("ui.actions"))allowed.push("surfaceAction");if(api>=9&&has("events.playback")){if(has("timeline.read"))allowed.push("playbackChanged");if(has("queue.read"))allowed.push("queueChanged");}const guard=(scope,fn)=>(...args)=>{if(!has(scope))throw Error('Permission denied: '+scope);return fn(...args)};
     const listeners=[];const commands=[];let toast='',log='';
     const key=k=>{if(typeof k!=='string'||! /^[A-Za-z0-9_.-]{1,48}$/.test(k))throw Error('Invalid storage key')};
     const sdk={

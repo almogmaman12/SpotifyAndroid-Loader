@@ -9,6 +9,10 @@ if(p.api>=7&&p.permissions.includes("ui.pages")){
     const action=p.pages?.flatMap(x=>x.rows).find(x=>x.type==="action");
     if(action)fixtures.push({event:"pageAction",actionKey:action.key,trackChanged:false,uri});
 }
+if(p.api>=11&&p.permissions.includes("ui.actions")&&p.actions?.length){
+    const action=p.actions[0],targetUri=action.surface==="home"?"":action.surface==="playlist"?"spotify:playlist:0000000000000000000001":action.surface==="artist"?"spotify:artist:0000000000000000000001":uri;
+    fixtures.push({event:"surfaceAction",trackChanged:false,uri,actionKey:action.key,surface:action.surface,targetUri});
+}
 let data={};const outputs=[];
 for(const event of fixtures){
     const program=mockProgram(p,event,data);

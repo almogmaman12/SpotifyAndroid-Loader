@@ -8,14 +8,20 @@ function parse(){
     const raw=$("manifest").value;
     if(new TextEncoder().encode(raw).length>32768)throw Error("Maximum package size: 32 KiB");
     const p=JSON.parse(raw);
-    if(!Number.isInteger(p.api)||p.api<1||p.api>10||p.runtime!=="javascript-v"+p.api||typeof p.script!=="string"||!p.script.trim()||p.script.length>16000||typeof p.name!=="string"||p.name.length>80||!Array.isArray(p.permissions)||!p.permissions.includes("player.read"))throw Error("Invalid JavaScript package. Use SDK validator for full validation.");
+    if(!Number.isInteger(p.api)||p.api<1||p.api>11||p.runtime!=="javascript-v"+p.api||typeof p.script!=="string"||!p.script.trim()||p.script.length>16000||typeof p.name!=="string"||p.name.length>80||!Array.isArray(p.permissions)||!p.permissions.includes("player.read"))throw Error("Invalid JavaScript package. Use SDK validator for full validation.");
     if(p.pages!==undefined&&(!Array.isArray(p.pages)||p.pages.length>3||p.pages.some(x=>!x||typeof x.title!=="string"||!Array.isArray(x.rows)||x.rows.length>8)))throw Error("Invalid page structure");
+    if(p.actions!==undefined&&(!Array.isArray(p.actions)||p.actions.length>4||p.actions.some(x=>!x||typeof x.key!=="string"||typeof x.label!=="string"||!["track","artist","playlist","home","nowPlaying"].includes(x.surface))))throw Error("Invalid surface action");
     if(p.settings!==undefined&&(!Array.isArray(p.settings)||p.settings.length>8))throw Error("Invalid settings");
     return p;
 }
 function node(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);if(cls)n.className=cls;return n;}
 function render(){
     const root=$("page");root.replaceChildren();if(!pkg)return;
+    if(pkg.api>=11&&pkg.permissions.includes("ui.actions")&&pkg.actions?.length){
+        const panel=node("article",undefined,"mockpage");panel.append(node("h2","Native surface actions (simulated)"));
+        for(const action of pkg.actions){const b=node("button",action.surface+" · "+action.label);b.disabled=!!worker;b.addEventListener("click",()=>run("surfaceAction",action.key));panel.append(b);}
+        root.append(panel);
+    }
     for(const page of pkg.pages||[]){
         const block=node("article",undefined,"mockpage");block.append(node("h2",page.title));
         for(const row of page.rows){
@@ -46,6 +52,10 @@ function fixture(event,key){
     const uri="spotify:track:"+String(count).padStart(22,"0");
     const track={event,uri,name:"Example song "+count,artist:"Example artist",album:"Example album",trackChanged:event==="state",contextChanged:false,contextUri:"spotify:playlist:0000000000000000000001"};
     if(key!==undefined)track.actionKey=key;
+    if(event==="surfaceAction"){
+        const action=pkg.actions.find(a=>a.key===key);if(!action)throw Error("Undeclared action");
+        track.surface=action.surface;track.targetUri=action.surface==="home"?"":action.surface==="artist"?"spotify:artist:0000000000000000000001":action.surface==="playlist"?track.contextUri:uri;
+    }
     if(pkg.permissions.includes("timeline.read"))track.timeline={positionMs:12000,durationMs:180000,state:"playing",local:true,actions:["pause","resume","previous","seek"],source:"androidMediaSession"};
     if(pkg.permissions.includes("volume.read"))track.volume={current:5,min:0,max:15,fixed:false,scope:"androidMedia"};
     if(pkg.permissions.includes("queue.read"))track.queue={items:[{uri,title:track.name,artist:track.artist,active:true}],total:1,truncated:false,source:"androidMediaSession"};

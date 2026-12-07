@@ -20,6 +20,7 @@ public final class PreviewFixture {
             if(addon.permissions.contains("timeline.read"))events.add("playbackChanged");
             if(addon.permissions.contains("queue.read"))events.add("queueChanged");
         }
+        if(addon.api>=11&&addon.permissions.contains("ui.actions"))for(AddonAction action:addon.actions)events.add("surfaceAction:"+action.key);
         return events;
     }
     static JSONObject settings(AddonPackage addon)throws JSONException{
@@ -32,9 +33,13 @@ public final class PreviewFixture {
         String uri="spotify:track:0000000000000000000001",context="spotify:playlist:0000000000000000000001";
         JSONObject t=new JSONObject().put("uri",uri).put("name","Synthetic song").put("artist","Synthetic artist").put("album","Synthetic album").put("artistUris",new JSONArray());
         if(addon.api>=4)t.put("contextUri",context).put("trackChanged","trackChanged".equals(event)).put("contextChanged","contextChanged".equals(event));
-        if(addon.api>=5)t.put("event",event.startsWith("pageAction:")?"pageAction":event.equals("playbackChanged")||event.equals("queueChanged")?"mediaChanged":event.equals("timer")||event.equals("startup")?event:"state");
+        if(addon.api>=5)t.put("event",event.startsWith("surfaceAction:")?"surfaceAction":event.startsWith("pageAction:")?"pageAction":event.equals("playbackChanged")||event.equals("queueChanged")?"mediaChanged":event.equals("timer")||event.equals("startup")?event:"state");
         if(addon.api>=6)t.put("trackUid","synthetic-occurrence").put("occurrenceChanged","occurrenceChanged".equals(event));
         if(event.startsWith("pageAction:"))t.put("actionKey",event.substring("pageAction:".length()));
+        if(event.startsWith("surfaceAction:"))for(AddonAction action:addon.actions)if(action.key.equals(event.substring("surfaceAction:".length()))){
+            String target=action.surface.equals("home")?"":action.surface.equals("playlist")?context:action.surface.equals("artist")?"spotify:artist:0000000000000000000001":uri;
+            t.put("actionKey",action.key).put("surface",action.surface).put("targetUri",target);
+        }
         if(addon.api>=9&&addon.permissions.contains("events.playback")){
             if(addon.permissions.contains("timeline.read"))t.put("playbackChanged","playbackChanged".equals(event));
             if(addon.permissions.contains("queue.read"))t.put("queueChanged","queueChanged".equals(event));

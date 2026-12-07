@@ -4,7 +4,7 @@ This is the project's living roadmap. All development is on `main`; use small, r
 
 **Last reviewed:** 2026-12-07  
 **Published and device-tested baseline:** Loader 0.8 / bundle 1.8.0 (first API 5 preview).  
-**Current work:** Loader 0.9.3 / API 10 development, with manual-only updates, native UI, developer preview, marketplace schema 3, recovery, permissions and dependencies. Latest verified device baseline remains 0.8.
+**Current work:** Loader 0.9.4 / API 11 development, with manual-only updates, native UI, developer preview, marketplace schema 3, recovery, permissions and dependencies. Latest verified device baseline remains 0.8.
 **Release gates:** [Check workflow](../../actions/workflows/check.yml) · [Publish preview](../../actions/workflows/release.yml) · [Releases](../../releases).
 
 ## Ground rules
@@ -98,13 +98,13 @@ This is the project's living roadmap. All development is on `main`; use small, r
 ## 0.10 — developer platform
 
 - [x] Basic TypeScript declarations, package tooling, runtime reload, source inspection and bounded log history.
-- [ ] Complete TypeScript SDK with versioned types, documented permissions and type checking. **In progress:** API 1–10 target declaration generator and positive/negative compiler fixtures; compile checks in CI; permission-specific static typing remains outstanding.
+- [ ] Complete TypeScript SDK with versioned types, documented permissions and type checking. **In progress:** API 1–11 target declaration generator and positive/negative compiler fixtures; compile checks in CI; permission-specific static typing remains outstanding.
 - [ ] Desktop local development server (no paid hosting, explicit device pairing and authenticated access). **In progress:** ephemeral local HTTPS server, exact certificate pin and token, bounded file/requests, Android preview pairing and explicit refresh; device interoperability pending.
 - [ ] Live hot reload for development packages without repatching; opt-in developer mode, isolation from production trust and reviewed permissions. **In progress:** desktop browser preview can watch an explicitly selected local package and refresh the editor, resetting trust and mock state on each edit. Paired Android preview can manually refresh the selected desktop file without repatching; installed-package hot reload remains outstanding.
 - [ ] JavaScript console with real-time local logs/errors and filtering; no unrestricted eval into Spotify. **In progress:** native attached-view log console with per-add-on and search filters; no remote console or eval.
 - [ ] Add-on profiler for execution duration, memory/resource usage where measurable, failures and dropped events. **In progress:** local per-package elapsed timing, failure counts and busy-worker drop counter; memory/CPU sampling pending.
 - [ ] Add-on templates and scaffolding CLI with example manifests, validation and tests. **In progress:** counter/notifier/library templates, basic validation and Node regression tests added.
-- [ ] API documentation website with complete reference, migration guide, permissions and examples. **In progress:** static API 1–9 version/permission reference, example and migration notes, links to detailed SDK; deployment and exhaustive method documentation pending.
+- [ ] API documentation website with complete reference, migration guide, permissions and examples. **In progress:** static API 1–11 version/permission reference, example and migration notes, links to detailed SDK; deployment and exhaustive method documentation pending.
 - [ ] Browser-based emulator for supported add-on APIs, fixtures and native UI approximations; clearly distinguish simulated from device behavior. **In progress:** loopback-only browser preview, trusted local scripts, mock events, local storage and native page approximations; version-aware simulation and validated packing added; full parity and device validation remain outstanding.
 - [ ] Developer test harness with deterministic event replay and sandbox/output validation. **In progress:** explicit trusted-local-only Node simulation; Android sandbox equivalence and output validation remain outstanding.
 

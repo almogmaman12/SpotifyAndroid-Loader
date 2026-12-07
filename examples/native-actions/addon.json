@@ -1,0 +1,49 @@
+{
+  "api": 11,
+  "runtime": "javascript-v11",
+  "id": "native-actions-test",
+  "name": "Native Actions Test",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "ui.actions",
+    "ui.pages",
+    "storage.local",
+    "logs.write"
+  ],
+  "actions": [
+    {
+      "key": "home",
+      "label": "Test Home action",
+      "surface": "home"
+    },
+    {
+      "key": "track",
+      "label": "Save selected track",
+      "surface": "track"
+    },
+    {
+      "key": "playlist",
+      "label": "Save selected playlist",
+      "surface": "playlist"
+    },
+    {
+      "key": "playing",
+      "label": "Save current track",
+      "surface": "nowPlaying"
+    }
+  ],
+  "pages": [
+    {
+      "title": "Action result",
+      "rows": [
+        {
+          "type": "value",
+          "key": "last",
+          "label": "Last selection"
+        }
+      ]
+    }
+  ],
+  "script": "Spotify.Events.on('surfaceAction',e=>{Spotify.Storage.set('last',e.surface+': '+(e.targetUri||'Home'));Spotify.Logs.info('Selected '+e.actionKey);});"
+}

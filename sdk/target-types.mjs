@@ -10,7 +10,7 @@ const part=(value,start,end)=>{
     if(i<0||j<0)throw Error("Type anchor missing: "+start);return value.slice(i,j);
 };
 export function targetTypes(api){
-    if(!Number.isInteger(api)||api<1||api>10)throw Error("API must be an integer 1–10");
+    if(!Number.isInteger(api)||api<1||api>11)throw Error("API must be an integer 1–11");
     const track=["readonly uri: string"];
     if(api>=2)track.push("readonly name?: string","readonly artist?: string","readonly album?: string","readonly artistUris?: readonly string[]");
     if(api>=4)track.push("readonly contextUri?: string","readonly trackChanged?: boolean","readonly contextChanged?: boolean");
@@ -18,9 +18,11 @@ export function targetTypes(api){
     if(api>=6)track.push("readonly trackUid?: string","readonly occurrenceChanged?: boolean");
     if(api>=7)track.push("readonly actionKey?: string");
     if(api>=9)track.push("readonly playbackChanged?: boolean","readonly queueChanged?: boolean");
+    if(api>=11){if(!track.includes("readonly actionKey?: string"))track.push("readonly actionKey?: string");track.push("readonly surface?: 'track' | 'artist' | 'playlist' | 'home' | 'nowPlaying'","readonly targetUri?: string");}
     const events=["trackChanged"];
     if(api>=4)events.push("contextChanged");if(api>=5)events.push("startup","timer");
     if(api>=6)events.push("occurrenceChanged");if(api>=7)events.push("pageAction");if(api>=9)events.push("playbackChanged","queueChanged");
+    if(api>=11)events.push("surfaceAction");
     const player=["currentTrack(): SpotifyTrack"];
     if(api>=3)player.push("skipNext(): void");
     if(api>=4)player.push("state(): { readonly track: SpotifyTrack; readonly contextUri: string | null }","playContext(uri: string): void");
