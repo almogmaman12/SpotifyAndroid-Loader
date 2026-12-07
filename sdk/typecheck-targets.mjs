@@ -3,7 +3,7 @@ import { mkdtempSync,writeFileSync,rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { targetTypes } from "./target-types.mjs";
+import { targetTypes,manifestTypes } from "./target-types.mjs";
 const dir=mkdtempSync(join(tmpdir(),"loader-types-"));
 const cases=[
     [1,"Spotify.Player.currentTrack().uri; Spotify.Notifications.toast('test');","Spotify.Storage.get('x');"],
@@ -26,5 +26,23 @@ try{
         if(result.error)throw result.error;
         if(result.status!==0)throw Error("Type check failed for API "+api+"\n"+result.stdout+result.stderr);
     }
-    console.log("All eleven API type-check targets passed.");
+    const scopedCases=[
+        [["logs.write","volume.write","library.tracks","events.playback","queue.read"],
+            "Spotify.Logs.info('ok'); Spotify.Volume.set(500); Spotify.Library.likedSongs(); Spotify.Events.on('queueChanged',()=>{});",
+            ["Spotify.Storage.get('x');","Spotify.Volume.get();","Spotify.Library.snapshot();","Spotify.Player.timeline();","Spotify.Events.on('timer',()=>{});","Spotify.Events.on('playbackChanged',()=>{});","Spotify.Player.pause();"]],
+        [["timeline.read","events.playback","player.skip","ui.pages","player.transport"],
+            "Spotify.Player.pause(); Spotify.Player.skipNext(); Spotify.Player.timeline(); Spotify.Events.on('playbackChanged',()=>{});",
+            ["Spotify.Queue.snapshot();","Spotify.Player.playContext('spotify:playlist:x');","Spotify.Events.on('queueChanged',()=>{});","Spotify.Events.on('surfaceAction',()=>{});"]],
+        [[], "Spotify.Player.currentTrack(); Spotify.Settings.get('x');",
+            ["Spotify.Notifications.toast('test');","Spotify.Storage.set('x','y');","Spotify.Player.skipNext();","Spotify.Events.on('pageAction',()=>{});"]]
+    ];
+    for(const [i,[permissions,valid,invalid]] of scopedCases.entries()){
+        const types=join(dir,"scoped"+i+".d.ts"),script=join(dir,"scoped"+i+".ts");
+        writeFileSync(types,manifestTypes(JSON.stringify({api:11,runtime:"javascript-v11",id:"scope-test",name:"Scope Test",version:1,permissions:["player.read",...permissions],script:"void 0;"})));
+        writeFileSync(script,valid+"\n"+invalid.map(line=>"// @ts-expect-error Undeclared permission\n"+line).join("\n")+"\n");
+        const result=spawnSync(process.argv[2]||"tsc",["--noEmit","--strict","--target","ES2020","--lib","ES2020",types,script],{encoding:"utf8",shell:process.platform==="win32"});
+        if(result.error)throw result.error;
+        if(result.status!==0)throw Error("Manifest type check failed for case "+i+"\n"+result.stdout+result.stderr);
+    }
+    console.log("All eleven API targets and manifest-scoped type-check fixtures passed.");
 }finally{rmSync(dir,{recursive:true,force:true});}
