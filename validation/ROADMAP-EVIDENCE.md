@@ -30,6 +30,12 @@ Snapshot: source at `2fb03c4` on `main` (development bundle **1.9.16**, API 22).
 
 An implementation commit, ABI inspection, mock test, CI build, and UI action acknowledgement are separate evidence. In particular, a native write is only verified by the resulting Spotify state; a queue or lyrics read needs comparison against Spotify itself under the supported conditions.
 
+### Exact manager update and additional coverage
+
+- GitHub Check run 47932212382 for `748d9a9` passed and produced the tested patch artifact. Patch SHA-256 `69c5c64138ad2ee0d429bb51a378fc19a1f42970d5352bae12ad3fda8dd882e7`. On the same Android 13, WebView and Spotify build, in-place installation retained the first-install timestamp, 13 enabled and installed add-ons, and both test values. Android Back from fixture permissions returned to the fixture controls; toolbar Back returned from the controls to Installed. This tested key navigation, not every gesture or Android version.
+- On that exact installation, Installed > Active pages opened the dashboard; the disposable fixture opened its full page and Quick panel displayed the saved marker and enabled action. Close returned to the fixture's full page.
+- The preceding engineering installation also opened the official and project saved catalogs; a cached candidate's details explicitly required refreshing online before installation or update review. Without changing network configuration, this checks the cached UI, not full offline operation. At Android font scale 1.3 all manager tabs and tested controls were reachable, and the original 1.0 setting was restored. TalkBack and other display sizes remain open. The first in-app local backup was created and listed without overwriting any prior snapshot; backup restore and corruption tests remain isolated-only.
+
 ## Open milestone checks
 
 | Milestone | Concrete open scope | Evidence / test entry point |
