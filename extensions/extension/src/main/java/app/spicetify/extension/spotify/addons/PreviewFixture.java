@@ -58,6 +58,7 @@ public final class PreviewFixture {
                 if(addon.api>=19&&addon.permissions.contains("playlist.edit")&&read.source.equals("playlist"))t.getJSONObject("nativeListPage").getJSONArray("items").getJSONObject(0).put("editToken","0".repeat(64));}
         }
         // Unavailable native data remains absent: don't fake playlist/library shapes or availability.
+        if(addon.api>=22&&addon.permissions.contains("lyrics.read")&&event.startsWith("pageAction:"))t.put("lyricsLine",new JSONObject().put("source","spotifyRenderedLyrics").put("startMs",1000).put("nextStartMs",3000).put("positionMs",2000).put("text","Synthetic sample line"));
         return t;
     }
     static JSONObject output(ScriptResult result,String event)throws JSONException{

@@ -3,7 +3,7 @@ import {parseStrictObject} from "./strict-json.mjs";
 const track=/^spotify:track:[A-Za-z0-9]{22}$/;
 const target=(surface,uri)=>surface==="home"?uri==="":typeof uri==="string"&&
     (surface==="nowPlaying"?track.test(uri):new RegExp("^spotify:"+surface+":[A-Za-z0-9]{22}$").test(uri));
-const fields=new Set(["event","uri","name","artist","album","artistUris","trackChanged","contextChanged","occurrenceChanged","contextUri","trackUid","actionKey","surface","targetUri","playbackChanged","queueChanged","playlist","playlistScan","library","extendedLibrary","likedTracks","volume","timeline","queue","nativeState","nativeQueue","networkResponse","nativeListPage"]);
+const fields=new Set(["event","uri","name","artist","album","artistUris","trackChanged","contextChanged","occurrenceChanged","contextUri","trackUid","actionKey","surface","targetUri","playbackChanged","queueChanged","playlist","playlistScan","library","extendedLibrary","likedTracks","volume","timeline","queue","nativeState","nativeQueue","networkResponse","nativeListPage","lyricsLine"]);
 const own=(v,k)=>Object.hasOwn(v,k);
 const plain=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
 const fail=message=>{throw Error("Invalid replay scenario: "+message);};
@@ -42,6 +42,7 @@ export function validateScenario(raw,pkg){
         }else if(own(e,"playbackChanged")||own(e,"queueChanged"))fail("unexpected media change flags");
         if(own(e,"nativeListPage")&&(e.event!=="pageAction"||!has("native.pages.read")||!plain(e.nativeListPage)||!(pkg.pageReads||[]).some(r=>r.action===e.actionKey&&r.source===e.nativeListPage.source&&r.limit===e.nativeListPage.limit)||!Number.isInteger(e.nativeListPage.offset)||e.nativeListPage.offset<0||e.nativeListPage.offset>100000||!Array.isArray(e.nativeListPage.items)||e.nativeListPage.items.length>e.nativeListPage.limit))fail("invalid synthetic native page");
         if(own(e,"nativeListPage")&&e.nativeListPage.items.some(row=>row&&own(row,"editToken")&&(pkg.api<19||!has("playlist.edit")||e.nativeListPage.source!=="playlist"||typeof row.editToken!=="string"||!/^[a-f0-9]{64}$/.test(row.editToken))))fail("invalid synthetic edit token");
+        if(own(e,"lyricsLine")){const l=e.lyricsLine;if(e.event!=="pageAction"||pkg.api<22||!has("lyrics.read")||!plain(l)||Object.keys(l).length!==5||l.source!=="spotifyRenderedLyrics"||!Number.isInteger(l.startMs)||l.startMs<0||!Number.isInteger(l.positionMs)||l.positionMs<l.startMs||l.positionMs>999999999||!(l.nextStartMs===null||Number.isInteger(l.nextStartMs)&&l.nextStartMs>l.positionMs&&l.nextStartMs<=999999999)||typeof l.text!=="string"||l.text.length>240)fail("invalid synthetic lyrics line");}
         if(own(e,"networkResponse")&&(e.event!=="pageAction"||!has("network.get")||!(pkg.resources||[]).some(r=>r.action===e.actionKey)||typeof e.networkResponse!=="string"||Buffer.byteLength(e.networkResponse)>8192))fail("invalid synthetic network response");
         if(own(e,"nativeQueue")&&e.event!=="pageAction")fail("native queue is page-action only");
         // Nested snapshot payloads are synthetic, not a validator of native wire data.

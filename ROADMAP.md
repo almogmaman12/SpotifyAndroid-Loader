@@ -4,7 +4,7 @@ This is the project's living roadmap. All development is on `main`; use small, r
 
 **Last reviewed:** 2026-12-07  
 **Published and device-tested baseline:** Loader 0.8 / bundle 1.8.0 (first API 5 preview).  
-**Current work:** bundle 1.9.14 / API 21 development, with manual-only updates, native UI, developer preview, marketplace schema 3, recovery, permissions and dependencies. Latest verified device baseline remains 0.8.
+**Current work:** bundle 1.9.15 / API 22 development, with manual-only updates, native UI, developer preview, marketplace schema 3, recovery, permissions and dependencies. Latest verified device baseline remains 0.8.
 **Release gates:** [Check workflow](../../actions/workflows/check.yml) · [Publish preview](../../actions/workflows/release.yml) · [Releases](../../releases).
 
 ## Ground rules
@@ -241,3 +241,5 @@ For every task, record its implementation commit, automated test result and devi
 **API 21 empty playlist creation:** distinct permission, explicit reviewed name and native confirmation, verified fresh rootlist create request with no arbitrary account/folder/visibility/clone parameters. Bounded local admission and no retries. Positive status plus ordinary created URI required for host success toast. SDK, ABI and fixture tests added. No creation performed on a real account yet; actual visibility/defaults and response semantics require device testing.
 
 **Installed developer hot reload (read-only development session):** explicit paired PC approval for script-only changes of the same enabled installed manifest, real permitted events/settings and temporary in-memory storage. No installation, persistence, notifications, network scopes or write commands. Foreground-only, stops at pairing expiry, safe mode/revision change, manifest mismatch, connection failure or user stop. Original package/data unchanged. Runtime/session generation tests added; real-device lifecycle and layout verification pending. Full write-capable production hot reload is intentionally not supported under the manual update policy.
+
+**API 22 native lyrics observation:** optional verified render-state observer, explicit page action and one current line from matching local playback and positively uncapped line-synced model, short-lived weak reference. No service request, cap override, preview lines or export API. Scoped SDK and synthetic fixture/tests added. Device availability and timing unverified.

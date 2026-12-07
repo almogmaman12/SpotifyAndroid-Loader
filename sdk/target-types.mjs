@@ -11,7 +11,7 @@ const part=(value,start,end)=>{
     if(i<0||j<0)throw Error("Type anchor missing: "+start);return value.slice(i,j);
 };
 function generate(api,manifest){
-    if(!Number.isInteger(api)||api<1||api>21)throw Error("API must be an integer 1–21");
+    if(!Number.isInteger(api)||api<1||api>22)throw Error("API must be an integer 1–22");
     const has=scope=>!manifest||manifest.permissions.includes(scope);
     const track=["readonly uri: string"];
     if(api>=2)track.push("readonly name?: string","readonly artist?: string","readonly album?: string","readonly artistUris?: readonly string[]");
@@ -53,6 +53,7 @@ function generate(api,manifest){
     if(api>=6)members.push(line("Volume"));
     if(api>=8)members.push(api>=15?line("Queue"):api>=14?part(line("Queue"),"readonly Queue:","; remove(")+" };":api>=12?part(line("Queue"),"readonly Queue:","; add(")+" };":part(line("Queue"),"readonly Queue:","; nativeSnapshot():")+" };");
     if(api>=17)members.push(line("Network"));
+    if(api>=22)members.push(line("Lyrics"));
     if(api>=18)members.push(api>=19&&has("playlist.edit")?line("Lists"):line("Lists").replace(";readonly editToken?:string",""));
     const header="// Generated for javascript-v"+api+". Permissions remain separately enforced at runtime.\ninterface SpotifyTrack { "+track.join("; ")+"; }\n";
     const body=members.join("\n    ");
@@ -92,6 +93,7 @@ function generate(api,manifest){
     if(api>=6)pick("Volume",[...(has("volume.read")?["get"]:[]),...(has("volume.write")?["set"]:[])]);
     if(api>=8)pick("Queue",[...(has("queue.read")?["snapshot"]:[]),...(api>=12&&has("native.queue")?["nativeSnapshot"]:[]),...(api>=14&&has("native.queue.add")?["add"]:[]),...(api>=15&&has("native.queue.edit")?["remove","move"]:[])]);
     if(api>=17&&has("network.get"))pick("Network",["response"]);
+    if(api>=22&&has("lyrics.read"))pick("Lyrics",["currentLine"]);
     if(api>=18&&has("native.pages.read"))pick("Lists",["page"]);
     return "// Manifest-scoped capabilities; re-generate after changing API or permissions.\n"+header+"interface SpotifyCapabilityTypes {\n    "+body+"\n}\ndeclare const Spotify: {\n    "+visible.join("\n    ")+"\n};\n";
 }

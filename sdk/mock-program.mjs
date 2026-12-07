@@ -94,6 +94,7 @@ return `(function(){'use strict';
         if(typeof name!=="string"||name.length>80||!name.trim()||name!==name.trim()||/[\\x00-\\x1f\\x7f]/.test(name))throw Error("Invalid playlist name");
         commands.push(["transport","playlistCreate:"+name]);
     });
+    if(api>=22)sdk.Lyrics={currentLine:guard("lyrics.read",()=>sample.event==="pageAction"&&sample.lyricsLine?freeze(sample.lyricsLine):null)};
     const Spotify=freeze(sdk);
     (function(Spotify){'use strict';\n${p.script}\n})(Spotify);
     for(const [e,fn] of listeners)if(e==='trackChanged'?sample.trackChanged!==false:e==='contextChanged'?track.contextChanged===true:e==='occurrenceChanged'?track.occurrenceChanged===true:e==='playbackChanged'?sample.event==='mediaChanged'&&track.playbackChanged===true:e==='queueChanged'?sample.event==='mediaChanged'&&track.queueChanged===true:e===sample.event)fn(track);

@@ -227,6 +227,15 @@ val extensionsPatch = bytecodePatch(
             throw PatchException("Spotify extensions ABI changed: $SHUFFLE_BUTTON. Use the verified Spotify 9.2.4.2644 APK.")
         }
 
+        // Optional lyrics observation: only the verified state read in the lyrics renderer.
+        // The renderer remains untouched if the exact instruction sequence is unavailable.
+        val lyricsRenderer = classDefByOrNull("Lp/fcg0;")?.methods?.singleOrNull { it.name == "invoke" && it.parameterTypes == listOf("Ljava/lang/Object;", "Ljava/lang/Object;") }
+        val lyricInstructions = lyricsRenderer?.implementation?.instructions?.toList()
+        if (lyricInstructions != null && isLyricsObservation(lyricInstructions)) {
+            mutableClassDefBy("Lp/fcg0;").methods.single { it.name == "invoke" && it.parameterTypes == listOf("Ljava/lang/Object;", "Ljava/lang/Object;") }
+                .addInstructions(1298, "invoke-static {v13, v8}, Lapp/spicetify/extension/spotify/extensions/NativeLyrics;->observe(Ljava/lang/Object;Ljava/lang/Object;)V")
+        }
+
         // M1: the list menu, which playlists and Liked Songs open, gets one more item provider. v4 holds
         // the providers until 4 stores them.
         val listMenu = mutableClassDefBy(LIST_MENU).methods.single {
@@ -505,4 +514,16 @@ internal fun shutdownHookIndex(instructions: List<Instruction>): Int? {
             callsNativeRouter(call, "deinitializeScheduling") && (call as FiveRegisterInstruction).registerCount == 1 &&
             call.registerC == (load as TwoRegisterInstruction).registerA
     }
+}
+
+/** Match the actual state read and the later authorized rendering path before inserting a read-only observer. */
+internal fun isLyricsObservation(instructions: List<Instruction>): Boolean {
+    val state = instructions.getOrNull(1297)
+    val rendered = instructions.getOrNull(1472)
+    return isHookSite(state, Opcode.IGET_OBJECT, "Lp/k0i0;->e:Lp/ush0;") &&
+        (state as TwoRegisterInstruction).registerA == 8 && state.registerB == 13 &&
+        isHookSite(rendered, Opcode.IGET_OBJECT, "Lp/qsh0;->a:Lp/qyh;") &&
+        (rendered as TwoRegisterInstruction).registerA == 0 && rendered.registerB == 8 &&
+        isHookSite(instructions.getOrNull(1473), Opcode.IGET_OBJECT, "Lp/qyh;->a:Lp/akh0;") &&
+        isHookSite(instructions.getOrNull(1474), Opcode.IGET_OBJECT, "Lp/akh0;->a:Ljava/util/List;")
 }

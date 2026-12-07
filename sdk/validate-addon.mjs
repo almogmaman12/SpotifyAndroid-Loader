@@ -8,9 +8,9 @@ export function validate(raw){
     const p=parseStrictObject(raw);
     if(!p||typeof p!=="object"||Array.isArray(p))fail("Expected package object");
     const text=(v,max)=>typeof v==="string"&&v.trim().length>0&&v.length<=max&&!/\p{C}/u.test(v);
-    if(!Number.isInteger(p.api)||p.api<1||p.api>21||!(p.runtime==="javascript-v"+p.api||(p.api===1&&p.runtime==="rules-v1")))fail("Unsupported runtime");
+    if(!Number.isInteger(p.api)||p.api<1||p.api>22||!(p.runtime==="javascript-v"+p.api||(p.api===1&&p.runtime==="rules-v1")))fail("Unsupported runtime");
     if(typeof p.id!=="string"||!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(p.id||"")||!text(p.name,80)||!Number.isInteger(p.version)||p.version<1||p.version>2147483647)fail("Invalid identity/version");
-    const scopes={ "player.read":1,"notifications.show":1,"storage.local":2,"logs.write":2,"player.skip":3,"player.play":4,"playlist.read":4,"library.read":5,"events.timer":5,"library.tracks":6,"volume.read":6,"volume.write":6,"ui.pages":7,"timeline.read":8,"queue.read":8,"player.transport":8,"events.playback":9,"ui.theme":10,"ui.actions":11,"native.state":12,"native.queue":12,"events.nativeState":13,"native.options.write":14,"native.queue.add":14,"native.queue.edit":15,"playlist.add":16,"network.get":17,"native.pages.read":18,"playlist.edit":19,"playlist.create":21 };
+    const scopes={ "player.read":1,"notifications.show":1,"storage.local":2,"logs.write":2,"player.skip":3,"player.play":4,"playlist.read":4,"library.read":5,"events.timer":5,"library.tracks":6,"volume.read":6,"volume.write":6,"ui.pages":7,"timeline.read":8,"queue.read":8,"player.transport":8,"events.playback":9,"ui.theme":10,"ui.actions":11,"native.state":12,"native.queue":12,"events.nativeState":13,"native.options.write":14,"native.queue.add":14,"native.queue.edit":15,"playlist.add":16,"network.get":17,"native.pages.read":18,"playlist.edit":19,"playlist.create":21,"lyrics.read":22 };
     if(!Array.isArray(p.permissions)||new Set(p.permissions).size!==p.permissions.length||!p.permissions.includes("player.read")||p.permissions.some(x=>typeof x!=="string"||!Object.hasOwn(scopes,x)||scopes[x]>p.api))fail("Invalid permissions");
     if(p.permissions.includes("events.playback")&&!p.permissions.some(x=>x==="timeline.read"||x==="queue.read"))fail("Playback events require timeline.read or queue.read");
     if(p.permissions.includes("player.transport")&&!p.permissions.includes("ui.pages"))fail("Transport requires ui.pages");
@@ -140,6 +140,7 @@ export function validate(raw){
         }
     }
     if(p.permissions.includes("playlist.edit")&&(!p.permissions.includes("playlist.read")||!p.permissions.includes("native.pages.read")||!p.permissions.includes("ui.pages")||!(p.pageReads||[]).some(r=>r.source==="playlist")))fail("Playlist editing requires a declared native playlist page");
+    if(p.permissions.includes("lyrics.read")&&(!p.permissions.includes("ui.pages")||!p.permissions.includes("timeline.read")||p.permissions.some(x=>["network.get","player.skip","player.play","player.transport","volume.write","native.options.write","native.queue.add","native.queue.edit","playlist.add","playlist.edit","playlist.create"].includes(x))))fail("Lyrics requires ui.pages, timeline.read and read-only offline scopes");
     if(p.permissions.includes("playlist.create")&&!p.permissions.includes("ui.pages"))fail("Playlist creation requires ui.pages");
     return p;
 }
