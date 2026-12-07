@@ -1,0 +1,32 @@
+{
+  "events": [
+    {
+      "event": "pageAction",
+      "uri": "spotify:track:0000000000000000000001",
+      "name": "Synthetic track",
+      "actionKey": "sampleState",
+      "nativeState": {
+        "source": "spotifyContextPlayer",
+        "positionMs": 65000,
+        "durationMs": 130000,
+        "playing": true,
+        "paused": false,
+        "buffering": false,
+        "shuffle": false,
+        "repeatTrack": false,
+        "repeatContext": true
+      }
+    },
+    {
+      "event": "pageAction",
+      "uri": "spotify:track:0000000000000000000001",
+      "actionKey": "sampleQueue",
+      "nativeQueue": null
+    },
+    {
+      "event": "pageAction",
+      "uri": "spotify:track:0000000000000000000001",
+      "actionKey": "clear"
+    }
+  ]
+}

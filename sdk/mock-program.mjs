@@ -41,8 +41,9 @@ return `(function(){'use strict';
     if(api>=12){sdk.Player.nativeState=guard("native.state",()=>track.nativeState||null);sdk.Queue.nativeSnapshot=guard("native.queue",()=>track.nativeQueue||null);}
     const Spotify=freeze(sdk);
     (function(Spotify){'use strict';\n${p.script}\n})(Spotify);
-    for(const [e,fn] of listeners)if(e==='trackChanged'?sample.trackChanged!==false:e==='contextChanged'?track.contextChanged:e==='occurrenceChanged'?track.occurrenceChanged:e==='playbackChanged'?track.playbackChanged:e==='queueChanged'?track.queueChanged:e===sample.event)fn(track);
-    if(Object.keys(data).length>32||JSON.stringify(data).length>8192)throw Error('Storage quota exceeded');
+    for(const [e,fn] of listeners)if(e==='trackChanged'?sample.trackChanged!==false:e==='contextChanged'?track.contextChanged===true:e==='occurrenceChanged'?track.occurrenceChanged===true:e==='playbackChanged'?sample.event==='mediaChanged'&&track.playbackChanged===true:e==='queueChanged'?sample.event==='mediaChanged'&&track.queueChanged===true:e===sample.event)fn(track);
+    const utf8Bytes=s=>{let n=0;for(const c of s){const v=c.codePointAt(0);n+=v<=127?1:v<=2047?2:v<=65535?3:4;}return n;};
+    if(Object.keys(data).length>32||utf8Bytes(JSON.stringify(data))>8192)throw Error('Storage quota exceeded');
     if(commands.length>1)throw Error("One native command per event");
     const applied=commands.filter(c=>Array.isArray(c)&&c[0]==="transport"?sample.event==="pageAction":sample.event==="state");
     return JSON.stringify({storage:data,toast,log,commands:applied,ignoredRequests:commands.filter(c=>!applied.includes(c))});
