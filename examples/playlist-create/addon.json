@@ -1,0 +1,58 @@
+{
+  "api": 21,
+  "runtime": "javascript-v21",
+  "id": "playlist-create-test",
+  "name": "Playlist Create Test",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "ui.pages",
+    "storage.local",
+    "playlist.create"
+  ],
+  "settings": [
+    {
+      "key": "name",
+      "label": "New playlist name",
+      "type": "text",
+      "default": "Loader disposable test"
+    }
+  ],
+  "pages": [
+    {
+      "title": "Create a disposable playlist",
+      "rows": [
+        {
+          "type": "info",
+          "label": "Empty playlist",
+          "text": "Creates one empty playlist in your current account using Spotify's normal visibility defaults. Native confirmation is required."
+        },
+        {
+          "type": "setting",
+          "key": "name"
+        },
+        {
+          "type": "action",
+          "key": "review",
+          "label": "Review name"
+        },
+        {
+          "type": "value",
+          "key": "name",
+          "label": "Reviewed name"
+        },
+        {
+          "type": "action",
+          "key": "create",
+          "label": "Request creation"
+        },
+        {
+          "type": "value",
+          "key": "status",
+          "label": "Status"
+        }
+      ]
+    }
+  ],
+  "script": "Spotify.Events.on('pageAction',t=>{\n  if(t.actionKey==='review'){\n    Spotify.Storage.remove('name');Spotify.Storage.remove('uid');Spotify.Storage.remove('track');\n    const name=Spotify.Settings.get('name');\n    if(typeof name!=='string'||!name.trim()||name!==name.trim()||name.length>80||!t.trackUid){\n      Spotify.Storage.set('status','Enter a valid playlist name and play a local track.');return;\n    }\n    Spotify.Storage.set('name',name);Spotify.Storage.set('uid',t.trackUid);Spotify.Storage.set('track',t.uri);\n    Spotify.Storage.set('status','Review the name, then request native confirmation.');\n  }else if(t.actionKey==='create'){\n    const name=Spotify.Storage.get('name');\n    if(name&&name===Spotify.Settings.get('name')&&t.trackUid&&t.trackUid===Spotify.Storage.get('uid')&&t.uri===Spotify.Storage.get('track')){\n      Spotify.Playlists.create(name);Spotify.Storage.set('status','Native confirmation requested. Check Your Library before another attempt.');\n    }else Spotify.Storage.set('status','Review missing or stale. Review again.');\n    for(const k of ['name','uid','track'])Spotify.Storage.remove(k);\n  }\n});\n"
+}

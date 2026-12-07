@@ -1,0 +1,24 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {runInNewContext} from "node:vm";
+import {validate} from "./validate-addon.mjs";
+import {mockProgram} from "./mock-program.mjs";
+import {manifestTypes,targetTypes} from "./target-types.mjs";
+const p=validate(readFileSync("examples/playlist-create/addon.json","utf8"));
+const event={uri:"spotify:track:0000000000000000000001",trackUid:"one",event:"pageAction",trackChanged:false};
+const run=(pkg,e,storage={})=>JSON.parse(runInNewContext(mockProgram(pkg,e,storage),{}, {timeout:1000}));
+test("playlist creation is separate from playlist reading and requires review",()=>{
+    const reviewed=run(p,{...event,actionKey:"review"});assert.equal(reviewed.storage.name,"Loader disposable test");assert.deepEqual(reviewed.commands,[]);
+    const requested=run(p,{...event,actionKey:"create"},reviewed.storage);
+    assert.deepEqual(requested.commands,[["transport","playlistCreate:Loader disposable test"]]);assert.equal(requested.storage.name,undefined);
+    assert.deepEqual(run(p,{...event,actionKey:"create"},requested.storage).commands,[]);
+    assert.deepEqual(run(p,{...event,actionKey:"create",trackUid:"changed"},reviewed.storage).commands,[]);
+    assert.throws(()=>run({...p,script:"Spotify.Playlists.create('Test');"},{...event,event:"timer"}),/Explicit page action/);
+    for(const name of [""," "," x","x ","x".repeat(81),"a\nb"])assert.throws(()=>run({...p,script:"Spotify.Playlists.create("+JSON.stringify(name)+");"},event),/Invalid playlist name/);
+    const visible=manifestTypes(JSON.stringify(p)).split("declare const Spotify:")[1];
+    assert.match(visible,/"create"/);assert.doesNotMatch(visible,/"current"|"page"\s*\|/);
+    assert.doesNotMatch(targetTypes(20),/create\(name:/);
+    assert.throws(()=>validate(JSON.stringify({...p,api:20,runtime:"javascript-v20"})));
+    assert.throws(()=>validate(JSON.stringify({...p,permissions:p.permissions.filter(x=>x!=="ui.pages")})));
+});

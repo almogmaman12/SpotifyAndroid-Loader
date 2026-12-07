@@ -67,6 +67,10 @@ final class ScriptResult {
             if(addon.api>=16&&addon.permissions.contains("playlist.add")&&addon.permissions.contains("playlist.read")&&addon.permissions.contains("ui.pages"))allowed|=transport.matches("playlistAdd:spotify:playlist:[A-Za-z0-9]{22}:spotify:track:[A-Za-z0-9]{22}");
             if(addon.api>=19&&addon.permissions.contains("playlist.edit")&&addon.permissions.contains("playlist.read")&&addon.permissions.contains("native.pages.read")&&addon.permissions.contains("ui.pages"))allowed|=transport.matches("(playlistRemove|playlistMoveEnd):(0|[1-9][0-9]{0,4}|100000):spotify:track:[A-Za-z0-9]{22}:[a-f0-9]{64}");
             if(addon.api>=20&&addon.permissions.contains("playlist.edit")&&addon.permissions.contains("playlist.read")&&addon.permissions.contains("native.pages.read")&&addon.permissions.contains("ui.pages"))allowed|=transport.matches("playlistMoveBefore:(0|[1-9][0-9]{0,4}|100000):spotify:track:[A-Za-z0-9]{22}:[a-f0-9]{64}:(0|[1-9][0-9]{0,4}|100000):spotify:track:[A-Za-z0-9]{22}:[a-f0-9]{64}");
+            if(addon.api>=21&&addon.permissions.contains("playlist.create")&&addon.permissions.contains("ui.pages")&&transport.startsWith("playlistCreate:")){
+                String name=transport.substring("playlistCreate:".length());
+                allowed|=name.length()>=1&&name.length()<=80&&name.equals(name.trim())&&name.codePoints().anyMatch(c->!Character.isWhitespace(c)&&!Character.isSpaceChar(c));
+            }
             if(!allowed||skip||!play.isEmpty()||volume!=null)throw new JSONException("Invalid transport command");
         }
         String toast = text(obj, "toast", 120);

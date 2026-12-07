@@ -12,11 +12,12 @@ final class NativeWriteRequest {
         if(NativeQueueEdit.validCommand(command))return "native.queue.edit";
         if(PlaylistAppend.validCommand(command))return "playlist.add";
         if(PlaylistEdit.parse(command)!=null)return "playlist.edit";
+        if(PlaylistCreate.name(command)!=null)return "playlist.create";
         return null;
     }
     static NativeWriteRequest build(String command){
         String scope=scope(command);
-        if(scope==null||"native.queue.edit".equals(scope)||"playlist.add".equals(scope)||"playlist.edit".equals(scope))throw new IllegalArgumentException("Unsupported request without fresh queue");
+        if(scope==null||"native.queue.edit".equals(scope)||"playlist.add".equals(scope)||"playlist.edit".equals(scope)||"playlist.create".equals(scope))throw new IllegalArgumentException("Unsupported request without fresh queue");
         Wire.Writer body=new Wire.Writer(),options=new Wire.Writer();
         // CommandOptions.only_for_local_device. Never set override_restrictions.
         options.bool(2,true);

@@ -25,7 +25,8 @@ const cases=[
     [17,"Spotify.Network.response()?.slice(0,20);","Spotify.Lists.page();"],
     [18,"Spotify.Lists.page()?.items[0]?.uri;","Spotify.Playlists.removeReviewed(0,'x','y');"],
     [19,"Spotify.Lists.page()?.items[0]?.editToken; Spotify.Playlists.removeReviewed(0,'x','y'); Spotify.Playlists.moveReviewedToEnd(0,'x','y');","Spotify.Playlists.moveReviewedBefore(0,'x','y',1,'x','z');"],
-    [20,"Spotify.Playlists.moveReviewedBefore(0,'x','y',1,'x','z');","Spotify.Playlists.moveReviewedBefore(0,'x','y',1,'x');"]
+    [20,"Spotify.Playlists.moveReviewedBefore(0,'x','y',1,'x','z');","Spotify.Playlists.create('Test');"],
+    [21,"Spotify.Playlists.create('Disposable test playlist');","Spotify.Playlists.create(123);"]
 ];
 try{
     for(const [api,valid,invalid] of cases){
@@ -53,5 +54,5 @@ try{
         if(result.error)throw result.error;
         if(result.status!==0)throw Error("Manifest type check failed for case "+i+"\n"+result.stdout+result.stderr);
     }
-    console.log("All twenty API targets and manifest-scoped type-check fixtures passed.");
+    console.log("All twenty-one API targets and manifest-scoped type-check fixtures passed.");
 }finally{rmSync(dir,{recursive:true,force:true});}

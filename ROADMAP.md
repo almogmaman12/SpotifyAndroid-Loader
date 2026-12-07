@@ -4,7 +4,7 @@ This is the project's living roadmap. All development is on `main`; use small, r
 
 **Last reviewed:** 2026-12-07  
 **Published and device-tested baseline:** Loader 0.8 / bundle 1.8.0 (first API 5 preview).  
-**Current work:** bundle 1.9.13 / API 20 development, with manual-only updates, native UI, developer preview, marketplace schema 3, recovery, permissions and dependencies. Latest verified device baseline remains 0.8.
+**Current work:** bundle 1.9.14 / API 21 development, with manual-only updates, native UI, developer preview, marketplace schema 3, recovery, permissions and dependencies. Latest verified device baseline remains 0.8.
 **Release gates:** [Check workflow](../../actions/workflows/check.yml) · [Publish preview](../../actions/workflows/release.yml) · [Releases](../../releases).
 
 ## Ground rules
@@ -237,3 +237,5 @@ For every task, record its implementation commit, automated test result and devi
 **API 20 playlist repositioning:** move one reviewed occurrence before another reviewed occurrence at a separate offset. Explicit native confirmation, two fresh permission-checked reads, matching content signature and total, exact tokens and distinct row IDs. Native before-field ABI guard, fixture and regression tests. This supports widely separated offsets within the declared settings range; no bulk move or server-side atomic revision guarantee. Device semantics still need testing.
 
 **Stable evidence gate:** publish exact validation manifest and pending report template with each new preview; verify downloaded release assets byte-for-byte before updating sources. Stable workflow requires reviewed version-bound report on main, exact source/tag and artifact hashes, full fixture coverage and actual observations for every required PASS. Any FAIL blocks. Optional/unlisted omitted checks require reasons, listed candidates require PASS. No stable publication or fabricated results.
+
+**API 21 empty playlist creation:** distinct permission, explicit reviewed name and native confirmation, verified fresh rootlist create request with no arbitrary account/folder/visibility/clone parameters. Bounded local admission and no retries. Positive status plus ordinary created URI required for host success toast. SDK, ABI and fixture tests added. No creation performed on a real account yet; actual visibility/defaults and response semantics require device testing.

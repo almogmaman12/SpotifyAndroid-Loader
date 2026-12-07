@@ -267,6 +267,7 @@ public final class AddonRuntime {
                     ||("native.queue.edit".equals(scope)&&(entry.addon.api<15||!entry.addon.permissions.contains("native.queue")))
                     ||("playlist.add".equals(scope)&&(entry.addon.api<16||!entry.addon.permissions.contains("playlist.read")))
                     ||("playlist.edit".equals(scope)&&(entry.addon.api<19||!entry.addon.permissions.contains("playlist.read")||!entry.addon.permissions.contains("native.pages.read")))
+                    ||("playlist.create".equals(scope)&&entry.addon.api<21)
                     ||!current.getAsBoolean()||!InstalledPatches.extensions()||!new AddonStore(app).isCurrent(entry))return;
                 Esperanto.PlayerState state=PlayerBridge.lastState();long now=SystemClock.elapsedRealtime();
                 if(state==null||state.advertisement||state.episode||uid.isEmpty()||!uid.equals(bounded(state.trackUid))
@@ -274,6 +275,7 @@ public final class AddonRuntime {
                 if(!current.getAsBoolean())return;
                 if("playlist.add".equals(scope)&&!PlaylistAppend.matchesContext(command,state.contextUri))return;
                 if("playlist.edit".equals(scope)){confirmPlaylistEdit(app,entry,uri,state.contextUri,command,current);return;}
+                if("playlist.create".equals(scope)){confirmPlaylistCreate(app,entry,uri,command,current);return;}
                 nativeWriteBusy=true;lastNativeWrite=now;
                 try{
                     if("native.queue.edit".equals(scope)){
@@ -318,6 +320,55 @@ public final class AddonRuntime {
 
     private static boolean playlistPromptBusy;
     private static long lastPlaylistPrompt=-3000;
+    private static long lastPlaylistCreate=-30000;
+    private static void confirmPlaylistCreate(Context app,AddonStore.Entry entry,String playing,String command,java.util.function.BooleanSupplier current){
+        String name=PlaylistCreate.name(command);long now=SystemClock.elapsedRealtime();
+        if(name==null||entry.addon.api<21||playlistPromptBusy||now-lastPlaylistPrompt<3000||now-lastPlaylistCreate<30000)return;
+        playlistPromptBusy=true;lastPlaylistPrompt=now;
+        Handler main=new Handler(Looper.getMainLooper());
+        main.post(()->{
+            try{
+                android.app.Activity activity=ActivityTracker.resumed();
+                if(activity==null||activity.isFinishing()||activity.isDestroyed()||!current.getAsBoolean()){
+                    PlayerBridge.post(()->playlistPromptBusy=false);return;
+                }
+                android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(activity).setTitle("Create an empty playlist?")
+                    .setMessage(entry.addon.name+" requests a new playlist in your current Spotify account.\n\nName: "+name+"\n\nIt will use Spotify's normal visibility defaults. No tracks or other account settings will be changed.")
+                    .setNegativeButton("Cancel",null).setPositiveButton("Create",(d,w)->{
+                        if(ActivityTracker.resumed()==activity&&!activity.isFinishing()&&!activity.isDestroyed())PlayerBridge.post(()->applyPlaylistCreate(app,entry,playing,command,current));
+                    }).create();
+                Runnable expire=dialog::dismiss;
+                dialog.setOnDismissListener(d->{main.removeCallbacks(expire);PlayerBridge.post(()->playlistPromptBusy=false);});
+                dialog.show();main.postDelayed(expire,30000);
+            }catch(Exception e){PlayerBridge.post(()->playlistPromptBusy=false);}
+        });
+    }
+    private static void applyPlaylistCreate(Context app,AddonStore.Entry entry,String playing,String command,java.util.function.BooleanSupplier current){
+        try{
+            String name=PlaylistCreate.name(command);long now=SystemClock.elapsedRealtime();
+            if(name==null||entry.addon.api<21||!entry.addon.permissions.contains("playlist.create")||!entry.addon.permissions.contains("ui.pages")
+                ||!current.getAsBoolean()||!new AddonStore(app).isCurrent(entry)||!MediaSessionBridge.local(app,playing)
+                ||nativeWriteBusy||now-lastNativeWrite<3000||now-lastPlaylistCreate<30000)return;
+            nativeWriteBusy=true;lastNativeWrite=now;lastPlaylistCreate=now;
+            Handler main=new Handler(Looper.getMainLooper());
+            java.util.function.Consumer<Boolean> report=ok->main.post(()->{
+                if(ActivityTracker.resumed()!=null&&current.getAsBoolean())Toast.makeText(app,ok?"Playlist creation confirmed. Check Your Library.":"Creation not confirmed. Check Your Library before retrying.",Toast.LENGTH_LONG).show();
+            });
+            try{
+                PlayerBridge.callBounded(PlaylistCreate.SERVICE,"Modify",PlaylistCreate.build(command),new PlayerBridge.Result(){
+                    public void done(byte[] body){
+                        nativeWriteBusy=false;
+                        try{
+                            boolean ok=PlaylistCreate.createdUri(body)!=null;
+                            if(ok){cachedLibrary=null;extendedLibrary=null;}
+                            report.accept(ok);
+                        }catch(Exception e){report.accept(false);}
+                    }
+                    public void failed(String reason){nativeWriteBusy=false;report.accept(false);}
+                });
+            }catch(RuntimeException e){nativeWriteBusy=false;throw e;}
+        }catch(Exception e){Log.w("SpotifyAndroid","Playlist creation request rejected");}
+    }
     private static void confirmPlaylistEdit(Context app,AddonStore.Entry entry,String playing,String playlist,String command,java.util.function.BooleanSupplier current){
         PlaylistEdit.Command edit=PlaylistEdit.parse(command);
         long now=SystemClock.elapsedRealtime();

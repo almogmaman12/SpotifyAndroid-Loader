@@ -32,6 +32,7 @@ const fixtures={
     "native-page":"Fresh playlist/library/Liked Songs ranges",
     "playlist-edit":"Reviewed single-row removal and move to end; disposable owned playlist",
     "playlist-reorder":"Reviewed move before a second occurrence; disposable owned playlist",
+    "playlist-create":"Confirmed creation of one disposable empty playlist",
     "volume-control":"OPTIONAL: changes local media volume; comfortable level only",
     "settings-skip":"OPTIONAL: requests track skips; disposable playback only",
     "playlist-context":"OPTIONAL: play context request; disposable playback"

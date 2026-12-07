@@ -89,6 +89,11 @@ return `(function(){'use strict';
         if(!row(n,u,t)||!row(b,v,w)||n===b)throw Error("Invalid reviewed playlist move");
         commands.push(["transport","playlistMoveBefore:"+n+":"+u+":"+t+":"+b+":"+v+":"+w]);
     });
+    if(api>=21)sdk.Playlists.create=guard("playlist.create",name=>{
+        if(sample.event!=="pageAction")throw Error("Explicit page action required");
+        if(typeof name!=="string"||name.length>80||!name.trim()||name!==name.trim()||/[\\x00-\\x1f\\x7f]/.test(name))throw Error("Invalid playlist name");
+        commands.push(["transport","playlistCreate:"+name]);
+    });
     const Spotify=freeze(sdk);
     (function(Spotify){'use strict';\n${p.script}\n})(Spotify);
     for(const [e,fn] of listeners)if(e==='trackChanged'?sample.trackChanged!==false:e==='contextChanged'?track.contextChanged===true:e==='occurrenceChanged'?track.occurrenceChanged===true:e==='playbackChanged'?sample.event==='mediaChanged'&&track.playbackChanged===true:e==='queueChanged'?sample.event==='mediaChanged'&&track.queueChanged===true:e===sample.event)fn(track);
