@@ -25,3 +25,43 @@ test("playlist progress respects unknown positions and never sends playback comm
     const noList=run(p,{...event,playlist:null},ambiguous.storage);
     assert.equal(noList.storage.percent,"");assert.deepEqual(noList.commands,[]);
 });
+
+test("playback inspector is read-only, manually sampled, and clears stale snapshots",()=>{
+    const p=load("playback-inspector");
+    assert.equal(p.script,readFileSync("addons/playback-inspector/index.js","utf8"));
+    assert.deepEqual(p.permissions,["player.read","native.state","native.queue","storage.local","ui.pages"]);
+    const event={...track,event:"pageAction",trackChanged:false,actionKey:"sampleState",nativeState:{source:"spotifyContextPlayer",positionMs:65000,durationMs:130000,playing:true,paused:false,buffering:false,shuffle:false,repeatContext:true,repeatTrack:false}};
+    const s=run(p,event);
+    assert.equal(s.storage.state,"Playing");
+    assert.equal(s.storage.time,"1:05 / 2:10");
+    assert.equal(s.storage.progress,"50");
+    assert.equal(s.storage.shuffle,"Off");
+    assert.equal(s.storage.repeat,"Context");
+    const unknown=run(p,{...event,nativeState:null},s.storage);
+    assert.equal(unknown.storage.state,"Unavailable");
+    assert.equal(unknown.storage.progress,"");
+    assert.equal(unknown.storage.shuffle,"Unavailable");
+    assert.equal(unknown.storage.repeat,"Unavailable");
+    const partial=run(p,{...event,nativeState:{...event.nativeState,positionMs:140000,repeatTrack:null}},s.storage);
+    assert.equal(partial.storage.progress,"");
+    assert.equal(partial.storage.repeat,"Unavailable");
+    const queue={source:"spotifyContextPlayer",current:track.uri,revision:"9007199254740993",next:[track.uri,null],previous:[],nextCount:65,previousCount:0,truncated:true};
+    const q=run(p,{...event,actionKey:"sampleQueue",nativeQueue:queue},s.storage);
+    assert.equal(q.storage.counts,"65 upcoming / 0 previous (bounded)");
+    assert.equal(q.storage.next1,track.uri);
+    assert.equal(q.storage.next2,"Unsupported item");
+    assert.equal(q.storage.next3,"Not in captured snapshot");
+    assert.equal(q.storage.revision,queue.revision);
+    assert.equal(q.storage.progress,"50");
+    const mismatched=run(p,{...event,actionKey:"sampleQueue",nativeQueue:{...queue,current:"spotify:track:0000000000000000000002"}},q.storage);
+    assert.equal(mismatched.storage.next1,"Unavailable");
+    assert.equal(mismatched.storage.revision,"Unavailable");
+    for(const e of [{...track,event:"state",trackChanged:true},{...track,event:"state",trackChanged:false,occurrenceChanged:true},{...track,event:"state",trackChanged:false,contextChanged:true},{...event,actionKey:"clear"}]){
+        const cleared=run(p,e,q.storage);
+        assert.deepEqual(cleared.storage,{});
+        assert.deepEqual(cleared.commands,[]);
+    }
+    const ignored=run(p,{...event,event:"timer",actionKey:"sampleQueue",nativeQueue:queue},q.storage);
+    assert.deepEqual(ignored.storage,q.storage);
+    for(const result of [s,unknown,partial,q,mismatched,ignored])assert.deepEqual(result.commands,[]);
+});

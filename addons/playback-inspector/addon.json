@@ -1,0 +1,123 @@
+{
+  "api": 12,
+  "runtime": "javascript-v12",
+  "id": "playback-inspector",
+  "name": "Playback Inspector",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "native.state",
+    "native.queue",
+    "storage.local",
+    "ui.pages"
+  ],
+  "pages": [
+    {
+      "title": "Playback details",
+      "rows": [
+        {
+          "type": "info",
+          "label": "Manual snapshot",
+          "text": "Sample the current native state. Time is captured, not a live clock. Track/context changes clear the saved snapshot."
+        },
+        {
+          "type": "action",
+          "label": "Refresh playback",
+          "key": "sampleState"
+        },
+        {
+          "type": "value",
+          "label": "Sampled track",
+          "key": "stateTrack"
+        },
+        {
+          "type": "value",
+          "label": "Playback",
+          "key": "state"
+        },
+        {
+          "type": "value",
+          "label": "Captured position / duration",
+          "key": "time"
+        },
+        {
+          "type": "progress",
+          "label": "Captured progress (%)",
+          "key": "progress",
+          "max": 100
+        },
+        {
+          "type": "value",
+          "label": "Shuffle",
+          "key": "shuffle"
+        },
+        {
+          "type": "value",
+          "label": "Repeat",
+          "key": "repeat"
+        }
+      ]
+    },
+    {
+      "title": "Queue details",
+      "rows": [
+        {
+          "type": "info",
+          "label": "Manual snapshot",
+          "text": "Shows up to three captured upcoming URI entries. The snapshot can become stale after queue edits. Refresh to check again."
+        },
+        {
+          "type": "action",
+          "label": "Refresh native queue",
+          "key": "sampleQueue"
+        },
+        {
+          "type": "value",
+          "label": "Sampled track",
+          "key": "queueTrack"
+        },
+        {
+          "type": "value",
+          "label": "Captured counts",
+          "key": "counts"
+        },
+        {
+          "type": "value",
+          "label": "Upcoming 1",
+          "key": "next1"
+        },
+        {
+          "type": "value",
+          "label": "Upcoming 2",
+          "key": "next2"
+        },
+        {
+          "type": "value",
+          "label": "Upcoming 3",
+          "key": "next3"
+        },
+        {
+          "type": "value",
+          "label": "Queue revision",
+          "key": "revision"
+        }
+      ]
+    },
+    {
+      "title": "Snapshot management",
+      "rows": [
+        {
+          "type": "info",
+          "label": "Local only",
+          "text": "No playback commands, background network calls or account access. Clear removes the saved values; it does not edit Spotify's queue."
+        },
+        {
+          "type": "action",
+          "label": "Clear saved snapshots",
+          "key": "clear"
+        }
+      ]
+    }
+  ],
+  "script": "// Read-only, manually sampled snapshots. Never request a playback command.\nconst unavailable='Unavailable';\nconst keys=['stateTrack','state','time','progress','shuffle','repeat','queueTrack','counts','next1','next2','next3','revision'];\nfunction clear(){\n  for(const key of keys)Spotify.Storage.remove(key);\n}\nfunction name(t){return (t.name||t.uri).slice(0,240);}\nfunction time(ms){\n  if(!Number.isSafeInteger(ms)||ms<0)return unavailable;\n  const seconds=Math.floor(ms/1000);\n  return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');\n}\nfunction toggle(v){return v===true?'On':v===false?'Off':unavailable;}\nfunction state(t){\n  const s=Spotify.Player.nativeState();\n  Spotify.Storage.set('stateTrack',name(t));\n  Spotify.Storage.set('state',!s?unavailable:s.buffering===true?'Buffering':s.paused===true?'Paused':s.playing===true?'Playing':s.playing===false?'Not playing':unavailable);\n  Spotify.Storage.set('time',s?time(s.positionMs)+' / '+time(s.durationMs):unavailable);\n  const valid=s&&Number.isSafeInteger(s.positionMs)&&s.positionMs>=0&&Number.isSafeInteger(s.durationMs)&&s.durationMs>0&&s.positionMs<=s.durationMs;\n  Spotify.Storage.set('progress',valid?String(Math.round(100*s.positionMs/s.durationMs)):'');\n  Spotify.Storage.set('shuffle',toggle(s?.shuffle));\n  Spotify.Storage.set('repeat',s?.repeatTrack===true?'Track':s?.repeatContext===true&&s.repeatTrack===false?'Context':s?.repeatContext===false&&s.repeatTrack===false?'Off':unavailable);\n}\nfunction item(list,i){\n  if(i>=list.length)return 'Not in captured snapshot';\n  return list[i]||'Unsupported item';\n}\nfunction queue(t){\n  const q=Spotify.Queue.nativeSnapshot();\n  Spotify.Storage.set('queueTrack',name(t));\n  if(!q||q.current!==t.uri){\n    for(const key of ['counts','next1','next2','next3','revision'])Spotify.Storage.set(key,unavailable);\n    return;\n  }\n  Spotify.Storage.set('counts',q.nextCount+' upcoming / '+q.previousCount+' previous'+(q.truncated?' (bounded)':''));\n  for(let i=0;i<3;i++)Spotify.Storage.set('next'+(i+1),item(q.next,i));\n  Spotify.Storage.set('revision',q.revision||unavailable);\n}\nSpotify.Events.on('trackChanged',clear);\nSpotify.Events.on('occurrenceChanged',clear);\nSpotify.Events.on('contextChanged',clear);\nSpotify.Events.on('pageAction',t=>{\n  if(t.actionKey==='sampleState')state(t);\n  if(t.actionKey==='sampleQueue')queue(t);\n  if(t.actionKey==='clear')clear();\n});\n"
+}
