@@ -17,7 +17,7 @@ const cases=[
     [9,"Spotify.Events.on('queueChanged',()=>{});","Spotify.Player.nonexistent();"],
     [10,"Spotify.Player.currentTrack();","Spotify.Events.on('surfaceAction',()=>{});"],
     [11,"Spotify.Events.on('surfaceAction',t=>Spotify.Logs.info(t.targetUri||''));","Spotify.Player.nativeState();"],
-    [12,"Spotify.Player.nativeState()?.shuffle;","Spotify.Player.setShuffle(true);"]
+    [12,"Spotify.Player.nativeState()?.shuffle; Spotify.Queue.nativeSnapshot()?.next;","Spotify.Player.setShuffle(true);"]
 ];
 try{
     for(const [api,valid,invalid] of cases){

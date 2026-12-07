@@ -185,3 +185,5 @@ For every task, record its implementation commit, automated test result and devi
 **Next release gate:** consolidated [1.9.2 device validation plan](docs/device-validation-1.9.2.md) with immutable fixtures; local `:patches:inspectPlayerAbi` task for target-specific evidence. No additional device PASS results or publication claimed.
 
 **APK evidence (API 12):** supplied split base APK inspected locally; read-only native position, duration and playback option snapshot implemented using verified field constants on the existing GetState stream. Queue, playlist modification and timed lyrics schemas identified; call-site and runtime validation outstanding. No APK redistribution.
+
+**Native queue progress:** actual GetQueue streaming call and byte parser identified in supplied DEX; API 12 adds a bounded explicit-page snapshot with occurrence validation, timeout and rate limit. AddToQueue/SetQueue and PlaylistService/Modify call sites located, but writes not enabled pending revision/access and device tests.

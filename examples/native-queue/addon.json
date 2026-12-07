@@ -1,0 +1,37 @@
+{
+  "api": 12,
+  "runtime": "javascript-v12",
+  "id": "native-queue-test",
+  "name": "Native Queue Test",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "ui.pages",
+    "native.queue",
+    "storage.local",
+    "logs.write"
+  ],
+  "pages": [
+    {
+      "title": "Native queue",
+      "rows": [
+        {
+          "type": "action",
+          "key": "sample",
+          "label": "Read native queue"
+        },
+        {
+          "type": "value",
+          "key": "status",
+          "label": "Queue status"
+        },
+        {
+          "type": "value",
+          "key": "next",
+          "label": "Next track URI"
+        }
+      ]
+    }
+  ],
+  "script": "Spotify.Events.on('pageAction',e=>{if(e.actionKey!=='sample')return;const q=Spotify.Queue.nativeSnapshot();Spotify.Storage.set('status',q?'Next: '+q.nextCount+' / Previous: '+q.previousCount+(q.truncated?' (bounded)':''):'Unavailable');Spotify.Storage.set('next',q&&q.next.length?q.next[0]||'Unsupported item':'None observed');Spotify.Logs.info(q?'Native queue observed':'Native queue unavailable');});"
+}

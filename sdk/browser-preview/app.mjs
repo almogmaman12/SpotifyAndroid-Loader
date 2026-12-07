@@ -56,6 +56,8 @@ function fixture(event,key){
         const action=pkg.actions.find(a=>a.key===key);if(!action)throw Error("Undeclared action");
         track.surface=action.surface;track.targetUri=action.surface==="home"?"":action.surface==="artist"?"spotify:artist:0000000000000000000001":action.surface==="playlist"?track.contextUri:uri;
     }
+    if(pkg.api>=12&&pkg.permissions.includes("native.state"))track.nativeState={source:"spotifyContextPlayer",positionMs:12000,durationMs:180000,playing:true,paused:false,buffering:false,shuffle:true,repeatContext:null,repeatTrack:false};
+    if(pkg.api>=12&&pkg.permissions.includes("native.queue")&&event==="pageAction")track.nativeQueue={source:"spotifyContextPlayer",current:uri,revision:"1",next:["spotify:track:0000000000000000000002"],previous:[],nextCount:1,previousCount:0,truncated:false};
     if(pkg.permissions.includes("timeline.read"))track.timeline={positionMs:12000,durationMs:180000,state:"playing",local:true,actions:["pause","resume","previous","seek"],source:"androidMediaSession"};
     if(pkg.permissions.includes("volume.read"))track.volume={current:5,min:0,max:15,fixed:false,scope:"androidMedia"};
     if(pkg.permissions.includes("queue.read"))track.queue={items:[{uri,title:track.name,artist:track.artist,active:true}],total:1,truncated:false,source:"androidMediaSession"};

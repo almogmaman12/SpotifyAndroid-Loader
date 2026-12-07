@@ -45,7 +45,7 @@ function generate(api,manifest){
         members.push(declaration);
     }
     if(api>=6)members.push(line("Volume"));
-    if(api>=8)members.push(line("Queue"));
+    if(api>=8)members.push(api>=12?line("Queue"):part(line("Queue"),"readonly Queue:","; nativeSnapshot():")+" };");
     const header="// Generated for javascript-v"+api+". Permissions remain separately enforced at runtime.\ninterface SpotifyTrack { "+track.join("; ")+"; }\n";
     const body=members.join("\n    ");
     if(!manifest)return header+"declare const Spotify: {\n    "+body+"\n};\n";
@@ -73,7 +73,7 @@ function generate(api,manifest){
         pick("Library",library);
     }
     if(api>=6)pick("Volume",[...(has("volume.read")?["get"]:[]),...(has("volume.write")?["set"]:[])]);
-    if(api>=8&&has("queue.read"))pick("Queue",["snapshot"]);
+    if(api>=8)pick("Queue",[...(has("queue.read")?["snapshot"]:[]),...(api>=12&&has("native.queue")?["nativeSnapshot"]:[])]);
     return "// Manifest-scoped capabilities; re-generate after changing API or permissions.\n"+header+"interface SpotifyCapabilityTypes {\n    "+body+"\n}\ndeclare const Spotify: {\n    "+visible.join("\n    ")+"\n};\n";
 }
 export function targetTypes(api){return generate(api,null);}

@@ -65,3 +65,6 @@ After pairing, start Watch PC draft; modify the selected valid local file and ch
 
 ### API 12 / bundle 1.9.5
 Install the native-state test fixture from the published candidate source. Open its page and sample while playing, paused, seeking and with shuffle/repeat toggled. Compare reported position-as-of-timestamp and duration with the player, and mark null fields as NOT AVAILABLE rather than treating them as false. Confirm no playback command is executed. Test with the documented universal build and verify patch-time field checks.
+
+### Native queue test
+Install the native-queue fixture and explicitly tap Read native queue. Compare the next URI and counts with Spotify's visible queue. Add/reorder tracks using normal Spotify UI and sample again; verify no command is issued by the fixture. Repeat across track changes, duplicate songs, and stale responses; report missing identity/response as unavailable rather than passing a fabricated value.

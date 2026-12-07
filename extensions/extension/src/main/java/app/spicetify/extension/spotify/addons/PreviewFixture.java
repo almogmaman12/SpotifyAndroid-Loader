@@ -47,6 +47,8 @@ public final class PreviewFixture {
         if(addon.api>=8&&addon.permissions.contains("timeline.read"))t.put("timeline",new JSONObject().put("positionMs",12000).put("durationMs",180000).put("state","playbackChanged".equals(event)?"paused":"playing").put("local",true).put("actions",new JSONArray().put("pause").put("resume").put("previous").put("seek")).put("source","androidMediaSession"));
         if(addon.api>=8&&addon.permissions.contains("queue.read"))t.put("queue",new JSONObject().put("items",new JSONArray().put(new JSONObject().put("uri",uri).put("title","Synthetic song").put("artist","Synthetic artist").put("active",true))).put("total",1).put("truncated",false).put("source","androidMediaSession"));
         if(addon.api>=6&&addon.permissions.contains("volume.read"))t.put("volume",new JSONObject().put("current",5).put("min",0).put("max",15).put("fixed",false).put("scope","androidMedia"));
+        if(addon.api>=12&&addon.permissions.contains("native.state"))t.put("nativeState",new JSONObject().put("source","spotifyContextPlayer").put("positionMs",12000).put("durationMs",180000).put("playing",true).put("paused",false).put("buffering",false).put("shuffle",true).put("repeatContext",JSONObject.NULL).put("repeatTrack",false));
+        if(addon.api>=12&&addon.permissions.contains("native.queue")&&event.startsWith("pageAction:"))t.put("nativeQueue",new JSONObject().put("source","spotifyContextPlayer").put("current",uri).put("revision","1").put("next",new JSONArray().put("spotify:track:0000000000000000000002")).put("previous",new JSONArray()).put("nextCount",1).put("previousCount",0).put("truncated",false));
         // Unavailable native data remains absent: don't fake playlist/library shapes or availability.
         return t;
     }
