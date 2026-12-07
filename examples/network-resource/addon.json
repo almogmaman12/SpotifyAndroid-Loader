@@ -1,0 +1,47 @@
+{
+  "api": 17,
+  "runtime": "javascript-v17",
+  "id": "network-resource-test",
+  "name": "HTTPS Resource Test",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "ui.pages",
+    "storage.local",
+    "network.get"
+  ],
+  "resources": [
+    {
+      "action": "fetch",
+      "url": "https://raw.githubusercontent.com/almogmaman12/SpotifyAndroid-Loader/2d10c063fb93052780727380218f014e6f5993ed/catalog-v3.json"
+    }
+  ],
+  "pages": [
+    {
+      "title": "Resource preview",
+      "rows": [
+        {
+          "type": "info",
+          "label": "Explicit public request",
+          "text": "Confirm the exact URL before fetching. The server sees your public IP. No track data or credentials are sent. Some servers may be unsupported."
+        },
+        {
+          "type": "action",
+          "key": "fetch",
+          "label": "Fetch public JSON"
+        },
+        {
+          "type": "value",
+          "key": "status",
+          "label": "Status"
+        },
+        {
+          "type": "value",
+          "key": "sample",
+          "label": "Response sample"
+        }
+      ]
+    }
+  ],
+  "script": "Spotify.Events.on('pageAction',t=>{\n  if(t.actionKey!=='fetch')return;\n  const body=Spotify.Network.response();\n  Spotify.Storage.set('status',body===null?'Unavailable or rate limited':'Response received ('+body.length+' characters)');\n  // Display only a short value from the explicitly fetched resource.\n  Spotify.Storage.set('sample',body===null?'':body.slice(0,240));\n});\n"
+}

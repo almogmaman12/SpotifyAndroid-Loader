@@ -102,7 +102,16 @@ public final class ScriptDispatcher {
                         if(entry.addon.api<6||!entry.addon.permissions.contains("library.tracks"))input.remove("likedTracks");
                         if(entry.addon.api<6||!entry.addon.permissions.contains("volume.read"))input.remove("volume");
                         if("timer".equals(track.optString("event")) && !entry.addon.permissions.contains("events.timer"))continue;
-                        if(!store.beginEvaluation(entry))continue;
+                        input.remove("networkResponse");
+                        if("pageAction".equals(event)&&entry.addon.api>=17&&entry.addon.permissions.contains("network.get")){
+                            NetworkResource resource=NetworkResource.forAction(entry.addon,track.optString("actionKey"));
+                            if(resource!=null&&current.getAsBoolean()&&store.isCurrent(entry)){
+                                String body=PublicResourceFetch.get(resource,()->current.getAsBoolean()&&store.isCurrent(entry));
+                                if(!current.getAsBoolean()||!store.isCurrent(entry))continue;
+                                if(body!=null)input.put("networkResponse",body);
+                            }
+                        }
+                        if(!current.getAsBoolean()||!store.beginEvaluation(entry))continue;
                         marked=true;
                         ScriptResult result = ScriptSandbox.evaluate(context, entry.addon, input, store.storage(entry), store.settings(entry));
                         store.finishEvaluation(entry);marked=false;

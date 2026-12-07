@@ -1,0 +1,21 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {runInNewContext} from "node:vm";
+import {validate} from "./validate-addon.mjs";
+import {mockProgram} from "./mock-program.mjs";
+import {manifestTypes} from "./target-types.mjs";
+const p=validate(readFileSync("examples/network-resource/addon.json","utf8"));
+const event={uri:"spotify:track:0000000000000000000001",event:"pageAction",actionKey:"fetch",trackChanged:false,networkResponse:'{"preview":true}'};
+const run=(pkg,e)=>JSON.parse(runInNewContext(mockProgram(pkg,e,{}),{}, {timeout:1000}));
+test("fixed resource response is synthetic in SDK; no arbitrary fetch or write scopes",()=>{
+    assert.equal(run(p,event).storage.sample,event.networkResponse);
+    assert.equal(run(p,{...event,networkResponse:undefined}).storage.sample,"");
+    assert.deepEqual(run(p,{...event,event:"state"}).storage,{});
+    assert.throws(()=>run({...p,permissions:p.permissions.filter(x=>x!=="network.get")},event));
+    assert.match(manifestTypes(JSON.stringify(p)).split("declare const Spotify:")[1],/"response"/);
+    assert.throws(()=>validate(JSON.stringify({...p,api:16,runtime:"javascript-v16"})));
+    assert.throws(()=>validate(JSON.stringify({...p,permissions:[...p.permissions,"player.skip"]})));
+    for(const url of ["http://example.org/a","https://127.0.0.1/a","https://foo.local/a","https://example.org/a?x=y","https://example.org/a/../b","https://example.org/a%2fb","https://example.org:443/a","https://user@example.org/a"])assert.throws(()=>validate(JSON.stringify({...p,resources:[{action:"fetch",url}]})));
+    assert.throws(()=>validate(JSON.stringify({...p,resources:[{...p.resources[0],action:"other"}]})));
+});

@@ -3,7 +3,7 @@ import {parseStrictObject} from "./strict-json.mjs";
 const track=/^spotify:track:[A-Za-z0-9]{22}$/;
 const target=(surface,uri)=>surface==="home"?uri==="":typeof uri==="string"&&
     (surface==="nowPlaying"?track.test(uri):new RegExp("^spotify:"+surface+":[A-Za-z0-9]{22}$").test(uri));
-const fields=new Set(["event","uri","name","artist","album","artistUris","trackChanged","contextChanged","occurrenceChanged","contextUri","trackUid","actionKey","surface","targetUri","playbackChanged","queueChanged","playlist","playlistScan","library","extendedLibrary","likedTracks","volume","timeline","queue","nativeState","nativeQueue"]);
+const fields=new Set(["event","uri","name","artist","album","artistUris","trackChanged","contextChanged","occurrenceChanged","contextUri","trackUid","actionKey","surface","targetUri","playbackChanged","queueChanged","playlist","playlistScan","library","extendedLibrary","likedTracks","volume","timeline","queue","nativeState","nativeQueue","networkResponse"]);
 const own=(v,k)=>Object.hasOwn(v,k);
 const plain=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
 const fail=message=>{throw Error("Invalid replay scenario: "+message);};
@@ -40,6 +40,7 @@ export function validateScenario(raw,pkg){
         if(e.event==="mediaChanged"){
             if(!(e.playbackChanged===true&&has("timeline.read")||e.queueChanged===true&&has("queue.read")))fail("no permitted media change");
         }else if(own(e,"playbackChanged")||own(e,"queueChanged"))fail("unexpected media change flags");
+        if(own(e,"networkResponse")&&(e.event!=="pageAction"||!has("network.get")||!(pkg.resources||[]).some(r=>r.action===e.actionKey)||typeof e.networkResponse!=="string"||Buffer.byteLength(e.networkResponse)>8192))fail("invalid synthetic network response");
         if(own(e,"nativeQueue")&&e.event!=="pageAction")fail("native queue is page-action only");
         // Nested snapshot payloads are synthetic, not a validator of native wire data.
         for(const k of ["playlist","playlistScan","library","extendedLibrary","likedTracks","volume","timeline","queue","nativeState","nativeQueue"])

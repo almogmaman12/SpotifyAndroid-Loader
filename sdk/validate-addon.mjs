@@ -8,9 +8,9 @@ export function validate(raw){
     const p=parseStrictObject(raw);
     if(!p||typeof p!=="object"||Array.isArray(p))fail("Expected package object");
     const text=(v,max)=>typeof v==="string"&&v.trim().length>0&&v.length<=max&&!/\p{C}/u.test(v);
-    if(!Number.isInteger(p.api)||p.api<1||p.api>16||!(p.runtime==="javascript-v"+p.api||(p.api===1&&p.runtime==="rules-v1")))fail("Unsupported runtime");
+    if(!Number.isInteger(p.api)||p.api<1||p.api>17||!(p.runtime==="javascript-v"+p.api||(p.api===1&&p.runtime==="rules-v1")))fail("Unsupported runtime");
     if(typeof p.id!=="string"||!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(p.id||"")||!text(p.name,80)||!Number.isInteger(p.version)||p.version<1||p.version>2147483647)fail("Invalid identity/version");
-    const scopes={ "player.read":1,"notifications.show":1,"storage.local":2,"logs.write":2,"player.skip":3,"player.play":4,"playlist.read":4,"library.read":5,"events.timer":5,"library.tracks":6,"volume.read":6,"volume.write":6,"ui.pages":7,"timeline.read":8,"queue.read":8,"player.transport":8,"events.playback":9,"ui.theme":10,"ui.actions":11,"native.state":12,"native.queue":12,"events.nativeState":13,"native.options.write":14,"native.queue.add":14,"native.queue.edit":15,"playlist.add":16 };
+    const scopes={ "player.read":1,"notifications.show":1,"storage.local":2,"logs.write":2,"player.skip":3,"player.play":4,"playlist.read":4,"library.read":5,"events.timer":5,"library.tracks":6,"volume.read":6,"volume.write":6,"ui.pages":7,"timeline.read":8,"queue.read":8,"player.transport":8,"events.playback":9,"ui.theme":10,"ui.actions":11,"native.state":12,"native.queue":12,"events.nativeState":13,"native.options.write":14,"native.queue.add":14,"native.queue.edit":15,"playlist.add":16,"network.get":17 };
     if(!Array.isArray(p.permissions)||new Set(p.permissions).size!==p.permissions.length||!p.permissions.includes("player.read")||p.permissions.some(x=>typeof x!=="string"||!Object.hasOwn(scopes,x)||scopes[x]>p.api))fail("Invalid permissions");
     if(p.permissions.includes("events.playback")&&!p.permissions.some(x=>x==="timeline.read"||x==="queue.read"))fail("Playback events require timeline.read or queue.read");
     if(p.permissions.includes("player.transport")&&!p.permissions.includes("ui.pages"))fail("Transport requires ui.pages");
@@ -21,6 +21,7 @@ export function validate(raw){
     if(p.api>=9&&Object.hasOwn(p,"dependencies"))allowed.push("dependencies");
     if(p.api>=10&&Object.hasOwn(p,"themes"))allowed.push("themes");
     if(p.api>=11&&Object.hasOwn(p,"actions"))allowed.push("actions");
+    if(p.api>=17&&Object.hasOwn(p,"resources"))allowed.push("resources");
     if(Object.keys(p).length!==allowed.length||allowed.some(k=>!Object.hasOwn(p,k)))fail("Unexpected/missing manifest fields");
     if(p.runtime==="rules-v1"){
         if(!p.rule||Object.keys(p.rule).length!==3||p.rule.event!=="trackChanged"||p.rule.action!=="toast"||!text(p.rule.message,120))fail("Invalid rule");
@@ -110,6 +111,18 @@ export function validate(raw){
                 }
                 fail("Invalid page row");
             }
+        }
+    }
+    if(p.permissions.includes("network.get")!==(p.api>=17&&Object.hasOwn(p,"resources")))fail("Resources require API 17 and network.get");
+    if(p.resources!==undefined){
+        if(!p.permissions.includes("ui.pages")||p.permissions.some(x=>["player.skip","player.play","player.transport","volume.write","native.options.write","native.queue.add","native.queue.edit","playlist.add"].includes(x)))fail("Network requires read-only playback and ui.pages");
+        const actions=new Set((p.pages||[]).flatMap(page=>page.rows).filter(r=>r.type==="action").map(r=>r.key)),seen=new Set();
+        if(!Array.isArray(p.resources)||p.resources.length<1||p.resources.length>3)fail("One to three HTTPS resources required");
+        for(const r of p.resources){
+            if(!r||Object.keys(r).length!==2||typeof r.action!=="string"||!actions.has(r.action)||seen.has(r.action)||typeof r.url!=="string"||r.url.length>300)fail("Invalid resource");
+            const m=/^https:\/\/([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*\.[a-z]{2,63})(\/[A-Za-z0-9_./~-]{1,200})$/.exec(r.url);
+            if(!m||m[1].length>253||/\.(local|localhost|internal|home|lan|onion)$/.test(m[1])||m[2].includes("//")||m[2].split("/").some(s=>s==="."||s===".."))fail("Unsupported resource address");
+            seen.add(r.action);
         }
     }
     return p;

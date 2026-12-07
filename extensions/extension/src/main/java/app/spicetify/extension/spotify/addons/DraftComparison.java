@@ -14,7 +14,7 @@ public final class DraftComparison {
         added.removeAll(installed.permissions);removed.removeAll(draft.permissions);
         JSONObject before=new JSONObject(installed.json()),after=new JSONObject(draft.json());
         StringBuilder changed=new StringBuilder();
-        for(String field:new String[]{"name","api","runtime","version","script","rule","settings","pages","dependencies","themes","actions"}){
+        for(String field:new String[]{"name","api","runtime","version","script","rule","settings","pages","dependencies","themes","actions","resources"}){
             if(!java.util.Objects.equals(before.optString(field,""),after.optString(field,""))){
                 if(changed.length()>0)changed.append(", ");changed.append(field);
             }

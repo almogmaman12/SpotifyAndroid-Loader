@@ -1,4 +1,4 @@
-/** API 16 (javascript-v16); static themes are manifest-only; API 1 supports only uri, Events, Player and Notifications. */
+/** API 17 (javascript-v17); static themes are manifest-only; API 1 supports only uri, Events, Player and Notifications. */
 interface SpotifyTrack { readonly uri: string; readonly name?: string; readonly artist?: string; readonly album?: string; readonly artistUris?: readonly string[]; readonly contextUri?: string; readonly trackUid?: string; readonly occurrenceChanged?: boolean; readonly actionKey?: string; readonly surface?: 'track' | 'artist' | 'playlist' | 'home' | 'nowPlaying'; readonly targetUri?: string; readonly event?: string; readonly trackChanged?: boolean; readonly contextChanged?: boolean; readonly playbackChanged?: boolean; readonly queueChanged?: boolean; }
 declare const Spotify: {
     readonly Events: { on(event: "trackChanged" | "contextChanged" | "startup" | "timer" | "occurrenceChanged" | "pageAction" | "playbackChanged" | "queueChanged" | "surfaceAction" | "nativeStateChanged", handler: (track: SpotifyTrack) => void): void };
@@ -11,4 +11,5 @@ declare const Spotify: {
     readonly Storage: { get(key: string): string | null; set(key: string, value: string): void; remove(key: string): void };
     readonly Settings: { get(key: string): string | boolean | number | null };
     readonly Logs: { info(message: string): void };
+    readonly Network: { response(): string | null };
 };

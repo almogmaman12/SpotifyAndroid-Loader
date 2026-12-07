@@ -50,6 +50,7 @@ public final class PreviewFixture {
         if(addon.api>=6&&addon.permissions.contains("volume.read"))t.put("volume",new JSONObject().put("current",5).put("min",0).put("max",15).put("fixed",false).put("scope","androidMedia"));
         if(addon.api>=12&&addon.permissions.contains("native.state"))t.put("nativeState",new JSONObject().put("source","spotifyContextPlayer").put("positionMs",12000).put("durationMs",180000).put("playing",!event.equals("nativeStateChanged")).put("paused",event.equals("nativeStateChanged")).put("buffering",false).put("shuffle",true).put("repeatContext",JSONObject.NULL).put("repeatTrack",false));
         if(addon.api>=12&&addon.permissions.contains("native.queue")&&event.startsWith("pageAction:"))t.put("nativeQueue",new JSONObject().put("source","spotifyContextPlayer").put("current",uri).put("revision","1").put("next",new JSONArray().put("spotify:track:0000000000000000000002")).put("previous",new JSONArray()).put("nextCount",1).put("previousCount",0).put("truncated",false));
+        if(addon.api>=17&&addon.permissions.contains("network.get")&&event.startsWith("pageAction:")&&NetworkResource.forAction(addon,event.substring("pageAction:".length()))!=null)t.put("networkResponse","{\"preview\":true}");
         // Unavailable native data remains absent: don't fake playlist/library shapes or availability.
         return t;
     }

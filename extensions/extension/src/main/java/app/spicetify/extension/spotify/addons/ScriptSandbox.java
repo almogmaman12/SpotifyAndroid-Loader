@@ -94,6 +94,7 @@ final class ScriptSandbox {
                 ",likedSongs:"+(addon.permissions.contains("library.tracks")?"()=>track.likedTracks||null":"deny"):"")+"}),":"") +
                 (addon.api>=6?"Volume:Object.freeze({get:"+(addon.permissions.contains("volume.read")?"()=>track.volume||null":"deny")+
                 ",set:"+(addon.permissions.contains("volume.write")?"n=>{if(!Number.isInteger(n)||n<0||n>1000)throw Error('Invalid volume');volume=n;}":"deny")+"}),":"") +
+                (addon.api>=17?"Network:Object.freeze({response:"+(addon.permissions.contains("network.get")?"()=>track.event==='pageAction'&&typeof track.networkResponse==='string'?track.networkResponse:null":"deny")+"}),":"") +
                 "Notifications:Object.freeze({toast:" + (addon.permissions.contains("notifications.show") ?
                 "s=>{if(typeof s!=='string'||s.length>120)throw Error('Invalid toast');toast=s;}" : "deny") + "})," +
                 "Storage:Object.freeze({" + (addon.permissions.contains("storage.local") ?

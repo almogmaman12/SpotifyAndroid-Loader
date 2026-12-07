@@ -4,7 +4,7 @@ This is the project's living roadmap. All development is on `main`; use small, r
 
 **Last reviewed:** 2026-12-07  
 **Published and device-tested baseline:** Loader 0.8 / bundle 1.8.0 (first API 5 preview).  
-**Current work:** Loader 0.9.4 / API 11 development, with manual-only updates, native UI, developer preview, marketplace schema 3, recovery, permissions and dependencies. Latest verified device baseline remains 0.8.
+**Current work:** bundle 1.9.10 / API 17 development, with manual-only updates, native UI, developer preview, marketplace schema 3, recovery, permissions and dependencies. Latest verified device baseline remains 0.8.
 **Release gates:** [Check workflow](../../actions/workflows/check.yml) · [Publish preview](../../actions/workflows/release.yml) · [Releases](../../releases).
 
 ## Ground rules
@@ -217,3 +217,5 @@ For every task, record its implementation commit, automated test result and devi
 **Queue Manager candidate:** production-oriented two-step queue review/edit pages with configurable upcoming slots, one-use revision, occurrence/context and setting checks, and mock regressions. Remains unlisted until real validation.
 
 **API 16 / bundle 1.9.9:** guarded single-track playlist append request. Explicit page action only, current playlist identity, positive fresh ownership/insert/editable/loaded checks and local playback. No generic operation or removal/reordering. Fixture, ABI guards and SDK tests added; target response and actual append semantics require device verification.
+
+**API 17 network resources:** exact manifest-declared public HTTPS GET per explicitly confirmed page action, no dynamic URLs or write-scope combinations, bounded response/time/rate, numeric IPv4 connection after DNS filtering, platform TLS hostname verification, no redirects/cookies/tokens/proxy. SDK, synthetic fixtures and parser/address tests added. Device TLS interoperability and independent security review pending; no arbitrary fetch or background networking.

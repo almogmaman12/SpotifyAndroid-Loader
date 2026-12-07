@@ -64,6 +64,7 @@ return `(function(){'use strict';
         if(typeof p!=="string"||!/^spotify:playlist:[A-Za-z0-9]{22}$/.test(p)||p!==track.contextUri||typeof u!=="string"||!/^spotify:track:[A-Za-z0-9]{22}$/.test(u))throw Error("Invalid playlist append");
         commands.push(["transport","playlistAdd:"+p+":"+u]);
     });
+    if(api>=17)sdk.Network={response:guard("network.get",()=>sample.event==="pageAction"&&pkg.resources?.some(r=>r.action===sample.actionKey)&&typeof sample.networkResponse==="string"?sample.networkResponse:null)};
     const Spotify=freeze(sdk);
     (function(Spotify){'use strict';\n${p.script}\n})(Spotify);
     for(const [e,fn] of listeners)if(e==='trackChanged'?sample.trackChanged!==false:e==='contextChanged'?track.contextChanged===true:e==='occurrenceChanged'?track.occurrenceChanged===true:e==='playbackChanged'?sample.event==='mediaChanged'&&track.playbackChanged===true:e==='queueChanged'?sample.event==='mediaChanged'&&track.queueChanged===true:e===sample.event)fn(track);

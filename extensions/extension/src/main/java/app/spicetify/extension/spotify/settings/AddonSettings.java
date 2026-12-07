@@ -583,7 +583,12 @@ final class AddonSettings {
         if("action".equals(row.type)){
             Button button=AddonUi.button(screen,row.label,true,v->{
                 if(!store.isCurrent(entry)){Toast.makeText(screen,"Enable the add-on and turn off safe mode first",Toast.LENGTH_SHORT).show();return;}
-                AddonRuntime.pageAction(screen,entry,row.key,accepted->Toast.makeText(screen,accepted?"Action requested":"Unavailable or runtime busy; play a track and retry",Toast.LENGTH_SHORT).show());
+                Runnable invoke=()->AddonRuntime.pageAction(screen,entry,row.key,accepted->Toast.makeText(screen,accepted?"Action requested":"Unavailable or runtime busy; play a track and retry",Toast.LENGTH_SHORT).show());
+                app.spicetify.extension.spotify.addons.NetworkResource resource=app.spicetify.extension.spotify.addons.NetworkResource.forAction(entry.addon,row.key);
+                if(resource==null)invoke.run();
+                else new AlertDialog.Builder(screen).setTitle("Allow this HTTPS request?")
+                    .setMessage(resource.url+"\n\nThe server receives your public network address. No track data, cookies or Spotify credentials are sent. The response is available to this add-on for this action.")
+                    .setNegativeButton("Cancel",null).setPositiveButton("Fetch",(d,w)->{if(v.isAttachedToWindow()&&store.isCurrent(entry))invoke.run();}).show();
             });
             parent.addView(button,new LinearLayout.LayoutParams(-1,AddonUi.dp(screen,48)));
             bindVisible(button,()->button.setEnabled(store.isCurrent(entry)));return;
@@ -1079,6 +1084,7 @@ final class AddonSettings {
             case "volume.read":return "Read this Android device’s media volume.";
             case "native.queue":return "Read a bounded Spotify core queue snapshot only on explicit custom-page actions; no editing.";
             case "native.options.write":return "Request shuffle or repeat changes during an explicit custom-page action on local playback; Spotify can refuse.";
+            case "network.get":return "Fetch explicitly declared public HTTPS resources after confirmation of each page action; no arbitrary URLs or credentials.";
             case "playlist.add":return "Request adding one track to your currently playing, owned, editable playlist after an explicit custom-page action. Spotify can refuse.";
             case "native.queue.edit":return "Request removing or moving one reviewed upcoming track with a matching fresh queue revision; requires native.queue and explicit local page actions.";
             case "native.queue.add":return "Request adding one track to the local queue during an explicit custom-page action; Spotify can refuse.";
@@ -1103,7 +1109,9 @@ final class AddonSettings {
     private static String permissions(AddonPackage addon) {
         java.util.List<String> scopes = new java.util.ArrayList<>(addon.permissions);
         java.util.Collections.sort(scopes);
-        return android.text.TextUtils.join(", ", scopes);
+        String result=android.text.TextUtils.join(", ", scopes);
+        for(app.spicetify.extension.spotify.addons.NetworkResource resource:addon.resources)result+="\nResource · "+resource.action+": "+resource.url;
+        return result;
     }
 
     private interface Change { void run() throws Exception; }
@@ -1176,6 +1184,7 @@ final class AddonSettings {
                     LinearLayout scopes=AddonUi.card(content);
                     for(String scope:new java.util.TreeSet<>(addon.permissions))
                         AddonUi.infoRow(scopes,scope,(reviewed!=null&&!reviewed.addon.permissions.contains(scope)?"NEW PERMISSION · ":"")+permissionDescription(scope));
+                    for(app.spicetify.extension.spotify.addons.NetworkResource resource:addon.resources)AddonUi.infoRow(scopes,"HTTPS resource · "+resource.action,resource.url);
                     AddonUi.label(content,"Package details");
                     LinearLayout details=AddonUi.card(content);
                     AddonUi.actionRow(details,"Review source","Inspect all downloaded code",v->{
