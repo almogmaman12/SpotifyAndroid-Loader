@@ -34,4 +34,21 @@ public class NativeAddonSurfacesTest{
         store.setSafeMode(true);assertFalse(NativeAddonSurfaces.available(c,"home"));
         store.setSafeMode(false);store.setEnabled("test",false);assertFalse(NativeAddonSurfaces.available(c,"home"));
     }
+    @Test public void sharedListProviderSeparatesAlbumAndPlaylistActions()throws Exception{
+        String source="https://raw.githubusercontent.com/owner/repo/"+"a".repeat(40)+"/addon.json";
+        JSONObject pkg=new JSONObject().put("api",17).put("runtime","javascript-v17").put("id","album-test").put("name","Album test").put("version",1).put("script","void 0;")
+            .put("permissions",new JSONArray().put("player.read").put("ui.actions"))
+            .put("actions",new JSONArray().put(new JSONObject().put("key","album").put("label","Open album").put("surface","album")));
+        AddonStore store=new AddonStore(c);store.install(AddonPackage.parse(pkg.toString()),source);store.setEnabled("album-test",true);
+        String album="spotify:album:"+"a".repeat(22),playlist="spotify:playlist:"+"a".repeat(22);
+        assertNull(ExtensionMenus.addonPlaylistItem(album));
+        NativeAddonSurfaces.setEnabled(c,true);
+        assertEquals("album",ExtensionMenus.listSurface(album));
+        assertEquals("playlist",ExtensionMenus.listSurface(playlist));
+        assertNull(ExtensionMenus.listSurface("spotify:track:"+"a".repeat(22)));
+        assertNotNull(ExtensionMenus.addonPlaylistItem(album));
+        assertNull(ExtensionMenus.addonPlaylistItem(playlist));
+        assertNull(ExtensionMenus.playlistItem(album));
+        store.setSafeMode(true);assertNull(ExtensionMenus.addonPlaylistItem(album));
+    }
 }

@@ -38,7 +38,7 @@ public final class PreviewFixture {
         if(addon.api>=6)t.put("trackUid","synthetic-occurrence").put("occurrenceChanged","occurrenceChanged".equals(event));
         if(event.startsWith("pageAction:"))t.put("actionKey",event.substring("pageAction:".length()));
         if(event.startsWith("surfaceAction:"))for(AddonAction action:addon.actions)if(action.key.equals(event.substring("surfaceAction:".length()))){
-            String target=action.surface.equals("home")?"":action.surface.equals("playlist")?context:action.surface.equals("artist")?"spotify:artist:0000000000000000000001":uri;
+            String target=action.surface.equals("home")?"":action.surface.equals("playlist")?context:action.surface.equals("artist")?"spotify:artist:0000000000000000000001":action.surface.equals("album")?"spotify:album:0000000000000000000001":uri;
             t.put("actionKey",action.key).put("surface",action.surface).put("targetUri",target);
         }
         if(addon.api>=9&&addon.permissions.contains("events.playback")){

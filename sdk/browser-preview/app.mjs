@@ -10,7 +10,7 @@ function parse(){
     const p=JSON.parse(raw);
     if(!Number.isInteger(p.api)||p.api<1||p.api>17||p.runtime!=="javascript-v"+p.api||typeof p.script!=="string"||!p.script.trim()||p.script.length>16000||typeof p.name!=="string"||p.name.length>80||!Array.isArray(p.permissions)||!p.permissions.includes("player.read"))throw Error("Invalid JavaScript package. Use SDK validator for full validation.");
     if(p.pages!==undefined&&(!Array.isArray(p.pages)||p.pages.length>3||p.pages.some(x=>!x||typeof x.title!=="string"||!Array.isArray(x.rows)||x.rows.length>8)))throw Error("Invalid page structure");
-    if(p.actions!==undefined&&(!Array.isArray(p.actions)||p.actions.length>4||p.actions.some(x=>!x||typeof x.key!=="string"||typeof x.label!=="string"||!["track","artist","playlist","home","nowPlaying"].includes(x.surface))))throw Error("Invalid surface action");
+    if(p.actions!==undefined&&(!Array.isArray(p.actions)||p.actions.length>4||p.actions.some(x=>!x||typeof x.key!=="string"||typeof x.label!=="string"||!["track","artist","playlist","home","nowPlaying",...(p.api>=17?["album"]:[])].includes(x.surface))))throw Error("Invalid surface action");
     if(p.settings!==undefined&&(!Array.isArray(p.settings)||p.settings.length>8))throw Error("Invalid settings");
     return p;
 }
@@ -54,7 +54,7 @@ function fixture(event,key){
     if(key!==undefined)track.actionKey=key;
     if(event==="surfaceAction"){
         const action=pkg.actions.find(a=>a.key===key);if(!action)throw Error("Undeclared action");
-        track.surface=action.surface;track.targetUri=action.surface==="home"?"":action.surface==="artist"?"spotify:artist:0000000000000000000001":action.surface==="playlist"?track.contextUri:uri;
+        track.surface=action.surface;track.targetUri=action.surface==="home"?"":action.surface==="artist"?"spotify:artist:0000000000000000000001":action.surface==="playlist"?track.contextUri:action.surface==="album"?"spotify:album:0000000000000000000001":uri;
     }
     if(pkg.api>=12&&pkg.permissions.includes("native.state"))track.nativeState={source:"spotifyContextPlayer",positionMs:12000,durationMs:180000,playing:event!=="nativeStateChanged",paused:event==="nativeStateChanged",buffering:false,shuffle:true,repeatContext:null,repeatTrack:false};
     if(pkg.api>=17&&pkg.permissions.includes("network.get")&&event==="pageAction")track.networkResponse='{"preview":true}';

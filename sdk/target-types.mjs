@@ -21,7 +21,7 @@ function generate(api,manifest){
     if(api>=7&&has("ui.pages")||api>=11&&has("ui.actions"))track.push("readonly actionKey?: string");
     if(api>=9&&has("events.playback")&&has("timeline.read"))track.push("readonly playbackChanged?: boolean");
     if(api>=9&&has("events.playback")&&has("queue.read"))track.push("readonly queueChanged?: boolean");
-    if(api>=11&&has("ui.actions")){if(!track.includes("readonly actionKey?: string"))track.push("readonly actionKey?: string");track.push("readonly surface?: 'track' | 'artist' | 'playlist' | 'home' | 'nowPlaying'","readonly targetUri?: string");}
+    if(api>=11&&has("ui.actions")){if(!track.includes("readonly actionKey?: string"))track.push("readonly actionKey?: string");track.push("readonly surface?: 'track' | 'artist' | 'playlist' | 'home' | 'nowPlaying'"+(api>=17?" | 'album'":""),"readonly targetUri?: string");}
     const events=["trackChanged"];
     if(api>=4)events.push("contextChanged");if(api>=5){events.push("startup");if(has("events.timer"))events.push("timer");}
     if(api>=6)events.push("occurrenceChanged");if(api>=7&&has("ui.pages"))events.push("pageAction");if(api>=9&&has("events.playback")){if(has("timeline.read"))events.push("playbackChanged");if(has("queue.read"))events.push("queueChanged");}

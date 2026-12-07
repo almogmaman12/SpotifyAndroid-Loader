@@ -18,7 +18,7 @@
 <tr><td>14</td><td>Explicit local-only shuffle and repeat flag requests, and append one track to the queue. Separate permissions; device validation pending.</td></tr>
 <tr><td>15</td><td>Conservative single-item queue removal and move requests with a reviewed revision, fresh validation and preservation of untouched native entries.</td></tr>
 <tr><td>16</td><td>Explicit single-track append request to the current owned editable playlist; fresh positive permission evidence required.</td></tr>
-<tr><td>17</td><td>Explicit static public HTTPS resource reads bound to confirmed page actions; no arbitrary network API.</td></tr>
+<tr><td>17</td><td>Explicit static public HTTPS resource reads bound to confirmed page actions; album-context actions on the existing shared list provider.</td></tr>
 </tbody></table></div><p>Use the lowest API version that supports your features. The complete method signatures and event types are in the <a href="https://github.com/almogmaman12/SpotifyAndroid-Loader/blob/main/sdk/index.d.ts">TypeScript declarations</a>. Session capabilities may return null. Queue edits are restricted to complete bounded snapshots and valid ordinary-track occurrences. Synchronized lyrics are not implemented. Spotify can refuse native requests; device tests remain mandatory.</p></section>
 <section id="permissions"><h2>Permission reference</h2><div class="tablewrap"><table><thead><tr><th>Scope</th><th>Minimum API</th><th>Access</th></tr></thead><tbody>
 <tr><td>player.read</td><td>1</td><td>Required track metadata.</td></tr>

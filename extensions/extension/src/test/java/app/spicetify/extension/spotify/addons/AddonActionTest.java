@@ -23,4 +23,13 @@ public class AddonActionTest{
         assertThrows(JSONException.class,()->AddonPackage.parse(pkg().put("permissions",new JSONArray().put("player.read")).toString()));
         JSONObject bad=pkg();bad.getJSONArray("actions").getJSONObject(0).put("surface","arbitraryView");assertThrows(JSONException.class,()->AddonPackage.parse(bad.toString()));
     }
+    @Test public void albumSurfaceRequiresApi17AndOrdinaryAlbumUri()throws Exception{
+        JSONObject p=pkg();p.getJSONArray("actions").getJSONObject(0).put("surface","album");
+        assertThrows(JSONException.class,()->AddonPackage.parse(p.toString()));
+        AddonPackage a=AddonPackage.parse(p.put("api",17).put("runtime","javascript-v17").toString());
+        assertEquals("album",a.actions.get(0).surface);
+        assertTrue(AddonAction.validTarget("album","spotify:album:"+"a".repeat(22)));
+        assertFalse(AddonAction.validTarget("album","spotify:playlist:"+"a".repeat(22)));
+        assertEquals("spotify:album:0000000000000000000001",PreviewFixture.input(a,"surfaceAction:save").getString("targetUri"));
+    }
 }

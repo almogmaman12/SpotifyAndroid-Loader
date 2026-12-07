@@ -101,3 +101,6 @@ Install the reviewed network-resource fixture. Confirm exact URL is shown in ins
 
 ### Live synthetic developer preview
 Pair and refresh a trusted local package, choose a synthetic event, approve live preview, and edit only its script on the PC. Verify changed output appears once per changed source, no actual playback command/storage/notification/network effect, and no installed package modification. Change a permission or version; live preview must stop for review. Leave the page, lose window focus, enable safe mode or expire pairing; no further evaluations should be admitted and stale output should not appear. Test busy worker and retry. Do not equate this with installed-package hot reload.
+
+### Album-context action preview
+Install the album-action fixture, enable native shortcuts and check menus on an album page and album playback context. If Add-on actions appears, select the album action and verify the exact selected album URI in its page, even if another track is playing. Confirm ordinary playlist actions do not appear for album targets, Shuffle+ behavior remains unchanged, and disabled/safe-mode packages do not execute. If the album page does not use the shared provider, report NOT AVAILABLE rather than claiming a verified album hook.

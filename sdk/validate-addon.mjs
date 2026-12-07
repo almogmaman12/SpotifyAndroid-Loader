@@ -40,7 +40,7 @@ export function validate(raw){
         if(!Array.isArray(p.actions)||p.actions.length<1||p.actions.length>4)fail("Provide one to four surface actions");
         const keys=new Set();
         for(const a of p.actions){
-            if(!a||Object.keys(a).length!==3||typeof a.key!=="string"||! /^[A-Za-z0-9_.-]{1,48}$/.test(a.key)||keys.has(a.key)||!text(a.label,60)||!["track","artist","playlist","home","nowPlaying"].includes(a.surface))fail("Invalid surface action");
+            if(!a||Object.keys(a).length!==3||typeof a.key!=="string"||! /^[A-Za-z0-9_.-]{1,48}$/.test(a.key)||keys.has(a.key)||!text(a.label,60)||!["track","artist","playlist","home","nowPlaying",...(p.api>=17?["album"]:[])].includes(a.surface))fail("Invalid surface action");
             keys.add(a.key);
         }
     }

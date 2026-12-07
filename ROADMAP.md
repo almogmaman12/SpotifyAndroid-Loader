@@ -223,3 +223,5 @@ For every task, record its implementation commit, automated test result and devi
 **Network fixture and distribution preparation:** use an explicit public JSON GitHub API resource for the HTTPS fixture, with a fixed non-identifying host User-Agent. Document repository migration without silently changing installed source identity, and release recovery checks. Dedicated repository and Pages deployment not yet performed.
 
 **Live developer iteration:** explicitly approved paired draft watch can automatically evaluate changed script-only bytes for a selected synthetic event while the editor remains visible. Any non-script manifest change cancels approval; temporary outputs only, no real commands, network or installed mutation. Unit tests for the approval contract added; device lifecycle verification pending.
+
+**Album-context action preview:** API 17 accepts album declarations and routes ordinary album URIs through the existing shared list menu provider without changing Shuffle+. Static DEX evidence shows the provider is reached with the player context URI; native album-screen placement is not proven. SDK, preview fixture and source/target isolation tests added.

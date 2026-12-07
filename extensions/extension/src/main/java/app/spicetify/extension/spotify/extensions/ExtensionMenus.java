@@ -114,8 +114,14 @@ public final class ExtensionMenus {
         }
     }
 
+    /** The existing shared list provider receives the selected URI, never a guessed playing album. */
+    static String listSurface(String uri){
+        if(app.spicetify.extension.spotify.addons.AddonAction.validTarget("playlist",uri))return "playlist";
+        if(app.spicetify.extension.spotify.addons.AddonAction.validTarget("album",uri))return "album";
+        return null;
+    }
     public static String[] addonPlaylistItem(String uri){
-        try{return app.spicetify.extension.spotify.addons.AddonAction.validTarget("playlist",uri)&&NativeAddonSurfaces.available(Extensions.appContext(),"playlist")?new String[]{NativeAddonSurfaces.MENU_ID,"Add-on actions"}:null;}
+        try{String surface=listSurface(uri);return surface!=null&&NativeAddonSurfaces.available(Extensions.appContext(),surface)?new String[]{NativeAddonSurfaces.MENU_ID,"Add-on actions"}:null;}
         catch(Throwable e){return null;}
     }
 
@@ -126,7 +132,7 @@ public final class ExtensionMenus {
     public static void onPlaylistItem(String id, Object uri) {
         try {
             Context context = Extensions.appContext();
-            if(context!=null&&NativeAddonSurfaces.MENU_ID.equals(id)&&uri instanceof String){NativeAddonSurfaces.open("playlist",(String)uri,false);return;}
+            if(context!=null&&NativeAddonSurfaces.MENU_ID.equals(id)&&uri instanceof String){String surface=listSurface((String)uri);if(surface!=null)NativeAddonSurfaces.open(surface,(String)uri,false);return;}
             if (context == null || !SHUFFLE_PLAYLIST.equals(id) || !(uri instanceof String)) return;
             ShufflePlus.shuffle(context, (String) uri);
         } catch (Throwable e) {

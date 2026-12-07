@@ -80,7 +80,7 @@ public final class AddonPackage {
         if(scopes.contains("ui.theme")!=(api>=10&&obj.has("themes")))throw new JSONException("Theme contributions require API 10 and ui.theme");
         java.util.List<AddonTheme> themes=api>=10&&obj.has("themes")?AddonTheme.parse(obj.getJSONArray("themes")):java.util.Collections.emptyList();
         if(scopes.contains("ui.actions")!=(api>=11&&obj.has("actions")))throw new JSONException("Surface actions require API 11 and ui.actions");
-        java.util.List<AddonAction> actions=api>=11&&obj.has("actions")?AddonAction.parse(obj.getJSONArray("actions")):java.util.Collections.emptyList();
+        java.util.List<AddonAction> actions=api>=11&&obj.has("actions")?AddonAction.parse(obj.getJSONArray("actions"),api):java.util.Collections.emptyList();
         java.util.List<AddonSetting> settings = api >= 3 && obj.has("settings") ? AddonSetting.parse(obj.getJSONArray("settings")) : java.util.Collections.emptyList();
         java.util.List<AddonPage> pages=api>=4 && obj.has("pages")?AddonPage.parse(obj.getJSONArray("pages"),settings,api,scopes):java.util.Collections.emptyList();
         java.util.List<AddonDependency> dependencies=api>=9&&obj.has("dependencies")?AddonDependency.parse(id,obj.getJSONArray("dependencies")):java.util.Collections.emptyList();
