@@ -377,23 +377,56 @@ final class AddonSettings {
         AddonUi.infoRow(content,catalog.name,catalog.items.size()+" available");
         EditText search=new EditText(screen);search.setSingleLine(true);search.setHint("Search names, categories, developers");SpotifyStyle.style(search);
         content.addView(search,new LinearLayout.LayoutParams(-1,-2));AddonUi.space(content,10);
-        LinearLayout results=SpotifyStyle.column(screen);content.addView(results,new LinearLayout.LayoutParams(-1,-2));
+        java.util.TreeSet<String> categories=new java.util.TreeSet<>();
+        for(AddonCatalog.Item item:catalog.items)categories.add(item.category);
+        String[] categoryOptions=new String[categories.size()+1];categoryOptions[0]="All categories";int index=1;
+        for(String category:categories)categoryOptions[index++]=category;
+        String[] statusOptions={"All packages","Not installed","Installed","Updates available","Source conflicts"};
+        String[] sortOptions={"Catalog order","Name A–Z","Name Z–A"};
+        int[] selections={0,0,0};
+        LinearLayout filters=AddonUi.card(content);
+        android.widget.TextView filterSummary=AddonUi.body(screen,"All categories · All packages · Catalog order");
+        filters.addView(filterSummary);
+        LinearLayout results=SpotifyStyle.column(screen);
         Runnable refresh=()->{
+            filterSummary.setText(categoryOptions[selections[0]]+" · "+statusOptions[selections[1]]+" · "+sortOptions[selections[2]]);
             results.removeAllViews();String query=search.getText().toString().trim().toLowerCase(java.util.Locale.ROOT);
-            int count=0;
-            for(AddonCatalog.Item item:catalog.items){
-                if(!(item.name+" "+item.description+" "+item.id+" "+item.category+" "+item.developer).toLowerCase(java.util.Locale.ROOT).contains(query))continue;
-                count++;LinearLayout card=AddonUi.card(results);
-                LinearLayout chips=AddonUi.line(screen);AddonUi.chip(chips,item.category,false);card.addView(chips);
-                AddonUi.infoRow(card,item.name,item.description);
-                String status="View details";
-                for(AddonStore.Entry entry:store.list())if(entry.addon.id.equals(item.id)){
-                    status=AddonSource.publisher(entry.source).equals(AddonSource.publisher(item.url))&&item.version>entry.addon.version?"Update available":"Installed";break;
-                }
-                AddonUi.actionRow(card,status,"v"+item.version+" · "+item.developer,v->catalogDetails(screen,content,store,item));
+            java.util.List<AddonCatalog.Item> items=new java.util.ArrayList<>(catalog.items);
+            if(selections[2]!=0){
+                java.util.Comparator<AddonCatalog.Item> order=java.util.Comparator.comparing(item->item.name.toLowerCase(java.util.Locale.ROOT));
+                items.sort(selections[2]==1?order:order.reversed());
             }
-            if(count==0)AddonUi.empty(results,query.isEmpty()?"No add-ons available yet":"No matching add-ons",query.isEmpty()?"Development examples have been retired from the public marketplace. New production add-ons will appear here.":"Try another search.");
+            java.util.Map<String,AddonStore.Entry> installed=new java.util.HashMap<>();
+            for(AddonStore.Entry entry:store.list())installed.put(entry.addon.id,entry);
+            int count=0;
+            for(AddonCatalog.Item item:items){
+                if(!(item.name+" "+item.description+" "+item.id+" "+item.category+" "+item.developer).toLowerCase(java.util.Locale.ROOT).contains(query))continue;
+                if(selections[0]!=0&&!item.category.equals(categoryOptions[selections[0]]))continue;
+                AddonStore.Entry old=installed.get(item.id);
+                boolean conflict=old!=null&&(!AddonSource.publisher(old.source).equals(AddonSource.publisher(item.url))||!AddonSource.path(old.source).equals(AddonSource.path(item.url)));
+                boolean update=old!=null&&!conflict&&item.version>old.addon.version;
+                int state=old==null?1:conflict?4:update?3:2;
+                if(selections[1]!=0&&selections[1]!=state&&!(selections[1]==2&&state==3))continue;
+                count++;LinearLayout card=AddonUi.card(results);
+                LinearLayout chips=AddonUi.line(screen);AddonUi.chip(chips,item.category,false);
+                if(state!=1)AddonUi.chip(chips,conflict?"Source conflict":update?"Update available":"Installed",update);
+                card.addView(chips);
+                AddonUi.infoRow(card,item.name,item.description);
+                AddonUi.actionRow(card,"View details","v"+item.version+" · "+item.developer,v->catalogDetails(screen,content,store,item));
+            }
+            if(count==0)AddonUi.empty(results,catalog.items.isEmpty()?"No add-ons available yet":"No matching add-ons",catalog.items.isEmpty()?"Production add-ons will appear here.":"Try different filters or another search.");
         };
+        String[][] choices={categoryOptions,statusOptions,sortOptions};
+        String[] labels={"Category","Status","Sort"};
+        for(int i=0;i<labels.length;i++){
+            final int n=i;
+            AddonUi.actionRow(filters,labels[i],"Choose "+labels[i].toLowerCase(java.util.Locale.ROOT),v->
+                new AlertDialog.Builder(screen).setTitle(labels[n]).setSingleChoiceItems(choices[n],selections[n],(d,w)->{
+                    selections[n]=w;d.dismiss();refresh.run();
+                }).setNegativeButton("Cancel",null).show());
+        }
+        AddonUi.actionRow(filters,"Reset filters","Show all packages",v->{java.util.Arrays.fill(selections,0);search.setText("");refresh.run();});
+        content.addView(results,new LinearLayout.LayoutParams(-1,-2));
         search.addTextChangedListener(new android.text.TextWatcher(){
             public void beforeTextChanged(CharSequence t,int start,int count,int after){}
             public void onTextChanged(CharSequence t,int start,int before,int count){refresh.run();}
@@ -407,7 +440,7 @@ final class AddonSettings {
         for(AddonStore.Entry entry:store.list()) if(entry.addon.id.equals(item.id)) installed=entry;
         final AddonStore.Entry expected=installed;
         boolean eligible=installed==null || (item.version>installed.addon.version &&
-                AddonSource.publisher(item.url).equals(AddonSource.publisher(installed.source)));
+                AddonSource.publisher(item.url).equals(AddonSource.publisher(installed.source)) && AddonSource.path(item.url).equals(AddonSource.path(installed.source)));
         AlertDialog.Builder dialog=new AlertDialog.Builder(screen).setTitle(item.name)
                 .setMessage(item.description+"\nCategory: "+item.category+"\nDeveloper: "+item.developer+"\nChangelog: "+item.changelog+"\nVersion "+item.version+"\nPublisher: "+AddonSource.publisher(item.url)+
                         (installed==null?"":"\nInstalled version: "+installed.addon.version))

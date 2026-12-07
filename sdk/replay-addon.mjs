@@ -1,0 +1,12 @@
+import { readFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { validate } from "./validate-addon.mjs";
+const [file,flag]=process.argv.slice(2);
+if(!file||flag!=="--trusted-local-code")throw Error("Usage: node sdk/replay-addon.mjs addon.json --trusted-local-code\nRuns your own code in a Node test process. Never use for untrusted packages; this is not the Android sandbox.");
+const pkg=validate(await readFile(file,"utf8"));
+if(!pkg.runtime.startsWith("javascript-"))throw Error("Replay supports JavaScript only");
+const child=spawnSync(process.execPath,["--max-old-space-size=64",fileURLToPath(new URL("./replay-worker.mjs",import.meta.url))],{input:JSON.stringify(pkg),encoding:"utf8",timeout:8000,maxBuffer:65536,stdio:["pipe","pipe","pipe"]});
+if(child.error)throw child.error;
+if(child.status!==0)throw Error(child.stderr||"Replay failed");
+process.stdout.write(child.stdout);

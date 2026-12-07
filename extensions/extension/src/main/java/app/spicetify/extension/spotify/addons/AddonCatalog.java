@@ -11,7 +11,7 @@ import java.util.Set;
 
 /** Catalog entries are data only. Packages are resolved at the catalog's exact commit. */
 public final class AddonCatalog {
-    public static final String OFFICIAL = "https://raw.githubusercontent.com/almogmaman12/SpotifyAndroid-Loader/809b58c1bb3af1904124f40f98782d97987e70a5/catalog-v2.json";
+    public static final String OFFICIAL = "https://raw.githubusercontent.com/almogmaman12/SpotifyAndroid-Loader/c0a9f40a60b96033003645537c88ae9854bcaaa9/catalog-v2.json";
     public final String name;
     public final List<Item> items;
     public static final class Item {

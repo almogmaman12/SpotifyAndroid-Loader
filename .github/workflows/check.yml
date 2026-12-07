@@ -21,6 +21,8 @@ jobs:
           java-version: '21'
       - name: Verify marketplace catalog
         run: node sdk/check-catalog.mjs
+      - name: Test developer tools
+        run: node --test sdk/dev-tools.test.mjs
       - name: Test and build
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
