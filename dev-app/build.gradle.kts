@@ -22,6 +22,10 @@ val sharedSources = tasks.register<SharedExtensionSources>("sharedSources") {
 }
 
 val qaInstance = providers.gradleProperty("loaderQa").orNull
+val qaOffline = providers.gradleProperty("loaderQaOffline").orNull
+require(qaOffline == null || (qaOffline == "true" && qaInstance != null)) {
+    "loaderQaOffline=true requires a separate loaderQa instance"
+}
 require(qaInstance == null || qaInstance.matches(Regex("[a-z][a-z0-9]{0,23}"))) {
     "loaderQa must be a lowercase identifier of one to 24 letters or digits"
 }
@@ -40,6 +44,10 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+    // Never take network permission from the default development app or Spotify.
+    if (qaOffline == "true") {
+        sourceSets.getByName("debug").manifest.srcFile("src/qaOffline/AndroidManifest.xml")
     }
     testOptions.unitTests.isIncludeAndroidResources = true
 }
