@@ -11,6 +11,11 @@ import app.spicetify.extension.spotify.settings.InstalledPatches;
 public final class NativeLyrics {
     private static final long MAX_AGE=15000;
     private static volatile Observation observed;
+    private static volatile String observationStatus="Renderer not observed";
+    private static volatile String readStatus="Not requested";
+    public static String diagnostic(){return observationStatus+"; sample: "+readStatus;}
+    private static void rejectObservation(String reason){observed=null;observationStatus=reason;}
+    private static JSONObject rejectSample(String reason){readStatus=reason;return null;}
     private NativeLyrics(){}
     private static final class Observation{
         final PageActionState identity;final WeakReference<Object> model;final long at;
@@ -27,12 +32,14 @@ public final class NativeLyrics {
     }
     public static void observe(Object state,Object rendered){
         try{
-            if(!InstalledPatches.extensions()||!ActivityTracker.foreground()){observed=null;return;}
+            if(!InstalledPatches.extensions()||!ActivityTracker.foreground()){rejectObservation("Renderer outside eligible foreground");return;}
             Esperanto.PlayerState playing=PlayerBridge.lastState();
             PageActionState identity=PageActionState.capture(playing);
-            if(identity==null||playing.trackUid==null||playing.trackUid.isEmpty()||!playing.trackUri.equals(get(state,"p.k0i0","a"))||fullModel(rendered)==null){observed=null;return;}
+            if(identity==null||playing.trackUid==null||playing.trackUid.isEmpty()||!playing.trackUri.equals(get(state,"p.k0i0","a"))){rejectObservation("Renderer does not match playback");return;}
+            if(fullModel(rendered)==null){rejectObservation("Renderer not eligible for synced lyrics");return;}
             observed=new Observation(identity,rendered,SystemClock.elapsedRealtime());
-        }catch(Throwable ignored){observed=null;}
+            observationStatus="Eligible renderer observed";
+        }catch(Throwable ignored){rejectObservation("Renderer unavailable or unrecognized");}
     }
     static int currentIndex(long[] starts,long position){
         if(starts==null||starts.length==0||starts.length>256||position<0||position>999999999L)return -1;
@@ -47,22 +54,27 @@ public final class NativeLyrics {
         Observation o=observed;
         try{
             Esperanto.PlayerState playing=PlayerBridge.lastState();
-            if(o==null||!ActivityTracker.foreground()||!InstalledPatches.extensions()||SystemClock.elapsedRealtime()-o.at>MAX_AGE||
-                !o.identity.matches(playing)||!playing.trackUri.equals(event.optString("uri"))||!playing.trackUid.equals(event.optString("trackUid")))return null;
-            Object model=fullModel(o.model.get());if(model==null)return null;
-            Object raw=get(model,"p.akh0","a");if(!(raw instanceof List))return null;
-            List<?> lines=(List<?>)raw;if(lines.isEmpty()||lines.size()>256)return null;
+            if(o==null)return rejectSample("No eligible observation");
+            if(!ActivityTracker.foreground()||!InstalledPatches.extensions())return rejectSample("Outside eligible foreground");
+            if(SystemClock.elapsedRealtime()-o.at>MAX_AGE)return rejectSample("Observation expired");
+            if(!o.identity.matches(playing)||!playing.trackUri.equals(event.optString("uri"))||!playing.trackUid.equals(event.optString("trackUid")))return rejectSample("Playback no longer matches");
+            Object rawRenderer=o.model.get();if(rawRenderer==null)return rejectSample("Renderer was released");
+            Object model=fullModel(rawRenderer);if(model==null)return rejectSample("Renderer no longer eligible");
+            Object raw=get(model,"p.akh0","a");if(!(raw instanceof List))return rejectSample("Unexpected line collection");
+            List<?> lines=(List<?>)raw;if(lines.isEmpty()||lines.size()>256)return rejectSample("Line count unsupported");
             JSONObject session=MediaSessionBridge.snapshot(context,playing.trackUri,true,false);
             JSONObject timeline=session==null?null:session.optJSONObject("timeline");
-            if(timeline==null||!timeline.optBoolean("local")||timeline.isNull("positionMs")||!"playing".equals(timeline.optString("state"))&&!"paused".equals(timeline.optString("state")))return null;
+            if(timeline==null||!timeline.optBoolean("local")||timeline.isNull("positionMs")||!"playing".equals(timeline.optString("state"))&&!"paused".equals(timeline.optString("state")))return rejectSample("Local media position unavailable");
             long position=timeline.getLong("positionMs");long[] starts=new long[lines.size()];
-            for(int i=0;i<starts.length;i++){Object value=get(lines.get(i),"p.vjh0","a");if(!(value instanceof Long))return null;starts[i]=(Long)value;}
-            int index=currentIndex(starts,position);if(index<0)return null;
+            for(int i=0;i<starts.length;i++){Object value=get(lines.get(i),"p.vjh0","a");if(!(value instanceof Long))return rejectSample("Unexpected line timing");starts[i]=(Long)value;}
+            int index=currentIndex(starts,position);if(index<0)return rejectSample("No safe line for current position");
             Object words=get(lines.get(index),"p.vjh0","b");
             if(!(words instanceof String)||((String)words).length()>240||((String)words).matches("(?s).*\\p{C}.*"))return null;
-            if(observed!=o||!o.identity.matches(PlayerBridge.lastState())||SystemClock.elapsedRealtime()-o.at>MAX_AGE)return null;
-            return new JSONObject().put("source","spotifyRenderedLyrics").put("startMs",starts[index])
+            if(observed!=o||!o.identity.matches(PlayerBridge.lastState())||SystemClock.elapsedRealtime()-o.at>MAX_AGE)return rejectSample("Observation changed or expired");
+            JSONObject result=new JSONObject().put("source","spotifyRenderedLyrics").put("startMs",starts[index])
                 .put("nextStartMs",index+1<starts.length?starts[index+1]:JSONObject.NULL).put("positionMs",position).put("text",words);
-        }catch(Throwable ignored){return null;}
+            readStatus="Eligible synced line returned";
+            return result;
+        }catch(Throwable ignored){return rejectSample("Unexpected renderer format");}
     }
 }
