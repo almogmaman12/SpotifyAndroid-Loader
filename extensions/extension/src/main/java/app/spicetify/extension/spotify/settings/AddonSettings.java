@@ -18,6 +18,8 @@ import app.spicetify.extension.spotify.addons.AddonPage;
 import app.spicetify.extension.spotify.addons.UpdateCenter;
 import app.spicetify.extension.spotify.addons.SetupTransfer;
 import app.spicetify.extension.spotify.addons.MarketplacePreferences;
+import app.spicetify.extension.spotify.addons.CatalogCache;
+import app.spicetify.extension.spotify.addons.SandboxAvailability;
 import app.spicetify.extension.spotify.extensions.AddonRuntime;
 
 final class AddonSettings {
@@ -216,6 +218,8 @@ final class AddonSettings {
     private static void developer(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store){
         page(screen,content,store,"Developer tools");
         AddonUi.infoRow(content,"Local diagnostics","No remote debugging service; source remains commit-pinned and changes require review.");
+        String sandboxProblem=SandboxAvailability.problem();
+        AddonUi.infoRow(content,"JavaScript sandbox",sandboxProblem==null?"Supported by current WebView; heap and termination limits checked on execution.":sandboxProblem);
         LinearLayout profile=AddonUi.card(content);
         AddonUi.infoRow(profile,"Runtime profiler","Dropped dispatches (worker busy): "+app.spicetify.extension.spotify.addons.RuntimeMetrics.droppedEvents());
         AddonUi.infoRow(profile,"Timing","Process-local elapsed evaluation/dispatch time; includes sandbox overhead, not memory or CPU profiling.");
@@ -476,13 +480,17 @@ final class AddonSettings {
 
     private static void marketplace(SpicetifySettingsScreen screen, LinearLayout content, AddonStore store) {
         page(screen,content,store,"Marketplace");
+        CatalogCache cache=new CatalogCache(screen);
         for(String source:new CatalogPreferences(screen).sources()){
             LinearLayout card=AddonUi.card(content);
             boolean official=source.equals(AddonCatalog.OFFICIAL);
             AddonUi.infoRow(card,official?"Official marketplace":AddonSource.publisher(source),official?"Curated add-ons from the loader project":"Custom GitHub catalog");
             AddonUi.primary(card,"Browse catalog",v->browse(screen,content,store,source));
+            CatalogCache.Cached cached=cache.get(source);
+            if(cached!=null)AddonUi.actionRow(card,"Browse saved catalog","Saved "+new java.util.Date(cached.savedAt)+" · may be outdated",v->showCachedCatalog(screen,content,store,cached));
         }
         AddonUi.actionRow(content,"Manage sources","Add or remove catalog repositories",v->sources(screen,content,store));
+        AddonUi.actionRow(content,"Clear saved catalogs","Delete cached marketplace metadata",v->new AlertDialog.Builder(screen).setTitle("Clear saved catalogs?").setMessage("Installed add-ons and favorites remain unchanged.").setNegativeButton("Cancel",null).setPositiveButton("Clear",(d,w)->{cache.clear();marketplace(screen,content,store);}).show());
         AddonUi.actionRow(content,"Clear local favorites","Remove saved marketplace shortcuts",v->new AlertDialog.Builder(screen).setTitle("Clear favorites?").setMessage("Installed add-ons will not change.").setNegativeButton("Cancel",null).setPositiveButton("Clear",(d,w)->{
             try{new MarketplacePreferences(screen).clear();marketplace(screen,content,store);}catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();}
         }).show());
@@ -510,7 +518,7 @@ final class AddonSettings {
             AddonUi.infoRow(card,AddonSource.publisher(source),"Custom catalog");
             AddonUi.actionRow(card,"Remove source",source,v->new AlertDialog.Builder(screen).setTitle("Remove catalog?")
                     .setMessage("Installed add-ons are kept.").setNegativeButton("Cancel",null).setPositiveButton("Remove",(d,w)->{
-                        try{prefs.remove(source);sources(screen,content,store);}catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();}
+                        try{prefs.remove(source);new CatalogCache(screen).remove(source);sources(screen,content,store);}catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();}
                     }).show());
         }
     }
@@ -526,7 +534,9 @@ final class AddonSettings {
         new Thread(()->{
             try{
                 String pinned=AddonSource.latest(source);
-                AddonCatalog catalog=AddonCatalog.parse(pinned,AddonSource.download(pinned));
+                String raw=AddonSource.download(pinned);
+                AddonCatalog catalog=AddonCatalog.parse(pinned,raw);
+                try{new CatalogCache(screen).save(source,pinned,raw);}catch(Exception e){android.util.Log.w("SpotifyAndroid","Catalog cache not saved",e);}
                 new Handler(Looper.getMainLooper()).post(()->{
                     if(content.isAttachedToWindow() && content.getChildAt(0)==marker)showCatalog(screen,content,store,catalog);
                 });
@@ -536,15 +546,22 @@ final class AddonSettings {
                         page(screen,content,store,"Browse add-ons");
                         AddonUi.empty(content,"Unable to load catalog",String.valueOf(error.getMessage()));
                         AddonUi.primary(content,"Try again",v->browse(screen,content,store,source));
+                        CatalogCache.Cached cached=new CatalogCache(screen).get(source);
+                        if(cached!=null)AddonUi.actionRow(content,"Browse saved catalog","May be outdated; saved "+new java.util.Date(cached.savedAt),v->showCachedCatalog(screen,content,store,cached));
                     }
                 });
             }finally{DOWNLOADING.set(false);}
         },"SpotifyAndroid catalog").start();
     }
 
-    private static void showCatalog(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,AddonCatalog catalog){
+    private static void showCachedCatalog(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,CatalogCache.Cached cached){
+        showCatalog(screen,content,store,cached.catalog,true);
+    }
+    private static void showCatalog(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,AddonCatalog catalog){showCatalog(screen,content,store,catalog,false);}
+    private static void showCatalog(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,AddonCatalog catalog,boolean cached){
         page(screen,content,store,"Browse add-ons");
         AddonUi.infoRow(content,catalog.name,catalog.items.size()+" available");
+        if(cached)AddonUi.infoRow(content,"Saved catalog","Offline metadata only. Refresh online before installing or updating.");
         EditText search=new EditText(screen);search.setSingleLine(true);search.setHint("Search names, categories, developers");SpotifyStyle.style(search);
         content.addView(search,new LinearLayout.LayoutParams(-1,-2));AddonUi.space(content,10);
         java.util.TreeSet<String> categories=new java.util.TreeSet<>();
@@ -590,7 +607,7 @@ final class AddonSettings {
                 AddonUi.infoRow(card,item.name,item.description);
                 if(favorites.favorite(item))AddonUi.infoRow(card,"Saved","In your local favorites");
                 if(item.compatibility!=null)AddonUi.infoRow(card,"Compatibility",problem==null?"Declared compatible · API "+item.compatibility.api:problem);
-                AddonUi.actionRow(card,"View details","v"+item.version+" · "+item.developer,v->catalogDetails(screen,content,store,catalog,item));
+                AddonUi.actionRow(card,"View details","v"+item.version+" · "+item.developer,v->catalogDetails(screen,content,store,catalog,item,cached));
             }
             if(count==0)AddonUi.empty(results,catalog.items.isEmpty()?"No add-ons available yet":"No matching add-ons",catalog.items.isEmpty()?"Production add-ons will appear here.":"Try different filters or another search.");
         };
@@ -619,7 +636,7 @@ final class AddonSettings {
         try{version=screen.getPackageManager().getPackageInfo(screen.getPackageName(),0).versionName;}catch(Exception ignored){}
         return item.compatibility.problem(android.os.Build.VERSION.SDK_INT,version);
     }
-    private static void catalogDetails(SpicetifySettingsScreen screen, LinearLayout content, AddonStore store, AddonCatalog catalog, AddonCatalog.Item item) {
+    private static void catalogDetails(SpicetifySettingsScreen screen, LinearLayout content, AddonStore store, AddonCatalog catalog, AddonCatalog.Item item,boolean cached) {
         AddonStore.Entry installed=null;
         for(AddonStore.Entry entry:store.list()) if(entry.addon.id.equals(item.id)) installed=entry;
         final AddonStore.Entry expected=installed;
@@ -629,11 +646,11 @@ final class AddonSettings {
         LinearLayout details=AddonUi.card(content);
         AddonUi.infoRow(details,item.name,item.description);
         AddonUi.infoRow(details,"Developer",item.developer+" · "+AddonSource.publisher(item.url));
-        AddonUi.actionRow(details,"Developer profile","Repository and other packages",v->developerProfile(screen,content,store,catalog,item));
+        AddonUi.actionRow(details,"Developer profile","Repository and other packages",v->developerProfile(screen,content,store,catalog,item,cached));
         MarketplacePreferences favorites=new MarketplacePreferences(screen);
         boolean saved=favorites.favorite(item);
         AddonUi.actionRow(details,saved?"Remove from favorites":"Save to favorites","Only stored on this device",v->{
-            try{favorites.setFavorite(item,!saved);catalogDetails(screen,content,store,catalog,item);}
+            try{favorites.setFavorite(item,!saved);catalogDetails(screen,content,store,catalog,item,cached);}
             catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();}
         });
         AddonUi.infoRow(details,"Category",item.category);
@@ -642,7 +659,7 @@ final class AddonSettings {
         String problem=compatibilityProblem(screen,item);
         AddonUi.infoRow(details,"Compatibility",item.compatibility==null?"Not declared by developer":problem==null?"Declared compatible · API "+item.compatibility.api+" · Android SDK "+item.compatibility.minAndroid+"+":problem);
         if(item.compatibility!=null)AddonUi.infoRow(details,"Spotify versions",item.compatibility.spotifyVersions.isEmpty()?"Not restricted by catalog":android.text.TextUtils.join(", ",item.compatibility.spotifyVersions));
-        if(!item.media.isEmpty()){
+        if(!cached&&!item.media.isEmpty()){
             AddonUi.label(content,"Images");
             LinearLayout gallery=AddonUi.card(content);
             for(AddonCatalog.Media media:item.media)AddonUi.actionRow(gallery,"icon".equals(media.kind)?"View icon":"View screenshot",media.alt,v->showCatalogImage(screen,content,media));
@@ -650,12 +667,13 @@ final class AddonSettings {
         if(!item.history.isEmpty()){
             AddonUi.label(content,"Version history");
             LinearLayout history=AddonUi.card(content);
-            for(AddonCatalog.Release release:item.history)AddonUi.actionRow(history,"v"+release.version,release.changelog,v->reviewHistorical(screen,content,item,release));
+            for(AddonCatalog.Release release:item.history){if(cached)AddonUi.infoRow(history,"v"+release.version,release.changelog);else AddonUi.actionRow(history,"v"+release.version,release.changelog,v->reviewHistorical(screen,content,item,release));}
         }
-        if(eligible&&problem==null)AddonUi.primary(content,installed==null?"Review install":"Review update",v->download(screen,content,store,item.url,expected,item));
-        AddonUi.actionRow(content,"Back to catalog","Return to package list",v->showCatalog(screen,content,store,catalog));
+        if(cached)AddonUi.infoRow(details,"Saved catalog","Online refresh is required before package review.");
+        if(!cached&&eligible&&problem==null)AddonUi.primary(content,installed==null?"Review install":"Review update",v->download(screen,content,store,item.url,expected,item));
+        AddonUi.actionRow(content,"Back to catalog","Return to package list",v->showCatalog(screen,content,store,catalog,cached));
     }
-    private static void developerProfile(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,AddonCatalog catalog,AddonCatalog.Item item){
+    private static void developerProfile(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,AddonCatalog catalog,AddonCatalog.Item item,boolean cached){
         String repo=AddonSource.publisher(item.url);
         page(screen,content,store,"Developer profile");
         LinearLayout profile=AddonUi.card(content);
@@ -669,9 +687,9 @@ final class AddonSettings {
         for(AddonCatalog.Item other:catalog.items)if(repo.equals(AddonSource.publisher(other.url))){
             LinearLayout row=AddonUi.card(content);
             AddonUi.infoRow(row,other.name,"v"+other.version+" · "+other.category+" · "+other.developer);
-            AddonUi.actionRow(row,"View package",other.description,v->catalogDetails(screen,content,store,catalog,other));
+            AddonUi.actionRow(row,"View package",other.description,v->catalogDetails(screen,content,store,catalog,other,cached));
         }
-        AddonUi.actionRow(content,"Back to package",item.name,v->catalogDetails(screen,content,store,catalog,item));
+        AddonUi.actionRow(content,"Back to package",item.name,v->catalogDetails(screen,content,store,catalog,item,cached));
     }
 
     private static void showCatalogImage(SpicetifySettingsScreen screen,LinearLayout content,AddonCatalog.Media media){
@@ -801,6 +819,7 @@ final class AddonSettings {
                 String pinned = expected == null || catalogItem != null ? source : AddonSource.latest(source);
                 String raw = AddonSource.download(pinned);
                 AddonPackage addon = catalogItem == null ? AddonPackage.parse(raw) : catalogItem.verify(raw);
+                if(addon.script!=null){String problem=SandboxAvailability.problem();if(problem!=null)throw new IllegalStateException(problem);}
                 org.json.JSONObject imported=setup==null?null:setup.verify(addon,pinned);
                 if (expected != null && !expected.addon.id.equals(addon.id))
                     throw new IllegalArgumentException("Update ID mismatch");
