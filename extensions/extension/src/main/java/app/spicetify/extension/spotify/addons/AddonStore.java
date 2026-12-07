@@ -79,6 +79,69 @@ public final class AddonStore {
         }
     }
 
+    private static final String BACKUP="manualBackupV1";
+    private static final int BACKUP_LIMIT=2*1024*1024;
+    /** An explicit, bounded, app-private snapshot. No network or external storage. */
+    public void backup()throws JSONException{
+        synchronized(LOCK){
+            JSONObject entries=new JSONObject();
+            for(Entry entry:list()){
+                JSONObject row=require(entry.addon.id);
+                entries.put(entry.addon.id,row);
+            }
+            JSONObject backup=new JSONObject().put("created",System.currentTimeMillis()).put("entries",entries);
+            String raw=backup.toString();
+            if(raw.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>BACKUP_LIMIT)throw new JSONException("Backup exceeds 2 MiB");
+            save(prefs.edit().putString(BACKUP,raw));
+        }
+    }
+    public String backupSummary(){
+        synchronized(LOCK){
+            try{
+                JSONObject b=new JSONObject(prefs.getString(BACKUP,"{}"));
+                return b.has("entries")?b.getJSONObject("entries").length()+" add-ons · "+new java.util.Date(b.getLong("created")):"No local backup";
+            }catch(Exception e){return "Backup unavailable";}
+        }
+    }
+    public boolean hasBackup(){return prefs.contains(BACKUP);}
+    public void deleteBackup(){synchronized(LOCK){save(prefs.edit().remove(BACKUP));}}
+    public void restoreBackup()throws JSONException{
+        synchronized(LOCK){
+            String raw=prefs.getString(BACKUP,null);
+            if(raw==null||raw.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>BACKUP_LIMIT)throw new JSONException("No valid backup");
+            JSONObject entries=new JSONObject(raw).getJSONObject("entries");
+            if(entries.length()>16)throw new JSONException("Invalid backup");
+            SharedPreferences.Editor editor=prefs.edit();
+            for(String key:prefs.getAll().keySet())if(key.startsWith(PREFIX))editor.remove(key);
+            java.util.Iterator<String> keys=entries.keys();
+            while(keys.hasNext()){
+                String id=keys.next();JSONObject row=entries.getJSONObject(id);
+                validateBackupRow(id,row);
+                JSONObject previous=row.optJSONObject("previous");
+                if(previous!=null){
+                    validateBackupRow(id,previous);
+                    if(!AddonSource.publisher(row.getString("source")).equals(AddonSource.publisher(previous.getString("source")))||
+                        !AddonSource.path(row.getString("source")).equals(AddonSource.path(previous.getString("source"))))
+                        throw new JSONException("Invalid rollback source in backup");
+                    previous.remove("previous");previous.put("enabled",false).put("revision",revision());
+                }
+                row.put("enabled",false).put("revision",revision());
+                editor.putString(PREFIX+id,row.toString());
+            }
+            save(editor.putBoolean("safeMode",true));
+        }
+    }
+    private static void validateBackupRow(String id,JSONObject row)throws JSONException{
+        AddonPackage pkg=AddonPackage.parse(row.getString("package"));
+        if(!id.equals(pkg.id))throw new JSONException("Backup package ID mismatch");
+        AddonSource.publisher(row.getString("source"));
+        if(row.has("storage")){
+            if(!pkg.permissions.contains("storage.local"))throw new JSONException("Invalid backup storage permission");
+            ScriptResult.validateStorage(row.getJSONObject("storage"));
+        }
+        row.remove("signer");row.remove("autoUpdate");
+    }
+
     public boolean safeMode() { return prefs.getBoolean("safeMode", false); }
     public void setSafeMode(boolean on) { synchronized (LOCK) { save(prefs.edit().putBoolean("safeMode", on)); } }
 

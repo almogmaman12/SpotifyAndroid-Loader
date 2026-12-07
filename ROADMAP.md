@@ -102,7 +102,7 @@ This is the project's living roadmap. All development is on `main`; use small, r
 - [ ] Desktop local development server (no paid hosting, explicit device pairing and authenticated access).
 - [ ] Live hot reload for development packages without repatching; opt-in developer mode, isolation from production trust and reviewed permissions.
 - [ ] JavaScript console with real-time local logs/errors and filtering; no unrestricted eval into Spotify.
-- [ ] Add-on profiler for execution duration, memory/resource usage where measurable, failures and dropped events.
+- [ ] Add-on profiler for execution duration, memory/resource usage where measurable, failures and dropped events. **In progress:** local per-package elapsed timing, failure counts and busy-worker drop counter; memory/CPU sampling pending.
 - [ ] Add-on templates and scaffolding CLI with example manifests, validation and tests. **In progress:** counter/notifier/library templates, basic validation and Node regression tests added.
 - [ ] API documentation website with complete reference, migration guide, permissions and examples.
 - [ ] Browser-based emulator for supported add-on APIs, fixtures and native UI approximations; clearly distinguish simulated from device behavior.
@@ -177,3 +177,5 @@ Add-on signing and unattended discovery/installation have been retired. The sign
 For every task, record its implementation commit, automated test result and device evidence when relevant. Check a box only when its stated scope is satisfied. Keep partial implementations explicitly marked. Update the roadmap when a milestone is started or completed, or a blocker is discovered. The current main branch and release manifest, not this document alone, determine what has actually shipped.
 
 **Immediate order:** validate the manual-only update migration; carry forward outstanding broader 0.7 regression coverage; implement 0.8 verified native routes in small increments; then proceed with 0.9–1.0. Website/docs can be developed in parallel without blocking native API research.
+
+**0.9.1 recovery work:** explicit bounded app-private backup and restore; atomic replacement, restored entries disabled, safe mode on, new revisions. Portable backups, resource monitoring and device validation remain outstanding.

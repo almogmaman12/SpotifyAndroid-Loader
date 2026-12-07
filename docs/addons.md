@@ -50,3 +50,6 @@ API 6 extends read-only library snapshots to saved artists and bounded playable 
 
 ## Loader 0.9 preview
 API 7 adds native custom page live values, progress bars and explicit action buttons. The sandbox can update its scoped local storage and handle pageAction events; all dynamic rows and actions are inactive in safe mode. No arbitrary Android views, HTML, network or native routes are exposed. See examples/dynamic-page and SDK. Device validation pending.
+
+## Loader 0.9.1
+Catalog schema 3 is the default official marketplace; old catalogs remain available for previous loaders. Developer tools include process-local profiler counts, elapsed times and busy-worker drops. Backup & recovery stores one explicit app-private snapshot (maximum 2 MiB), containing installed packages, settings, storage and rollback copies. Restore replaces installed entries atomically, gives them fresh revisions, leaves all disabled and turns on safe mode. It is not an off-device backup; clearing app data removes it. Device tests pending.

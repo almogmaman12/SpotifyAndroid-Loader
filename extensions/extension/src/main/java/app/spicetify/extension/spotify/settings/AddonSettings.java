@@ -60,6 +60,7 @@ final class AddonSettings {
         AddonUi.toggleRow(controls,"Safe mode","Pause execution without deleting add-ons.",store.safeMode(),(button,on)->change(screen,content,()->store.setSafeMode(on)));
         AddonUi.actionRow(controls,"Refresh status","Reload the installed list",v->build(screen,content));
         AddonUi.actionRow(controls,"Developer tools","Source inspection and local logs",v->developer(screen,content,store));
+        AddonUi.actionRow(controls,"Backup & recovery","Manage an app-private snapshot",v->backupPage(screen,content,store));
         AddonUi.actionRow(controls,"Reload add-on runtime","Refresh active listeners",v->{AddonRuntime.reload(screen);Toast.makeText(screen,"Runtime reloaded",Toast.LENGTH_SHORT).show();});
     }
 
@@ -93,13 +94,33 @@ final class AddonSettings {
                             .setNegativeButton("Cancel", null).show());
     }
 
+    private static void backupPage(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store){
+        page(screen,content,store,"Backup & recovery");
+        LinearLayout card=AddonUi.card(content);
+        AddonUi.infoRow(card,"Local backup",store.backupSummary());
+        AddonUi.infoRow(card,"Privacy","Stored inside Spotify app data; includes installed code, add-on settings and storage. Not portable; uninstalling or clearing Spotify data removes it.");
+        AddonUi.actionRow(card,"Create backup","Replace existing local snapshot",v->new AlertDialog.Builder(screen).setTitle("Create local backup?").setMessage("Save all installed add-ons and their settings/storage in this app. Replaces the existing backup.").setNegativeButton("Cancel",null).setPositiveButton("Create",(d,w)->{
+            try{store.backup();backupPage(screen,content,store);}catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();}
+        }).show());
+        if(store.hasBackup()){
+            AddonUi.actionRow(card,"Restore backup","Replaces installed add-ons; restores them disabled and enables safe mode",v->new AlertDialog.Builder(screen).setTitle("Restore backup?").setMessage("Current add-ons and data will be replaced. All restored add-ons are disabled, and safe mode is enabled.").setNegativeButton("Cancel",null).setPositiveButton("Restore",(d,w)->change(screen,content,store::restoreBackup)).show());
+            AddonUi.actionRow(card,"Delete backup","Delete the local recovery snapshot",v->new AlertDialog.Builder(screen).setTitle("Delete backup?").setNegativeButton("Cancel",null).setPositiveButton("Delete",(d,w)->{store.deleteBackup();backupPage(screen,content,store);}).show());
+        }
+    }
+
     private static void developer(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store){
         page(screen,content,store,"Developer tools");
         AddonUi.infoRow(content,"Local diagnostics","No remote debugging service; source remains commit-pinned and changes require review.");
+        LinearLayout profile=AddonUi.card(content);
+        AddonUi.infoRow(profile,"Runtime profiler","Dropped dispatches (worker busy): "+app.spicetify.extension.spotify.addons.RuntimeMetrics.droppedEvents());
+        AddonUi.infoRow(profile,"Timing","Process-local elapsed evaluation/dispatch time; includes sandbox overhead, not memory or CPU profiling.");
+        AddonUi.actionRow(profile,"Refresh profiler","Show latest local counters",v->developer(screen,content,store));
+        AddonUi.actionRow(profile,"Reset counters","Reset process-local timing samples",v->{app.spicetify.extension.spotify.addons.RuntimeMetrics.reset();developer(screen,content,store);});
         if(store.list().isEmpty())AddonUi.empty(content,"No installed add-ons","Install an add-on to inspect its source and logs.");
         for(AddonStore.Entry entry:store.list()){
             LinearLayout card=AddonUi.card(content);
             AddonUi.infoRow(card,entry.addon.name,"Version "+entry.addon.version);
+            AddonUi.infoRow(card,"Profiler",app.spicetify.extension.spotify.addons.RuntimeMetrics.summary(entry.addon.id));
             AddonUi.actionRow(card,"Source: "+entry.addon.name,entry.source,v->new AlertDialog.Builder(screen)
                     .setTitle(entry.addon.name+" · v"+entry.addon.version)
                     .setMessage(entry.addon.script==null?entry.addon.json():entry.addon.script)
