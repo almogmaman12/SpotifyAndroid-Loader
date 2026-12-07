@@ -19,7 +19,7 @@ final class MediaVolume {
         return new JSONObject().put("current",current).put("min",min).put("max",max).put("fixed",a.isVolumeFixed()).put("scope","androidMedia");
     }
     static void set(Context app,int level){
-        AudioManager a=audio(app);if(a==null||a.isVolumeFixed())return;
+        AudioManager a=audio(app);if(a==null||a.isVolumeFixed()||app.checkSelfPermission(android.Manifest.permission.MODIFY_AUDIO_SETTINGS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)return;
         int min=android.os.Build.VERSION.SDK_INT>=28?a.getStreamMinVolume(AudioManager.STREAM_MUSIC):0;
         int max=a.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
         long now=SystemClock.elapsedRealtime();

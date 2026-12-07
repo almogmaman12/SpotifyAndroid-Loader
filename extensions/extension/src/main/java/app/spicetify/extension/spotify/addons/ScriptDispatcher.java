@@ -53,7 +53,7 @@ public final class ScriptDispatcher {
                         if (!current.getAsBoolean() || !store.record(entry, result)) continue;
                         if (result.skip && !"startup".equals(track.optString("event")) && !"timer".equals(track.optString("event"))) AddonRuntime.requestSkip(context,entry,track.getString("uri"),track.optString("trackUid"),current);
                         if (!result.play.isEmpty() && !"startup".equals(track.optString("event")) && !"timer".equals(track.optString("event"))) AddonRuntime.requestPlay(context,entry,track.getString("uri"),track.optString("trackUid"),result.play,current);
-                        if(result.volume!=null && "state".equals(track.optString("event")))AddonRuntime.requestVolume(context,entry,result.volume,current);
+                        if(result.volume!=null && "state".equals(track.optString("event")))AddonRuntime.requestVolume(context,entry,track.getString("uri"),track.optString("trackUid"),result.volume,current);
                         String message = result.toast;
                         if (!notified && !message.isEmpty() && current.getAsBoolean() && store.isCurrent(entry)) {
                             new Handler(Looper.getMainLooper()).post(() -> {

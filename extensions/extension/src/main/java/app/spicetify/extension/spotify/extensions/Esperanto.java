@@ -464,7 +464,7 @@ final class Esperanto {
         if (statusCode != 200) throw new IOException("status " + statusCode + (error.isEmpty() ? "" : ": " + error));
         LibrarySource likedSongs = new LibrarySource();
         likedSongs.uri = LIKED_SONGS;
-        library.sources.add(likedSongs);
+        if(!artists)library.sources.add(likedSongs);
         library.sources.addAll(found.values());
         return library;
     }

@@ -108,9 +108,9 @@ public final class AddonRuntime {
         });
     }
 
-    public static void requestVolume(Context app,AddonStore.Entry entry,int level,java.util.function.BooleanSupplier current){
+    public static void requestVolume(Context app,AddonStore.Entry entry,String uri,String uid,int level,java.util.function.BooleanSupplier current){
         PlayerBridge.post(()->{
-            try{if(current.getAsBoolean()&&InstalledPatches.extensions()&&entry.addon.permissions.contains("volume.write")&&new AddonStore(app).isCurrent(entry))MediaVolume.set(app,level);}
+            try{Esperanto.PlayerState state=PlayerBridge.lastState();if(current.getAsBoolean()&&InstalledPatches.extensions()&&entry.addon.permissions.contains("volume.write")&&new AddonStore(app).isCurrent(entry)&&state!=null&&!state.advertisement&&!state.episode&&uri.equals(state.trackUri)&&(uid.isEmpty()||uid.equals(bounded(state.trackUid))))MediaVolume.set(app,level);}
             catch(Exception e){Log.w("SpotifyAndroid","Media volume request refused",e);}
         });
     }
@@ -280,7 +280,7 @@ public final class AddonRuntime {
             if(!done.compareAndSet(false,true))return;extendedBusy=false;
             if(!currentEvent(track,ticket,contextUri))return;
             try{JSONObject value=scan.snapshot();track.put("extendedLibrary",value);
-                if(value.optBoolean("complete")){extendedLibrary=value;extendedAt=SystemClock.elapsedRealtime();}
+                if(value.optInt("scanned")>0&&!value.optBoolean("loading")){extendedLibrary=value;extendedAt=SystemClock.elapsedRealtime();}
             }catch(JSONException e){Log.w("SpotifyAndroid","Extended library snapshot failed",e);}
             withLibrary(app,scripts,track,ticket,contextUri);
         };
@@ -312,7 +312,7 @@ public final class AddonRuntime {
             if(!done.compareAndSet(false,true))return;likedBusy=false;
             if(!currentEvent(track,ticket,contextUri))return;
             try{JSONObject value=scan.snapshot(track.optString("uri")).getJSONObject("scan");
-                track.put("likedTracks",value);if(value.optBoolean("complete")){likedTracks=value;likedAt=SystemClock.elapsedRealtime();}
+                track.put("likedTracks",value);if(value.getJSONArray("tracks").length()>0){likedTracks=value;likedAt=SystemClock.elapsedRealtime();}
             }catch(JSONException e){Log.w("SpotifyAndroid","Liked Songs snapshot failed",e);}
             dispatchLibrary(app,scripts,track,ticket,contextUri);
         };
