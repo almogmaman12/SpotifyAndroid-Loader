@@ -93,14 +93,14 @@ final class AddonUi {
         if(summary!=null&&!summary.isEmpty()){TextView d=body(c,summary);d.setPadding(0,dp(c,4),0,0);labels.addView(d);}
         return labels;
     }
-    static void actionRow(LinearLayout parent,String title,String summary,View.OnClickListener listener){
+    static LinearLayout actionRow(LinearLayout parent,String title,String summary,View.OnClickListener listener){
         Context c=parent.getContext();LinearLayout row=line(c);
         row.setMinimumHeight(dp(c,60));row.setPadding(dp(c,4),dp(c,10),dp(c,4),dp(c,10));
         row.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22FFFFFF),null,rounded(c,Color.WHITE,12)));
         row.addView(labels(c,title,summary),new LinearLayout.LayoutParams(0,-2,1));
         TextView arrow=SpotifyStyle.text(c,"›",25,SpotifyStyle.SUBDUED,SpotifyStyle.Font.REGULAR);
         arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);row.addView(arrow);
-        row.setContentDescription(title+(summary==null||summary.isEmpty()?"":". "+summary));row.setOnClickListener(listener);row.setFocusable(true);parent.addView(row,new LinearLayout.LayoutParams(-1,-2));
+        row.setContentDescription(title+(summary==null||summary.isEmpty()?"":". "+summary));row.setOnClickListener(listener);row.setFocusable(true);parent.addView(row,new LinearLayout.LayoutParams(-1,-2));return row;
     }
     static void infoRow(LinearLayout parent,String title,String summary){
         Context c=parent.getContext();LinearLayout box=labels(c,title,summary);
@@ -117,9 +117,11 @@ final class AddonUi {
     static Button button(Context c,String label,boolean primary,View.OnClickListener listener){
         Button b=new Button(c);SpotifyStyle.style(b,primary);b.setText(label);b.setPadding(dp(c,12),0,dp(c,12),0);b.setOnClickListener(listener);return b;
     }
-    static void primary(LinearLayout parent,String label,View.OnClickListener listener){
+    static Button primary(LinearLayout parent,String label,View.OnClickListener listener){
         Context c=parent.getContext();LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(c,48));p.topMargin=dp(c,8);p.bottomMargin=dp(c,8);
-        parent.addView(button(c,label,true,listener),p);
+        Button action=button(c,label,true,listener);
+        parent.addView(action,p);
+        return action;
     }
     static void empty(LinearLayout parent,String title,String description){
         LinearLayout c=card(parent);infoRow(c,title,description);

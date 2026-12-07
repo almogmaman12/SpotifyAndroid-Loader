@@ -954,9 +954,10 @@ final class AddonSettings {
             LinearLayout card=AddonUi.card(content);
             boolean official=source.equals(AddonCatalog.OFFICIAL);
             AddonUi.infoRow(card,official?"Official marketplace":AddonSource.publisher(source),official?"Curated add-ons from the loader project":"Custom GitHub catalog");
-            AddonUi.primary(card,"Browse catalog",v->browse(screen,content,store,source));
+            String title=official?"Official marketplace":AddonSource.publisher(source)+" ("+AddonSource.path(source)+")";
             CatalogCache.Cached cached=cache.get(source);
-            if(cached!=null)AddonUi.actionRow(card,"Browse saved catalog","Saved "+new java.util.Date(cached.savedAt)+" · may be outdated",v->showCachedCatalog(screen,content,store,cached));
+            catalogActions(card,title,cached==null?null:"Saved "+new java.util.Date(cached.savedAt)+" · may be outdated",
+                    v->browse(screen,content,store,source),v->showCachedCatalog(screen,content,store,cached));
         }
         LinearLayout more=AddonUi.disclosure(content,"Marketplace preferences","Sources and browsing data");
         AddonUi.actionRow(more,"Manage sources","Add or remove catalog repositories",v->sources(screen,content,store));
@@ -967,6 +968,13 @@ final class AddonSettings {
         AddonUi.actionRow(more,"Clear local favorites","Remove saved marketplace shortcuts",v->new AlertDialog.Builder(screen).setTitle("Clear favorites?").setMessage("Installed add-ons will not change.").setNegativeButton("Cancel",null).setPositiveButton("Clear",(d,w)->{
             try{new MarketplacePreferences(screen).clear();marketplace(screen,content,store);}catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();}
         }).show());
+    }
+
+    static void catalogActions(LinearLayout card,String sourceTitle,String savedSummary,
+                               View.OnClickListener browse,View.OnClickListener saved){
+        AddonUi.primary(card,"Browse catalog",browse).setContentDescription("Browse catalog: "+sourceTitle);
+        if(savedSummary!=null)AddonUi.actionRow(card,"Browse saved catalog",savedSummary,saved)
+                .setContentDescription("Browse saved catalog: "+sourceTitle+". "+savedSummary);
     }
 
     private static void sources(SpicetifySettingsScreen screen, LinearLayout content, AddonStore store) {

@@ -34,4 +34,4 @@ Check both APKs have the exact QA package name and use `aapt2 dump permissions` 
 ./gradlew -p dev-app testDebugUnitTest
 ```
 
-The standalone build runs four allowlisted production test classes from their original test sources: backup and restore; installed draft session; HTTPS response and permission rules with mocked network inputs; and dependency, revocation and Safe Mode rules. The test-only files are staged by Gradle, not copied into the repository or packaged in the APK. This is JVM coverage using Android test doubles, not device verification or a Spotify release report.
+The standalone build runs allowlisted production test classes from their original test sources: backup and restore; installed draft session; HTTPS response and permission rules with mocked network inputs; and dependency, revocation and Safe Mode rules. The test-only files are staged by Gradle, not copied into the repository or packaged in the APK. This is JVM coverage using Android test doubles, not device verification or a Spotify release report.
