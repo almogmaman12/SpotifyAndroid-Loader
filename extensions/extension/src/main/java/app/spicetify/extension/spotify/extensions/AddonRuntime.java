@@ -37,6 +37,7 @@ public final class AddonRuntime {
     private static boolean timerScheduled;
     private static long lastToast = -3000;
     private static long lastSkip = -30000;
+    private static long lastTransport=-30000;
     private AddonRuntime() {}
 
     public static void reload(Context supplied) {
@@ -120,6 +121,7 @@ public final class AddonRuntime {
                     if(state!=null&&state.trackUri!=null&&!state.advertisement&&!state.episode&&state.trackUri.startsWith("spotify:track:")){
                         long ticket=generation;
                         JSONObject event=eventTrack(state,"pageAction",false,false).put("actionKey",key);
+                        attachSession(app,java.util.Collections.singletonList(entry),event);
                         accepted=ScriptDispatcher.dispatch(app,java.util.Collections.singletonList(entry),event,()->ticket==generation&&InstalledPatches.extensions());
                     }
                 }
@@ -129,6 +131,25 @@ public final class AddonRuntime {
         });
     }
 
+    public static void requestTransport(Context app,AddonStore.Entry entry,String uri,String uid,String command,java.util.function.BooleanSupplier current){
+        PlayerBridge.post(()->{
+            try{
+                if(!current.getAsBoolean()||!InstalledPatches.extensions()||!entry.addon.permissions.contains("player.transport")||!new AddonStore(app).isCurrent(entry))return;
+                Esperanto.PlayerState state=PlayerBridge.lastState();long now=SystemClock.elapsedRealtime();
+                if(state==null||state.advertisement||state.episode||!uri.equals(state.trackUri)||(!uid.isEmpty()&&!uid.equals(bounded(state.trackUid)))||now-lastTransport<1000)return;
+                lastTransport=now;
+                if(MediaSessionBridge.transport(app,uri,command))lastSkip=now;
+            }catch(Exception e){Log.w("SpotifyAndroid","Transport request refused",e);}
+        });
+    }
+    private static void attachSession(Context app,List<AddonStore.Entry> scripts,JSONObject track){
+        boolean timeline=scripts.stream().anyMatch(e->e.addon.api>=8&&e.addon.permissions.contains("timeline.read"));
+        boolean queue=scripts.stream().anyMatch(e->e.addon.api>=8&&e.addon.permissions.contains("queue.read"));
+        if(!timeline&&!queue)return;
+        try{JSONObject session=MediaSessionBridge.snapshot(app,track.optString("uri"),timeline,queue);
+            if(session!=null){if(session.has("timeline"))track.put("timeline",session.getJSONObject("timeline"));if(session.has("queue"))track.put("queue",session.getJSONObject("queue"));}
+        }catch(Exception e){Log.w("SpotifyAndroid","Media session unavailable",e);}
+    }
     public static void requestVolume(Context app,AddonStore.Entry entry,String uri,String uid,int level,java.util.function.BooleanSupplier current){
         PlayerBridge.post(()->{
             try{Esperanto.PlayerState state=PlayerBridge.lastState();if(current.getAsBoolean()&&InstalledPatches.extensions()&&entry.addon.permissions.contains("volume.write")&&new AddonStore(app).isCurrent(entry)&&state!=null&&!state.advertisement&&!state.episode&&uri.equals(state.trackUri)&&(uid.isEmpty()||uid.equals(bounded(state.trackUid))))MediaVolume.set(app,level);}
@@ -138,6 +159,7 @@ public final class AddonRuntime {
 
     /** A single asynchronous, bounded playlist snapshot. It never blocks the bridge. */
     private static void dispatch(Context app,List<AddonStore.Entry> scripts,JSONObject track,long ticket,String contextUri){
+        attachSession(app,scripts,track);
         if(scripts.stream().anyMatch(e->e.addon.api>=6 && e.addon.permissions.contains("volume.read"))){
             try{track.put("volume",MediaVolume.snapshot(app));}catch(Exception e){Log.w("SpotifyAndroid","Volume unavailable",e);}
         }

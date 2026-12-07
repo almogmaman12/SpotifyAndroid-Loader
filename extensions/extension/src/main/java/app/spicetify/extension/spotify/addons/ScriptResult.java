@@ -11,10 +11,10 @@ final class ScriptResult {
     final String toast, log;
     final JSONObject storage;
     final boolean skip;
-    final String play;
+    final String play,transport;
     final Integer volume;
-    private ScriptResult(String toast, String log, JSONObject storage, boolean skip, String play,Integer volume) {
-        this.toast = toast; this.log = log; this.storage = storage; this.skip = skip; this.play=play;this.volume=volume;
+    private ScriptResult(String toast, String log, JSONObject storage, boolean skip, String play,Integer volume,String transport) {
+        this.toast = toast; this.log = log; this.storage = storage; this.skip = skip; this.play=play;this.volume=volume;this.transport=transport;
     }
     static JSONObject validateStorage(JSONObject data) throws JSONException {
         if (data.length() > 32 || data.toString().getBytes(StandardCharsets.UTF_8).length > 8192)
@@ -31,7 +31,7 @@ final class ScriptResult {
     static ScriptResult parse(AddonPackage addon, String raw) throws JSONException {
         if (raw == null || raw.length() > 16384) throw new JSONException("Invalid result size");
         JSONObject obj = new JSONObject(raw);
-        if (obj.length() != (addon.api >= 6 ? 6 : addon.api >= 4 ? 5 : addon.api == 3 ? 4 : 3)) throw new JSONException("Invalid result");
+        if (obj.length() != (addon.api >= 8 ? 7 : addon.api >= 6 ? 6 : addon.api >= 4 ? 5 : addon.api == 3 ? 4 : 3)) throw new JSONException("Invalid result");
         boolean skip = false;
         if (addon.api >= 3) {
             Object command = obj.get("skip");
@@ -54,6 +54,8 @@ final class ScriptResult {
             volume=(Integer)v;
         }
         if(addon.api>=6&&!obj.has("volume"))throw new JSONException("Missing volume result");
+        String transport=addon.api>=8?text(obj,"transport",24):"";
+        if(!transport.isEmpty()&&(!addon.permissions.contains("player.transport")||!transport.matches("pause|resume|previous|seek:[0-9]{1,9}")||skip||!play.isEmpty()||volume!=null))throw new JSONException("Invalid transport command");
         String toast = text(obj, "toast", 120);
         String log = text(obj, "log", 240);
         JSONObject data = validateStorage(obj.getJSONObject("storage"));
@@ -61,7 +63,7 @@ final class ScriptResult {
                 !addon.permissions.contains("logs.write") && !log.isEmpty() ||
                 !addon.permissions.contains("storage.local") && data.length() != 0)
             throw new JSONException("Permission denied");
-        return new ScriptResult(toast, log, data, skip, play,volume);
+        return new ScriptResult(toast, log, data, skip, play,volume,transport);
     }
     private static String text(JSONObject obj, String key, int max) throws JSONException {
         Object value = obj.get(key);

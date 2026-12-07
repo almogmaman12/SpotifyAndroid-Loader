@@ -1,0 +1,59 @@
+{
+  "api": 8,
+  "runtime": "javascript-v8",
+  "id": "media-session-test",
+  "name": "Media Session Test",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "timeline.read",
+    "queue.read",
+    "player.transport",
+    "ui.pages",
+    "storage.local",
+    "logs.write"
+  ],
+  "pages": [
+    {
+      "title": "Playback controls",
+      "rows": [
+        {
+          "type": "value",
+          "label": "Timeline",
+          "key": "timeline"
+        },
+        {
+          "type": "value",
+          "label": "Queue",
+          "key": "queue"
+        },
+        {
+          "type": "action",
+          "label": "Refresh snapshot",
+          "key": "refresh"
+        },
+        {
+          "type": "action",
+          "label": "Pause",
+          "key": "pause"
+        },
+        {
+          "type": "action",
+          "label": "Resume",
+          "key": "resume"
+        },
+        {
+          "type": "action",
+          "label": "Previous",
+          "key": "previous"
+        },
+        {
+          "type": "action",
+          "label": "Seek to 10 seconds",
+          "key": "seek"
+        }
+      ]
+    }
+  ],
+  "script": "Spotify.Events.on('pageAction',t=>{const p=Spotify.Player.timeline(),q=Spotify.Queue.snapshot();Spotify.Storage.set('timeline',p?JSON.stringify(p).slice(0,240):'No matching Android media session');Spotify.Storage.set('queue',q?'Session queue: '+q.items.length+'/'+q.total:'Queue unavailable');if(!p||!p.actions.includes(t.actionKey))return;switch(t.actionKey){case 'pause':Spotify.Player.pause();break;case 'resume':Spotify.Player.resume();break;case 'previous':Spotify.Player.previous();break;case 'seek':Spotify.Player.seek(10000);break;}});"
+}

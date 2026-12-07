@@ -28,7 +28,7 @@ final class AddonSettings {
         java.util.List<AddonStore.Entry> entries=store.list();
         int active=0;for(AddonStore.Entry e:entries)if(e.enabled && !store.safeMode())active++;
         LinearLayout overview=AddonUi.card(content);
-        AddonUi.infoRow(overview,"Your add-ons","Manage your Spotify experience · Loader 0.9");
+        AddonUi.infoRow(overview,"Your add-ons","Manage your Spotify experience · Loader 0.9.1");
         LinearLayout stats=AddonUi.line(screen);
         AddonUi.chip(stats,entries.size()+" installed",false);
         AddonUi.chip(stats,active+" active",active>0);
@@ -542,6 +542,9 @@ final class AddonSettings {
             case "library.read":return "Read a bounded snapshot of saved playlists, albums and (API 6) artists.";
             case "library.tracks":return "Read up to 512 playable Liked Songs.";
             case "volume.read":return "Read this Android device’s media volume.";
+            case "timeline.read":return "Read playback timeline from the matching Android media session.";
+            case "queue.read":return "Read the matching Android media session queue, when provided.";
+            case "player.transport":return "Request pause, resume, previous or seek after a user taps an add-on action.";
             case "ui.pages":return "Render local dynamic pages and handle explicitly tapped actions.";
             case "volume.write":return "Change this Android device’s media volume.";
             case "events.timer":return "Receive a periodic event while Spotify is running.";

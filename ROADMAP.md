@@ -56,15 +56,15 @@ This is the project's living roadmap. All development is on `main`; use small, r
 ### Playback and timeline
 - [x] Existing current track metadata, skip-next, context snapshot and play-context implementation.
 - [ ] Verify native play-context command on-device.
-- [ ] Play/resume, pause, previous track and seek, with distinct permission-gated commands.
-- [ ] Current playback position (milliseconds), duration, progress, playing/paused state, shuffle and repeat state.
+- [ ] Play/resume, pause, previous track and seek, with distinct permission-gated commands. **In progress:** API 8 Android media-session transport, only on explicit UI action, matched current track/local session and advertised capability; device validation pending.
+- [ ] Current playback position (milliseconds), duration, progress, playing/paused state, shuffle and repeat state. **In progress:** API 8 matching media-session timeline snapshot; shuffle/repeat pending.
 - [ ] Expose current playlist position separately from playback time and shuffled queue position; handle repeated tracks using stable track identity where available. **In progress:** API 5 bounded playable-list scan, unique-URI position and neighbor access implemented; unique position and playlist total verified on device, including beyond track 32; duplicate occurrence identity, full pagination and raw row order outstanding.
 - [ ] Volume read/control; distinguish app/device volume and never exceed documented native capabilities. **In progress:** API 6 local Android media-stream read/write bridge, pending device verification; remote Spotify Connect volume not implemented.
 
 ### Queue, playlists, library and lyrics
 - [x] Bounded read-only snapshot of current playlist (first 32 playable tracks).
 - [ ] Paginated playlist reads, total track count, actual track index and previous/upcoming playlist tracks.
-- [ ] Actual queue including shuffle order; add/remove/reorder upcoming tracks with explicit scopes and conflict handling.
+- [ ] Actual queue including shuffle order; add/remove/reorder upcoming tracks with explicit scopes and conflict handling. **In progress:** API 8 bounded session-published queue, not guaranteed actual shuffle order; mutation pending.
 - [ ] Create, edit and manage playlists; read/write scopes separate, validated identifiers, user confirmation for destructive operations.
 - [ ] Library API for saved songs, albums and artists with pagination and bounded results. **In progress:** bounded saved-playlist/album snapshot implemented; library snapshot verified on device; API 6 adds bounded artist/library paging and playable Liked Songs, pending device validation; full pagination remains outstanding.
 - [ ] Synchronized lyrics where available, with timestamps, availability reporting and applicable access rights; no fabricated lyrics or access bypass.

@@ -44,6 +44,8 @@ public final class ScriptDispatcher {
                             JSONObject playlist=input.optJSONObject("playlist");
                             if(playlist!=null){for(String key:new String[]{"scanned","complete","position","positionStatus","order","previous","next"})playlist.remove(key);}
                         }
+                        if(entry.addon.api<8||!entry.addon.permissions.contains("timeline.read"))input.remove("timeline");
+                        if(entry.addon.api<8||!entry.addon.permissions.contains("queue.read"))input.remove("queue");
                         if(entry.addon.api<7||!entry.addon.permissions.contains("ui.pages"))input.remove("actionKey");
                         if(entry.addon.api<6){input.remove("trackUid");input.remove("occurrenceChanged");}
                         if(entry.addon.api<6||!entry.addon.permissions.contains("library.read"))input.remove("extendedLibrary");
@@ -55,6 +57,7 @@ public final class ScriptDispatcher {
                         if (result.skip && "state".equals(track.optString("event"))) AddonRuntime.requestSkip(context,entry,track.getString("uri"),track.optString("trackUid"),current);
                         if (!result.play.isEmpty() && "state".equals(track.optString("event"))) AddonRuntime.requestPlay(context,entry,track.getString("uri"),track.optString("trackUid"),result.play,current);
                         if(result.volume!=null && "state".equals(track.optString("event")))AddonRuntime.requestVolume(context,entry,track.getString("uri"),track.optString("trackUid"),result.volume,current);
+                        if(!result.transport.isEmpty()&&"pageAction".equals(track.optString("event")))AddonRuntime.requestTransport(context,entry,track.getString("uri"),track.optString("trackUid"),result.transport,current);
                         String message = result.toast;
                         if (!notified && !message.isEmpty() && current.getAsBoolean() && store.isCurrent(entry)) {
                             new Handler(Looper.getMainLooper()).post(() -> {
