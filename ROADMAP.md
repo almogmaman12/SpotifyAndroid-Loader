@@ -4,7 +4,7 @@ This is the project's living roadmap. All development is on `main`; use small, r
 
 **Last reviewed:** 2026-12-07  
 **Published and device-tested baseline:** Loader 0.8 / bundle 1.8.0 (first API 5 preview).  
-**Current work:** bundle 1.9.15 / API 22 development, with manual-only updates, native UI, developer preview, marketplace schema 3, recovery, permissions and dependencies. Latest verified device baseline remains 0.8.
+**Current work:** source and local CI test builds are bundle 1.9.16 / API 22; the published beta is 1.9.15. The earlier 1.8.0 preview has the reported device-tested baseline. Newer targeted emulator checks are recorded in the [roadmap evidence ledger](validation/ROADMAP-EVIDENCE.md); they are not an exact-release stable validation report.
 **Release gates:** [Check workflow](../../actions/workflows/check.yml) · [Publish preview](../../actions/workflows/release.yml) · [Releases](../../releases).
 
 ## Ground rules

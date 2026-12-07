@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify a signed Spotify APK and optionally update one explicitly selected device."""
+"""Collect device versions or verify a signed Spotify APK on one explicit ADB target."""
 
 import argparse
 import hashlib
@@ -14,6 +14,8 @@ import xml.etree.ElementTree as ET
 
 
 PACKAGE = "com.spotify.music"
+WEBVIEW_PREFIX = "Current WebView package (name, version):"
+VERSION_NUMBER = r"[0-9]{1,4}(?:\.[0-9]{1,8}){0,4}"
 
 
 def run(command, timeout=60):
@@ -56,10 +58,55 @@ def album_state(xml):
     return "spotify-visible-unconfirmed" if nodes else "spotify-not-visible"
 
 
+def parse_android_sdk(output):
+    value = output.strip(" \t\r\n")
+    return int(value) if re.fullmatch(r"[1-9][0-9]{0,2}", value) else None
+
+
+def parse_android_release(output):
+    value = output.strip(" \t\r\n")
+    return value if re.fullmatch(VERSION_NUMBER, value) else None
+
+
+def parse_webview_version(output):
+    # Only the selected provider is authoritative. Preferred/installed providers can differ.
+    lines = [line.strip(" \t") for line in output.splitlines()]
+    current = [line for line in lines if line.startswith("Current WebView package ")]
+    if len(current) != 1:
+        return None
+    version = r"[0-9]{1,4}(?:\.[0-9]{1,8}){1,4}"
+    package = r"[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+"
+    match = re.fullmatch(re.escape(WEBVIEW_PREFIX) + rf"[ \t]+\({package},[ \t]+({version})\)", current[0])
+    return match[1] if match else None
+
+
+def capture_device_versions(adb, report):
+    """Only allowlisted version scalars leave this function; unavailable outputs stay null."""
+    def read(action, parse):
+        try:
+            return parse(run(adb + ["shell", *action], timeout=10))
+        except (RuntimeError, OSError, subprocess.SubprocessError, UnicodeError):
+            return None
+
+    report["androidVersion"] = read(["getprop", "ro.build.version.release"], parse_android_release)
+    report["androidSdk"] = read(["getprop", "ro.build.version.sdk"], parse_android_sdk)
+    report["webViewVersion"] = read(["dumpsys", "webviewupdate"], parse_webview_version)
+    present = (report["androidSdk"] is not None, report["webViewVersion"] is not None)
+    report["deviceMetadata"] = "available" if all(present) else "partial" if any(present) else "unavailable"
+
+
+def metadata_only(args, report):
+    adb = [args.adb, "-s", args.serial]
+    require_match(run(adb + ["get-state"], timeout=10).strip(), "device", "Device state")
+    capture_device_versions(adb, report)
+    return "collected" if report["deviceMetadata"] == "available" else report["deviceMetadata"]
+
+
 def check(args, report):
     adb = [args.adb, "-s", args.serial]
     require_match(run(adb + ["get-state"]).strip(), "device", "Device state")
-    report["androidVersion"] = run(adb + ["shell", "getprop", "ro.build.version.release"]).strip()
+    report["playbackVerified"] = False
+    capture_device_versions(adb, report)
     with tempfile.TemporaryDirectory(prefix="morphe-device-check-") as folder:
         candidate = Path(folder) / "candidate.apk"
         # Use the checked copy for installation, even if the supplied file changes.
@@ -112,39 +159,52 @@ def check(args, report):
                 report["albumObservation"] = album_state(xml)
             finally:
                 run(adb + ["shell", "rm", "-f", remote_xml])
-            report["playbackVerified"] = False
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serial", required=True, help="Explicit ADB target; never auto-selected")
-    parser.add_argument("--apk", required=True, type=Path)
-    parser.add_argument("--sha256", required=True, help="Expected digest from artifact verification")
-    parser.add_argument("--apksigner", required=True)
-    parser.add_argument("--aapt2", required=True)
+    parser.add_argument("--metadata-only", action="store_true", help="Read Android/WebView versions without patching, installing or opening Spotify")
+    parser.add_argument("--apk", type=Path)
+    parser.add_argument("--sha256", help="Expected digest from artifact verification")
+    parser.add_argument("--apksigner")
+    parser.add_argument("--aapt2")
     parser.add_argument("--adb", default="adb")
-    parser.add_argument("--version", default="9.2.4.2644")
+    parser.add_argument("--version", help="Expected Spotify version (default: 9.2.4.2644)")
     parser.add_argument("--report", required=True, type=Path)
     parser.add_argument("--install", action="store_true", help="Update with install -r, preserving data")
     parser.add_argument("--album-id", help="Open a public album and report its visible error state")
-    args = parser.parse_args()
-    if not re.fullmatch(r"[0-9a-fA-F]{64}", args.sha256):
-        parser.error("--sha256 must have 64 hexadecimal characters")
-    if args.album_id and not re.fullmatch(r"[A-Za-z0-9]{22}", args.album_id):
-        parser.error("--album-id must be a 22-character Spotify ID")
-    if args.report.resolve() == args.apk.resolve():
-        parser.error("--report must differ from --apk")
-    report = {"status": "failed", "installRequested": args.install}
+    args = parser.parse_args(argv)
+    artifact_args = ("apk", "sha256", "apksigner", "aapt2")
+    if args.metadata_only:
+        if any(getattr(args, key) is not None for key in (*artifact_args, "version", "album_id")) or args.install:
+            parser.error("--metadata-only cannot be combined with artifact options, --install or --album-id")
+    else:
+        missing = ["--" + key for key in artifact_args if getattr(args, key) is None]
+        if missing:
+            parser.error("artifact verification requires " + ", ".join(missing))
+        if not re.fullmatch(r"[0-9a-fA-F]{64}", args.sha256):
+            parser.error("--sha256 must have 64 hexadecimal characters")
+        if args.album_id and not re.fullmatch(r"[A-Za-z0-9]{22}", args.album_id):
+            parser.error("--album-id must be a 22-character Spotify ID")
+        if args.report.resolve() == args.apk.resolve():
+            parser.error("--report must differ from --apk")
+        if args.version is None:
+            args.version = "9.2.4.2644"
+    report = {"status": "failed", "installRequested": args.install, "playbackVerified": False}
     started = time.monotonic()
     try:
-        check(args, report)
-        report["status"] = "passed"
-    except (RuntimeError, OSError, subprocess.SubprocessError, ET.ParseError) as error:
+        if args.metadata_only:
+            report["status"] = metadata_only(args, report)
+        else:
+            check(args, report)
+            report["status"] = "passed"
+    except (RuntimeError, OSError, subprocess.SubprocessError, ET.ParseError, UnicodeError) as error:
         report["error"] = str(error) if isinstance(error, RuntimeError) else type(error).__name__
     report["totalSeconds"] = round(time.monotonic() - started, 2)
     args.report.write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
-    return 0 if report["status"] == "passed" else 1
+    return 0 if report["status"] in ("passed", "collected") else 1
 
 
 if __name__ == "__main__":
