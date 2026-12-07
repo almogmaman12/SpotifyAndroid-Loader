@@ -54,6 +54,7 @@ public final class HomePinnedPages {
         for(Page pin:shown){
             LinearLayout card=AddonUi.card(root);
             AddonUi.infoRow(card,pin.page.title,pin.entry.addon.name);
+            TextView developer=AddonUi.body(activity,"");card.addView(developer);
             List<java.util.function.Consumer<JSONObject>> values=new ArrayList<>();
             for(AddonPage.Row row:pin.page.rows){
                 if("info".equals(row.type)){AddonUi.infoRow(card,row.label,row.text);continue;}
@@ -72,6 +73,8 @@ public final class HomePinnedPages {
                 });
             }
             refreshers.add(()->{
+                String status=InstalledDraftSession.status(pin.entry);
+                developer.setText(status.isEmpty()?"":status+" · Temporary values only");
                 JSONObject data;
                 try{data=store.pageValues(pin.entry);}catch(Exception e){data=new JSONObject();}
                 for(java.util.function.Consumer<JSONObject> update:values)update.accept(data);

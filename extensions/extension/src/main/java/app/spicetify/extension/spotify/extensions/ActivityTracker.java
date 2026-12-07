@@ -37,6 +37,8 @@ public final class ActivityTracker implements Application.ActivityLifecycleCallb
         return kept == null ? null : kept.get();
     }
 
+    public static boolean foreground(){Activity a=resumed();return a!=null&&!a.isFinishing()&&!a.isDestroyed();}
+
     @Override
     public void onActivityResumed(Activity activity) {
         resumed = new WeakReference<>(activity);

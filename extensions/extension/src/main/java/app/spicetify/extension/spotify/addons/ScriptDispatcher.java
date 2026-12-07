@@ -115,7 +115,17 @@ public final class ScriptDispatcher {
                                 if(body!=null)input.put("networkResponse",body);
                             }
                         }
-                        if(!current.getAsBoolean()||!store.beginEvaluation(entry))continue;
+                        if(!current.getAsBoolean()||!store.isCurrent(entry))continue;
+                        InstalledDraftSession.Run draft=InstalledDraftSession.capture(entry);
+                        if(draft!=null){
+                            try{
+                                ScriptResult temporary=ScriptSandbox.evaluate(context,draft.addon,input,draft.storage,store.settings(entry));
+                                if(current.getAsBoolean()&&store.isCurrent(entry))InstalledDraftSession.record(entry,draft,temporary);
+                            }catch(Exception|LinkageError error){InstalledDraftSession.failed(draft);}
+                            // A draft result never enters the production record/command/notification path.
+                            continue;
+                        }
+                        if(!store.beginEvaluation(entry))continue;
                         marked=true;
                         ScriptResult result = ScriptSandbox.evaluate(context, entry.addon, input, store.storage(entry), store.settings(entry));
                         store.finishEvaluation(entry);marked=false;

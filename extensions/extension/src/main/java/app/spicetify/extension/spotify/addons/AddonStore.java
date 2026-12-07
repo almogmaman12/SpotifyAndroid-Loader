@@ -537,7 +537,8 @@ public final class AddonStore {
     public JSONObject pageValues(Entry expected)throws JSONException{
         synchronized(LOCK){
             if(!expected.addon.permissions.contains("ui.pages")||!isCurrent(expected))return new JSONObject();
-            return storage(expected);
+            JSONObject draft=InstalledDraftSession.values(expected);
+            return draft==null?storage(expected):draft;
         }
     }
 

@@ -33,7 +33,9 @@ final class AddonSettings {
         java.util.List<AddonStore.Entry> entries=store.list();
         int active=0;for(AddonStore.Entry e:entries)if(store.isCurrent(e))active++;
         LinearLayout overview=AddonUi.card(content);
-        AddonUi.infoRow(overview,"Your add-ons","Manage your Spotify experience · Loader 0.9.5");
+        AddonUi.infoRow(overview,"Your add-ons","Manage your Spotify experience · API "+AddonPackage.MAX_API);
+        AddonUi.infoRow(overview,"Installed developer session",app.spicetify.extension.spotify.addons.InstalledDraftSession.status(screen));
+        AddonUi.actionRow(overview,"Stop installed developer session","Discard temporary script and storage; return to the installed package",v->{app.spicetify.extension.spotify.addons.InstalledDraftSession.stop();build(screen,content);});
         LinearLayout stats=AddonUi.line(screen);
         AddonUi.chip(stats,entries.size()+" installed",false);
         AddonUi.chip(stats,active+" active",active>0);
@@ -296,6 +298,8 @@ final class AddonSettings {
         AddonUi.infoRow(profile,"Timing","Process-local elapsed evaluation/dispatch time and host worker CPU time. Host CPU excludes the separate WebView JavaScript process; memory attribution unavailable.");
         AddonUi.actionRow(profile,"Live console","Filter recent local log messages and errors",v->consolePage(screen,content,store));
         AddonUi.actionRow(profile,"Android sandbox preview","Test your own package with synthetic events; no installation",v->previewPage(screen,content,store));
+        AddonUi.infoRow(profile,"Installed developer session",app.spicetify.extension.spotify.addons.InstalledDraftSession.status(screen));
+        AddonUi.actionRow(profile,"Stop installed developer session","Discard the temporary script and values",v->{app.spicetify.extension.spotify.addons.InstalledDraftSession.stop();developer(screen,content,store);});
         AddonUi.actionRow(profile,"Copy privacy-safe diagnostics","Review aggregate counters before copying; excludes add-on names, source URLs, scripts, logs and song data.",v->{
             String report="Loader API: "+AddonPackage.MAX_API+"\nAndroid SDK: "+android.os.Build.VERSION.SDK_INT+
                 "\nSafe mode: "+(store.safeMode()?"On":"Off")+"\nSandbox: "+(SandboxAvailability.problem()==null?"Supported (feature limits checked at execution)":"Unavailable")+
@@ -467,7 +471,32 @@ final class AddonSettings {
             }catch(Exception error){liveOutput.setText("Load a valid trusted JavaScript draft first.");}
         });
         AddonUi.actionRow(content,"Stop watching","Keep the current draft; no further automatic preview refresh",v->{draft.stop();paired.setText("Watch stopped. Draft retained.");});
-        AddonUi.actionRow(content,"Forget pairing","Forget temporary credentials and clear preview source",v->{draft.stop();draft.pair=null;raw.setText("");paired.setText("Not paired.");});
+        AddonUi.actionRow(content,"Start installed developer session","Temporarily run script-only edits of an enabled read-only package against real events",v->{
+            draft.stop();
+            try{
+                final String reviewed=raw.getText().toString();
+                AddonPackage pkg=AddonPackage.parse(reviewed);
+                final app.spicetify.extension.spotify.addons.DeveloperPair pair=draft.pair;
+                if(pair==null||pair.expired())throw new IllegalArgumentException("Pair and refresh your trusted PC draft first");
+                AddonStore.Entry installed=null;
+                for(AddonStore.Entry entry:store.list())if(entry.addon.id.equals(pkg.id)){installed=entry;break;}
+                final AddonStore.Entry selected=installed;
+                if(selected==null||!store.isCurrent(selected)||!app.spicetify.extension.spotify.addons.InstalledDraftSession.compatible(selected.addon,pkg))
+                    throw new IllegalArgumentException("An enabled read-only installed package with the exact same manifest (except script) is required");
+                new AlertDialog.Builder(screen).setTitle("Start temporary installed developer session?")
+                    .setMessage(pkg.name+" · "+pair.host+":"+pair.port+"\nPermissions: "+permissions(pkg)+
+                        "\n\nFor up to 15 minutes, your paired PC can replace only this package's in-memory script while Spotify is foregrounded. Real permitted events/settings are used, but storage starts empty and is discarded. No network, native commands, account writes, notifications or package installation. Leaving Spotify, changing the manifest or installed revision, safe mode, pairing expiry or connection failure stops the session. Stop anytime from Installed or Developer tools.")
+                    .setNegativeButton("Cancel",null).setPositiveButton("Start session",(d,w)->{
+                        try{
+                            if(!raw.isAttachedToWindow()||!reviewed.contentEquals(raw.getText())||pair!=draft.pair||!store.isCurrent(selected))return;
+                            app.spicetify.extension.spotify.addons.InstalledDraftSession.start(screen,selected,pkg,pair);
+                            paired.setText("Installed developer session active. Open the installed custom page or play a track; stop from Installed.");
+                        }catch(Exception e){Toast.makeText(screen,"Session not started: "+e.getMessage(),Toast.LENGTH_LONG).show();}
+                    }).show();
+            }catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();}
+        });
+        AddonUi.actionRow(content,"Stop installed developer session","Discard temporary script and storage",v->{app.spicetify.extension.spotify.addons.InstalledDraftSession.stop();paired.setText("Installed developer session stopped.");});
+        AddonUi.actionRow(content,"Forget pairing","Forget temporary credentials and clear preview source",v->{draft.stop();app.spicetify.extension.spotify.addons.InstalledDraftSession.stop();draft.pair=null;raw.setText("");paired.setText("Not paired.");});
         AddonUi.actionRow(content,"Compare with installed add-on","Review version, permission changes and manifest sections without installing",v->{
             draft.stop();
             try{
@@ -558,6 +587,7 @@ final class AddonSettings {
 
     private static void customPage(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,AddonStore.Entry entry,AddonPage model){
         page(screen,content,store,entry.addon.name+" · "+model.title);
+        developerSessionBanner(screen,content,entry);
         if(store.isCurrent(entry)){
             PageShortcuts pins=new PageShortcuts(screen);
             boolean pinned=pins.pinned(entry,model);
@@ -584,6 +614,15 @@ final class AddonSettings {
         }catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();build(screen,content);}
     }
 
+    private static void developerSessionBanner(SpicetifySettingsScreen screen,LinearLayout root,AddonStore.Entry entry){
+        android.widget.TextView text=AddonUi.body(screen,"");root.addView(text);
+        bindVisible(text,()->{
+            String status=app.spicetify.extension.spotify.addons.InstalledDraftSession.status(entry);
+            text.setText(status.isEmpty()?"":status+" · Temporary values only");
+            // Keep the marker attached for future changes while this page is open.
+        });
+    }
+
     /** Host-owned sheet: no custom views, navigation hooks or arbitrary Android access. */
     private static void quickPanel(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,AddonStore.Entry entry,AddonPage model){
         if(!store.isCurrent(entry)||!entry.addon.permissions.contains("ui.pages")||!entry.addon.pages.contains(model)){
@@ -594,6 +633,7 @@ final class AddonSettings {
         root.setBackground(AddonUi.rounded(screen,SpotifyStyle.background(),20));
         root.setPadding(AddonUi.dp(screen,18),AddonUi.dp(screen,18),AddonUi.dp(screen,18),AddonUi.dp(screen,12));
         AddonUi.heading(root,model.title,entry.addon.name+" · Quick panel");
+        developerSessionBanner(screen,root,entry);
         android.widget.ScrollView scroll=new android.widget.ScrollView(screen);
         LinearLayout rows=SpotifyStyle.column(screen);scroll.addView(rows);
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
