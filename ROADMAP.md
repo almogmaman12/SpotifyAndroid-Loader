@@ -183,3 +183,5 @@ For every task, record its implementation commit, automated test result and devi
 **Developer preview progress:** explicit on-device Android sandbox evaluation with synthetic permitted events, default settings and temporary storage. Shares the production worker and output validation but never installs, persists or dispatches commands. Native device validation and pairing remain outstanding.
 
 **Next release gate:** consolidated [1.9.2 device validation plan](docs/device-validation-1.9.2.md) with immutable fixtures; local `:patches:inspectPlayerAbi` task for target-specific evidence. No additional device PASS results or publication claimed.
+
+**APK evidence (API 12):** supplied split base APK inspected locally; read-only native position, duration and playback option snapshot implemented using verified field constants on the existing GetState stream. Queue, playlist modification and timed lyrics schemas identified; call-site and runtime validation outstanding. No APK redistribution.

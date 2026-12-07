@@ -82,3 +82,6 @@ Run `node sdk/target-types.mjs --manifest path/to/addon.json spotify-api.d.ts` t
 
 ### Opt-in Android draft watch
 After pairing, **Watch PC draft** checks the selected local file every 10 seconds while the Android preview editor is visible and focused. It stops on focus loss, leaving the editor, editing the local draft, preview review, safe mode, fetch failure or pairing expiry. In-flight stale responses are discarded. It only refreshes source text; every preview still requires explicit review and execution. This does not install, replace or update any add-on. Device testing pending.
+
+## API 12 (Loader 0.9.5 preview): native playback snapshot
+With `native.state`, `Spotify.Player.nativeState()` returns the observed Spotify ContextPlayer state, or null. Position is the reported position-as-of-timestamp, not an advancing clock; duration, playing/paused/buffering, shuffle and repeat flags may individually be null when not explicitly present. It does not infer absent boolean fields or extrapolate time, and does not expose identifiers or add new commands. The existing timeline() and queue snapshot retain Android media-session semantics. Read-only API, no additional native route calls; static APK evidence is recorded in the native research guide. Device validation pending.

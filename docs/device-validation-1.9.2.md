@@ -62,3 +62,6 @@ Use one compatible published beta for all preceding checks. Install the [native 
 
 ### Paired draft watch
 After pairing, start Watch PC draft; modify the selected valid local file and check that the editor refreshes without installing or running anything. Edit locally or leave the preview while a fetch is in flight; verify stale bytes cannot overwrite the draft. Return, explicitly start watching again and confirm that review stops watching. Stop the PC server and verify a failed refresh stops the watcher. Installed add-ons must remain unchanged throughout.
+
+### API 12 / bundle 1.9.5
+Install the native-state test fixture from the published candidate source. Open its page and sample while playing, paused, seeking and with shuffle/repeat toggled. Compare reported position-as-of-timestamp and duration with the player, and mark null fields as NOT AVAILABLE rather than treating them as false. Confirm no playback command is executed. Test with the documented universal build and verify patch-time field checks.

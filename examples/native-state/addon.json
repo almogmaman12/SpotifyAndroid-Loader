@@ -1,0 +1,26 @@
+{
+  "api": 12,
+  "runtime": "javascript-v12",
+  "id": "native-state-test",
+  "name": "Native State Test",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "native.state",
+    "ui.pages",
+    "logs.write"
+  ],
+  "pages": [
+    {
+      "title": "Native playback state",
+      "rows": [
+        {
+          "type": "action",
+          "key": "sample",
+          "label": "Sample current native state"
+        }
+      ]
+    }
+  ],
+  "script": "function sample(){const p=Spotify.Player.nativeState();Spotify.Logs.info(p?JSON.stringify(p).slice(0,240):'Native snapshot unavailable');}Spotify.Events.on('trackChanged',sample);Spotify.Events.on('pageAction',e=>{if(e.actionKey==='sample')sample();});"
+}

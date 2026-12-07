@@ -10,3 +10,20 @@ The Gradle task resolves the existing dexlib2 test classpath instead of requirin
 .\gradlew.bat :patches:inspectPlayerAbi "-PspotifyApk=C:\path\to\stock-spotify.apk" --console=plain --no-daemon | Tee-Object -FilePath player-abi-report.txt
 ```
 Replace the path with your actual local stock APK. Gradle may need its ordinary build dependencies and existing GitHub package access; no APK bytes are uploaded by the inventory task. Review the report, then share the report rather than redistributing the APK. The APK SHA-256 must match the documented target before interpreting results as target-specific evidence. The task's wiring can be checked in CI; running it against the actual target remains a separate local operation.
+
+## Evidence from the supplied split bundle (2026-12-07)
+The privately supplied APKM metadata identifies version 9.2.4.2644, build 148916300. Its base.apk SHA-256 is `334a93e6ca8c6e0a2acf38526bd7a3dffeceaaffaa42ac50078913cd1c80545e`; it differs from the documented universal APK. The embedded v2/v3 signer certificate fingerprint matches the documented Spotify certificate (certificate extraction only, not full signature verification). Static local inspection of 14 DEX files confirms these definitions:
+
+| Message | Observed fields |
+| --- | --- |
+| ContextPlayerState | position_as_of_timestamp 11 (OptionalInt64), duration 12 (OptionalInt64), playing 13, paused 14, buffering 15, options 17 (ContextPlayerOptions), prev_tracks 20, next_tracks 21, queue_revision 25 |
+| ContextPlayerOptions | shuffling_context 1, repeating_context 2, repeating_track 3 |
+| Queue | queue_revision 1, track 2, next_tracks 3, prev_tracks 4 |
+| GetQueueRequest | logical_playback_identifier 1 |
+| AddToQueueRequest | track 1, options 2, logging_params 3 |
+| SetQueueRequest | next_tracks 1, prev_tracks 2, queue_revision 3, options 4, logging_params 5 |
+| PlayAsNextInQueueRequest | tracks 1, options 2, logging_params 3 |
+| LyricsResponse.LyricsLine | start_time_ms 1, words 2, syllables 3 |
+| LyricsV3Response.LyricsLine | start_time_ms 1, end_time_ms 2, words 3, sync_data 4 |
+
+The DEX string tables include the ContextPlayer service and GetQueue/AddToQueue/SetQueue/Pause/Resume/SeekTo/SkipPrev method names. These are not yet proven request call sites. PlaylistModificationRequest and RootlistModificationRequest classes are present. Lyrics response message layouts exist but no authorized retrieval path or runtime behavior is established. API 12 reuses only the existing GetState subscription and verifies added field constants during patching; it does not enable queue mutation, playlist mutation, or lyrics retrieval. No APK or extracted DEX files have been committed. Test the universal build's ABI and actual device behavior before claiming runtime support.
