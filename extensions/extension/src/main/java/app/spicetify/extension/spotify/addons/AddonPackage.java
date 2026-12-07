@@ -9,6 +9,7 @@ import java.util.Set;
 /** Versioned rule and JavaScript package formats with identical narrow permissions. */
 public final class AddonPackage {
     public static final int API = 1;
+    public static final int MAX_API = 7;
     public static final int MAX_BYTES = 32768;
     public final String id, name, message, script, runtime;
     public final int version;

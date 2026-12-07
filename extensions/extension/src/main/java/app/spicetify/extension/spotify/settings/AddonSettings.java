@@ -381,7 +381,7 @@ final class AddonSettings {
         for(AddonCatalog.Item item:catalog.items)categories.add(item.category);
         String[] categoryOptions=new String[categories.size()+1];categoryOptions[0]="All categories";int index=1;
         for(String category:categories)categoryOptions[index++]=category;
-        String[] statusOptions={"All packages","Not installed","Installed","Updates available","Source conflicts"};
+        String[] statusOptions={"All packages","Not installed","Installed","Updates available","Source conflicts","Compatible","Incompatible"};
         String[] sortOptions={"Catalog order","Name A–Z","Name Z–A"};
         int[] selections={0,0,0};
         LinearLayout filters=AddonUi.card(content);
@@ -406,12 +406,16 @@ final class AddonSettings {
                 boolean conflict=old!=null&&(!AddonSource.publisher(old.source).equals(AddonSource.publisher(item.url))||!AddonSource.path(old.source).equals(AddonSource.path(item.url)));
                 boolean update=old!=null&&!conflict&&item.version>old.addon.version;
                 int state=old==null?1:conflict?4:update?3:2;
-                if(selections[1]!=0&&selections[1]!=state&&!(selections[1]==2&&state==3))continue;
+                String problem=compatibilityProblem(screen,item);
+                if(selections[1]==5 && (item.compatibility==null||problem!=null))continue;
+                if(selections[1]==6 && problem==null)continue;
+                if(selections[1]>0&&selections[1]<5&&selections[1]!=state&&!(selections[1]==2&&state==3))continue;
                 count++;LinearLayout card=AddonUi.card(results);
                 LinearLayout chips=AddonUi.line(screen);AddonUi.chip(chips,item.category,false);
                 if(state!=1)AddonUi.chip(chips,conflict?"Source conflict":update?"Update available":"Installed",update);
                 card.addView(chips);
                 AddonUi.infoRow(card,item.name,item.description);
+                if(item.compatibility!=null)AddonUi.infoRow(card,"Compatibility",problem==null?"Declared compatible · API "+item.compatibility.api:problem);
                 AddonUi.actionRow(card,"View details","v"+item.version+" · "+item.developer,v->catalogDetails(screen,content,store,item));
             }
             if(count==0)AddonUi.empty(results,catalog.items.isEmpty()?"No add-ons available yet":"No matching add-ons",catalog.items.isEmpty()?"Production add-ons will appear here.":"Try different filters or another search.");
@@ -435,19 +439,73 @@ final class AddonSettings {
         refresh.run();
     }
 
+    private static String compatibilityProblem(SpicetifySettingsScreen screen,AddonCatalog.Item item){
+        if(item.compatibility==null)return null;
+        String version="";
+        try{version=screen.getPackageManager().getPackageInfo(screen.getPackageName(),0).versionName;}catch(Exception ignored){}
+        return item.compatibility.problem(android.os.Build.VERSION.SDK_INT,version);
+    }
     private static void catalogDetails(SpicetifySettingsScreen screen, LinearLayout content, AddonStore store, AddonCatalog.Item item) {
         AddonStore.Entry installed=null;
         for(AddonStore.Entry entry:store.list()) if(entry.addon.id.equals(item.id)) installed=entry;
         final AddonStore.Entry expected=installed;
         boolean eligible=installed==null || (item.version>installed.addon.version &&
                 AddonSource.publisher(item.url).equals(AddonSource.publisher(installed.source)) && AddonSource.path(item.url).equals(AddonSource.path(installed.source)));
-        AlertDialog.Builder dialog=new AlertDialog.Builder(screen).setTitle(item.name)
-                .setMessage(item.description+"\nCategory: "+item.category+"\nDeveloper: "+item.developer+"\nChangelog: "+item.changelog+"\nVersion "+item.version+"\nPublisher: "+AddonSource.publisher(item.url)+
-                        (installed==null?"":"\nInstalled version: "+installed.addon.version))
-                .setNegativeButton("Close",null);
-        if(eligible) dialog.setPositiveButton(installed==null?"Review install":"Review update",(d,w)->
-                download(screen,content,store,item.url,expected,item));
-        dialog.show();
+        page(screen,content,store,item.name);
+        LinearLayout details=AddonUi.card(content);
+        AddonUi.infoRow(details,item.name,item.description);
+        AddonUi.infoRow(details,"Developer",item.developer+" · "+AddonSource.publisher(item.url));
+        AddonUi.infoRow(details,"Category",item.category);
+        AddonUi.infoRow(details,"Version "+item.version,item.changelog);
+        if(installed!=null)AddonUi.infoRow(details,"Installed version","v"+installed.addon.version);
+        String problem=compatibilityProblem(screen,item);
+        AddonUi.infoRow(details,"Compatibility",item.compatibility==null?"Not declared by developer":problem==null?"Declared compatible · API "+item.compatibility.api+" · Android SDK "+item.compatibility.minAndroid+"+":problem);
+        if(item.compatibility!=null)AddonUi.infoRow(details,"Spotify versions",item.compatibility.spotifyVersions.isEmpty()?"Not restricted by catalog":android.text.TextUtils.join(", ",item.compatibility.spotifyVersions));
+        if(!item.media.isEmpty()){
+            AddonUi.label(content,"Images");
+            LinearLayout gallery=AddonUi.card(content);
+            for(AddonCatalog.Media media:item.media)AddonUi.actionRow(gallery,"icon".equals(media.kind)?"View icon":"View screenshot",media.alt,v->showCatalogImage(screen,content,media));
+        }
+        if(!item.history.isEmpty()){
+            AddonUi.label(content,"Version history");
+            LinearLayout history=AddonUi.card(content);
+            for(AddonCatalog.Release release:item.history)AddonUi.actionRow(history,"v"+release.version,release.changelog,v->reviewHistorical(screen,content,item,release));
+        }
+        if(eligible&&problem==null)AddonUi.primary(content,installed==null?"Review install":"Review update",v->download(screen,content,store,item.url,expected,item));
+        AddonUi.actionRow(content,"Back to marketplace","Return to catalog sources",v->marketplace(screen,content,store));
+    }
+    private static void showCatalogImage(SpicetifySettingsScreen screen,LinearLayout content,AddonCatalog.Media media){
+        if(!DOWNLOADING.compareAndSet(false,true)){Toast.makeText(screen,"Another request is running",Toast.LENGTH_SHORT).show();return;}
+        View marker=content.getChildAt(0);
+        new Thread(()->{
+            try{
+                android.graphics.Bitmap bitmap=app.spicetify.extension.spotify.addons.CatalogImages.load(media);
+                new Handler(Looper.getMainLooper()).post(()->{
+                    if(!content.isAttachedToWindow()||content.getChildAt(0)!=marker)return;
+                    android.widget.ImageView image=new android.widget.ImageView(screen);image.setImageBitmap(bitmap);
+                    image.setAdjustViewBounds(true);image.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);image.setContentDescription(media.alt);
+                    android.widget.ScrollView scroll=new android.widget.ScrollView(screen);scroll.addView(image);
+                    new AlertDialog.Builder(screen).setTitle(media.alt).setView(scroll).setPositiveButton("Close",null).show();
+                });
+            }catch(Exception error){new Handler(Looper.getMainLooper()).post(()->Toast.makeText(screen,"Image unavailable: "+error.getMessage(),Toast.LENGTH_LONG).show());}
+            finally{DOWNLOADING.set(false);}
+        },"SpotifyAndroid catalog image").start();
+    }
+    private static void reviewHistorical(SpicetifySettingsScreen screen,LinearLayout content,AddonCatalog.Item item,AddonCatalog.Release release){
+        if(!DOWNLOADING.compareAndSet(false,true)){Toast.makeText(screen,"Another request is running",Toast.LENGTH_SHORT).show();return;}
+        View marker=content.getChildAt(0);
+        new Thread(()->{
+            try{
+                AddonPackage old=release.verify(AddonSource.download(release.url),item.id);
+                new Handler(Looper.getMainLooper()).post(()->{
+                    if(!content.isAttachedToWindow()||content.getChildAt(0)!=marker)return;
+                    android.widget.ScrollView scroll=new android.widget.ScrollView(screen);
+                    android.widget.TextView text=AddonUi.body(screen,"Historical version (read-only)\\nPermissions: "+permissions(old)+"\\n\\n"+(old.script==null?old.json():old.script));text.setTextIsSelectable(true);scroll.addView(text);
+                    new AlertDialog.Builder(screen).setTitle(item.name+" v"+release.version).setView(scroll).setPositiveButton("Close",null).show();
+                });
+            }catch(Exception error){new Handler(Looper.getMainLooper()).post(()->Toast.makeText(screen,"History unavailable: "+error.getMessage(),Toast.LENGTH_LONG).show());}
+            finally{DOWNLOADING.set(false);}
+        },"SpotifyAndroid release history").start();
     }
 
     private static void updates(SpicetifySettingsScreen screen, LinearLayout content, AddonStore store) {

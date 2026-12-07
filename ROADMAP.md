@@ -120,12 +120,12 @@ Add-on signing and unattended discovery/installation have been retired. The sign
 
 ### Discovery and publishing
 - [x] Catalog search, custom sources, category/developer text and changelog metadata.
-- [ ] Add-on icons and screenshots, bounded downloads/cache, accessible descriptions and safe formats.
+- [ ] Add-on icons and screenshots, bounded downloads/cache, accessible descriptions and safe formats. **In progress:** schema 3 commit-pinned PNG/JPEG gallery, SHA-256 check, limits and in-memory cache; device tests pending.
 - [ ] Featured and popular add-ons using transparent criteria and genuine metrics.
 - [ ] Category filters, sorting and installed/update/compatibility filters. **In progress:** native category/status/sort filters and source conflict indicator; compatibility metadata and device tests pending.
 - [ ] Developer profiles and repository links.
-- [ ] Version history, per-release changelogs and reviewed rollback choices.
-- [ ] Compatibility indicators for loader API, Spotify version, Android/WebView and required capabilities.
+- [ ] Version history, per-release changelogs and reviewed rollback choices. **In progress:** schema 3 historical releases with hash-checked read-only source/permissions; existing previous-version rollback retained. Arbitrary historical downgrade not yet supported.
+- [ ] Compatibility indicators for loader API, Spotify version, Android/WebView and required capabilities. **In progress:** schema 3 API/Android/Spotify version metadata and filters; WebView capability check remains pending.
 - [ ] Clearly identify repository and developer metadata without claiming cryptographic publisher verification.
 - [ ] GitHub-based package publishing automation and catalog update workflow.
 - [ ] User reviews and ratings, potentially using GitHub Discussions; only genuine feedback, moderation and opt-in.
