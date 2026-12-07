@@ -74,3 +74,6 @@ While requesting the native queue, change the current track or playlist, disable
 
 ### API 13 / bundle 1.9.6 native option events
 Install the native-option-events development fixture from the candidate commit. Toggle pause/resume, shuffle and repeat on an identified occurrence with at least one second between changes. Compare logged observed flags with Spotify; report missing flags as unavailable. Merely advancing position must not trigger an event. Changing track or context establishes a new baseline. Disable the fixture and confirm no more callbacks; safe mode must prevent execution. Busy or rate-limited events can be dropped, and no playback command should be sent by the fixture.
+
+### Runtime diagnostics
+Run several add-on actions, open Developer tools and inspect elapsed and host worker CPU timing. Review and copy the privacy-safe diagnostics report. Verify it contains no source URLs, song names, package names/IDs, scripts, logs or stored settings. Reset counters and confirm the aggregate report resets. Do not treat host CPU timing as isolated JavaScript CPU or memory use.

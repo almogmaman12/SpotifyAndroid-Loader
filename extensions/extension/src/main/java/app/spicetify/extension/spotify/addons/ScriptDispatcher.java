@@ -76,7 +76,7 @@ public final class ScriptDispatcher {
                         RuntimeMetrics.skipped(entry.addon.id,true);continue;
                     }
                     if(!BUDGET.allow(identity(entry),now,explicit)){RuntimeMetrics.skipped(entry.addon.id,false);continue;}
-                    long started=android.os.SystemClock.elapsedRealtime();boolean success=false,marked=false;
+                    long started=android.os.SystemClock.elapsedRealtime(),cpuStarted=android.os.SystemClock.currentThreadTimeMillis();boolean success=false,marked=false;
                     try {
                         if (Build.VERSION.SDK_INT < 26) throw new IllegalStateException("Requires Android 8+");
                         JSONObject input=new JSONObject(track.toString());
@@ -129,7 +129,7 @@ public final class ScriptDispatcher {
                             try { store.failIfCurrent(entry, "JavaScript failed (" + error.getClass().getSimpleName() + "). Re-enable to retry."); }
                             catch (Exception persistError) { Log.w("SpotifyAndroid", "Could not disable failed add-on", persistError); }
                         }
-                    }finally{try{if(marked)store.finishEvaluation(entry);}finally{RuntimeMetrics.sample(entry.addon.id,android.os.SystemClock.elapsedRealtime()-started,success);}}
+                    }finally{try{if(marked)store.finishEvaluation(entry);}finally{RuntimeMetrics.sample(entry.addon.id,android.os.SystemClock.elapsedRealtime()-started,Math.max(0,android.os.SystemClock.currentThreadTimeMillis()-cpuStarted),success);}}
                 }
             } finally { BUSY.set(false); }
         });

@@ -12,3 +12,6 @@ In Add-on Manager, enable Safe mode to pause all add-ons. Use Disable all add-on
 
 ## Validation
 CI exercises parser rejection, scope enforcement, stale approvals, recovery, dependency constraints and developer preview boundaries. A passing build is not a security audit or proof of real-device behavior. Report suspected vulnerabilities privately to the maintainer with minimal reproduction, without credentials, private listening data or APK redistribution.
+
+### Privacy-safe runtime diagnostic report
+Developer tools can show and explicitly copy an aggregate diagnostic report: loader API, Android SDK, safe mode, sandbox availability, installed count, elapsed timing, host worker CPU timing, busy drops and execution quotas. It omits add-on IDs/names, source URLs, scripts, song metadata, storage, settings and logs. Nothing is uploaded. Host CPU is the dispatch worker's CPU only, not CPU used by the remote WebView isolate; per-add-on memory remains unavailable. Counters are process-local and bounded. Review the report before sharing it.
