@@ -1,0 +1,20 @@
+{
+  "api": 10,
+  "runtime": "javascript-v10",
+  "id": "theme-palettes-test",
+  "name": "Theme Palettes Test",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "ui.theme"
+  ],
+  "script": "void 0;",
+  "themes": [
+    {
+      "name": "Ocean Night",
+      "background": "#0B1724",
+      "surface": "#152B3D",
+      "accent": "#64D8CB"
+    }
+  ]
+}

@@ -33,7 +33,7 @@ final class AddonSettings {
         java.util.List<AddonStore.Entry> entries=store.list();
         int active=0;for(AddonStore.Entry e:entries)if(store.isCurrent(e))active++;
         LinearLayout overview=AddonUi.card(content);
-        AddonUi.infoRow(overview,"Your add-ons","Manage your Spotify experience · Loader 0.9.2");
+        AddonUi.infoRow(overview,"Your add-ons","Manage your Spotify experience · Loader 0.9.3");
         LinearLayout stats=AddonUi.line(screen);
         AddonUi.chip(stats,entries.size()+" installed",false);
         AddonUi.chip(stats,active+" active",active>0);
@@ -143,6 +143,7 @@ final class AddonSettings {
         if(!entry.blockedReason.isEmpty())AddonUi.infoRow(info,"Cannot run",entry.blockedReason);
         AddonUi.actionRow(info,"Manage permissions","Review or revoke required capabilities",v->permissionPage(screen,content,store,entry));
         showDependencies(info,entry.addon,entry.source);
+        if(!entry.addon.themes.isEmpty())AddonUi.actionRow(info,"Theme palettes","Preview and explicitly copy a palette to your personal theme",v->themePalettes(screen,content,store,entry));
         if(!entry.error.isEmpty())AddonUi.infoRow(info,"Last error",entry.error);
         LinearLayout actions=AddonUi.card(content);
             for(AddonPage page:entry.addon.pages)AddonUi.actionRow(actions,entry.addon.name+" · "+page.title,"Open custom page",v->customPage(screen,content,store,entry,page));
@@ -167,6 +168,34 @@ final class AddonSettings {
                             .setNegativeButton("Cancel", null).show());
     }
 
+    private static void themePalettes(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,AddonStore.Entry entry){
+        page(screen,content,store,"Theme palettes");
+        AddonUi.infoRow(content,"Static colors only","Applying copies a palette into your personal theme. It remains selected independently of the add-on. Choose Spotify in Theme settings to reset.");
+        boolean ready=store.isCurrent(entry)&&InstalledPatches.themeColors()&&app.spicetify.extension.spotify.theme.ThemeRuntime.supported();
+        for(app.spicetify.extension.spotify.addons.AddonTheme theme:entry.addon.themes){
+            LinearLayout card=AddonUi.card(content);
+            AddonUi.infoRow(card,theme.name,"Preview of the background, card and accent");
+            LinearLayout preview=SpotifyStyle.column(screen);
+            preview.setPadding(AddonUi.dp(screen,12),AddonUi.dp(screen,12),AddonUi.dp(screen,12),AddonUi.dp(screen,12));
+            preview.setBackground(AddonUi.rounded(screen,theme.background,12));
+            preview.addView(SpotifyStyle.text(screen,"Spotify · Theme preview",18,android.graphics.Color.WHITE,SpotifyStyle.Font.BOLD));
+            android.widget.TextView surface=SpotifyStyle.text(screen,"Example card and secondary text",14,0xffb3b3b3,SpotifyStyle.Font.REGULAR);
+            surface.setPadding(AddonUi.dp(screen,12),AddonUi.dp(screen,16),AddonUi.dp(screen,12),AddonUi.dp(screen,16));
+            surface.setBackground(AddonUi.rounded(screen,theme.surface,10));preview.addView(surface);
+            android.widget.TextView button=SpotifyStyle.text(screen,"Accent color",16,SpotifyStyle.onColor(theme.accent),SpotifyStyle.Font.BOLD);
+            button.setGravity(android.view.Gravity.CENTER);button.setBackground(AddonUi.rounded(screen,theme.accent,24));
+            LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,AddonUi.dp(screen,48));bp.topMargin=AddonUi.dp(screen,12);preview.addView(button,bp);
+            card.addView(preview);
+            if(ready)AddonUi.primary(card,"Apply as my theme",v->new AlertDialog.Builder(screen).setTitle("Replace current theme?")
+                .setMessage("This copies "+theme.name+" into your personal theme and removes any current background image. Spotify may need to restart. Reset anytime in Theme settings. Add-on scripts cannot change themes.")
+                .setNegativeButton("Cancel",null).setPositiveButton("Apply",(d,w)->{
+                    if(!store.isCurrent(entry)||!InstalledPatches.themeColors()){Toast.makeText(screen,"Palette no longer available",Toast.LENGTH_SHORT).show();return;}
+                    if(ThemeSettings.apply(screen,theme.name,theme.selection(entry.addon.name),null))build(screen,content);
+                }).show());
+            else AddonUi.infoRow(card,"Preview only","Enable this add-on and use the Theme colors patch on Android 11 or newer to apply.");
+        }
+        AddonUi.actionRow(content,"Back to add-on","Return to management",v->manage(screen,content,store,entry));
+    }
     private static void showDependencies(LinearLayout card,AddonPackage pkg,String source){
         for(app.spicetify.extension.spotify.addons.AddonDependency dep:pkg.dependencies)
             AddonUi.infoRow(card,"Requires "+dep.id,AddonSource.publisher(source)+"/"+dep.path+" · v"+dep.minVersion+"–"+dep.maxVersion);
@@ -908,6 +937,7 @@ final class AddonSettings {
             case "library.read":return "Read a bounded snapshot of saved playlists, albums and (API 6) artists.";
             case "library.tracks":return "Read up to 512 playable Liked Songs.";
             case "volume.read":return "Read this Android device’s media volume.";
+            case "ui.theme":return "Offer static color palettes for explicit user selection; cannot change themes from JavaScript.";
             case "events.playback":return "Receive best-effort playback-state or published queue changes from the matching Android media session.";
             case "timeline.read":return "Read playback timeline from the matching Android media session.";
             case "queue.read":return "Read the matching Android media session queue, when provided.";
@@ -992,6 +1022,7 @@ final class AddonSettings {
                     if(reviewed!=null)AddonUi.infoRow(summary,"Update","v"+reviewed.addon.version+" → v"+addon.version);
                     AddonUi.infoRow(summary,"Review required","Only install code from repositories you trust.");
                     showDependencies(summary,addon,pinned);
+                    for(app.spicetify.extension.spotify.addons.AddonTheme theme:addon.themes)AddonUi.infoRow(summary,"Theme palette",theme.name+" · explicit personal-theme import only");
                     AddonUi.label(content,"Permissions");
                     LinearLayout scopes=AddonUi.card(content);
                     for(String scope:new java.util.TreeSet<>(addon.permissions))
