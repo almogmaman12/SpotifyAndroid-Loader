@@ -56,3 +56,6 @@ Catalog schema 3 is the default official marketplace; old catalogs remain availa
 
 ### Interrupted evaluation recovery
 A local marker exists only while an add-on JavaScript evaluation is running. If Spotify's process ends before clearing it, the next runtime startup disables the exact matching add-on revision as a precaution. Two such interruptions within 15 minutes activate safe mode. A normal force stop or OS memory kill can also interrupt an evaluation, so this is not a crash attribution claim. The existing rollback copy is retained. The Installed page shows a recovery notice; review and re-enable manually when appropriate.
+
+### Portable setup
+Backup & recovery offers a portable JSON setup plan (64 KiB max, 16 entries). Export source URLs only or explicitly include settings, which may contain personal information. Package bodies, logs and local storage are excluded. Import parses a bounded schema, previews sources, downloads each immutable package only when tapped, checks its normalized package fingerprint and exact identity, reviews permissions and settings, and installs disabled after confirmation. Existing add-ons are never overwritten. This is not a cryptographic publisher verification or a full backup of app data.

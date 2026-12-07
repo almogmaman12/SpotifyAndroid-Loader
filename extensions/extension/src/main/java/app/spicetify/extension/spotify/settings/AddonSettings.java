@@ -16,6 +16,7 @@ import app.spicetify.extension.spotify.addons.AddonStore;
 import app.spicetify.extension.spotify.addons.AddonSetting;
 import app.spicetify.extension.spotify.addons.AddonPage;
 import app.spicetify.extension.spotify.addons.UpdateCenter;
+import app.spicetify.extension.spotify.addons.SetupTransfer;
 import app.spicetify.extension.spotify.extensions.AddonRuntime;
 
 final class AddonSettings {
@@ -103,10 +104,55 @@ final class AddonSettings {
         AddonUi.actionRow(card,"Create backup","Replace existing local snapshot",v->new AlertDialog.Builder(screen).setTitle("Create local backup?").setMessage("Save all installed add-ons and their settings/storage in this app. Replaces the existing backup.").setNegativeButton("Cancel",null).setPositiveButton("Create",(d,w)->{
             try{store.backup();backupPage(screen,content,store);}catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();}
         }).show());
+        AddonUi.actionRow(card,"Export portable setup","Source URLs only, or optionally include settings",v->exportSetup(screen,store));
+        AddonUi.actionRow(card,"Import portable setup","Preview a saved plan; review each download manually",v->importSetup(screen,content,store));
         if(store.hasBackup()){
             AddonUi.actionRow(card,"Restore backup","Replaces installed add-ons; restores them disabled and enables safe mode",v->new AlertDialog.Builder(screen).setTitle("Restore backup?").setMessage("Current add-ons and data will be replaced. All restored add-ons are disabled, and safe mode is enabled.").setNegativeButton("Cancel",null).setPositiveButton("Restore",(d,w)->change(screen,content,store::restoreBackup)).show());
             AddonUi.actionRow(card,"Delete backup","Delete the local recovery snapshot",v->new AlertDialog.Builder(screen).setTitle("Delete backup?").setNegativeButton("Cancel",null).setPositiveButton("Delete",(d,w)->{store.deleteBackup();backupPage(screen,content,store);}).show());
         }
+    }
+
+    private static void exportSetup(SpicetifySettingsScreen screen,AddonStore store){
+        new AlertDialog.Builder(screen).setTitle("Export setup")
+            .setMessage("Export source URLs and package identities only, or also include settings. Settings can contain personal information. No logs, storage, code or credentials are intentionally exported; inspect any settings before sharing.")
+            .setNegativeButton("Cancel",null)
+            .setNeutralButton("Sources only",(d,w)->showSetupText(screen,store,false))
+            .setPositiveButton("Include settings",(d,w)->showSetupText(screen,store,true)).show();
+    }
+    private static void showSetupText(SpicetifySettingsScreen screen,AddonStore store,boolean includeSettings){
+        try{
+            String raw=SetupTransfer.export(store,includeSettings);
+            android.widget.ScrollView scroll=new android.widget.ScrollView(screen);
+            android.widget.TextView text=AddonUi.body(screen,raw);text.setTextIsSelectable(true);text.setTypeface(android.graphics.Typeface.MONOSPACE);scroll.addView(text);
+            new AlertDialog.Builder(screen).setTitle("Portable setup JSON").setView(scroll)
+                .setNegativeButton("Close",null).setPositiveButton("Copy",(d,w)->{
+                    android.content.ClipboardManager clipboard=(android.content.ClipboardManager)screen.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+                    if(clipboard!=null)clipboard.setPrimaryClip(android.content.ClipData.newPlainText("SpotifyAndroid setup",raw));
+                }).show();
+        }catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();}
+    }
+    private static void importSetup(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store){
+        EditText text=new EditText(screen);text.setMinLines(5);text.setMaxLines(12);text.setHint("Paste exported setup JSON");
+        text.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(SetupTransfer.MAX_BYTES)});SpotifyStyle.style(text);
+        new AlertDialog.Builder(screen).setTitle("Preview portable setup").setView(text).setNegativeButton("Cancel",null)
+            .setPositiveButton("Preview",(d,w)->{
+                try{setupPreview(screen,content,store,SetupTransfer.parse(text.getText().toString()));}
+                catch(Exception e){Toast.makeText(screen,"Invalid setup: "+e.getMessage(),Toast.LENGTH_LONG).show();}
+            }).show();
+    }
+    private static void setupPreview(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,java.util.List<SetupTransfer.Item> items){
+        page(screen,content,store,"Import setup");
+        AddonUi.infoRow(content,"Review required","No code runs and nothing is installed from the JSON. Download each exact source, inspect it, confirm installation and enable separately. Existing add-ons are not replaced.");
+        java.util.Set<String> installed=new java.util.HashSet<>();for(AddonStore.Entry entry:store.list())installed.add(entry.addon.id);
+        for(SetupTransfer.Item item:items){
+            LinearLayout card=AddonUi.card(content);
+            AddonUi.infoRow(card,item.id,"Version "+item.version+" · "+AddonSource.publisher(item.source));
+            AddonUi.infoRow(card,"Source path",AddonSource.path(item.source));
+            AddonUi.infoRow(card,"Settings",item.settingsCount()+" values");
+            if(installed.contains(item.id))AddonUi.infoRow(card,"Already installed","Skipped to preserve current package and settings");
+            else AddonUi.primary(card,"Download & review",v->download(screen,content,store,item.source,null,null,item));
+        }
+        AddonUi.actionRow(content,"Back to recovery","Return to backup options",v->backupPage(screen,content,store));
     }
 
     private static void developer(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store){
@@ -648,6 +694,10 @@ final class AddonSettings {
 
     private static void download(SpicetifySettingsScreen screen, LinearLayout content, AddonStore store,
                                  String source, AddonStore.Entry expected, AddonCatalog.Item catalogItem) {
+        download(screen,content,store,source,expected,catalogItem,null);
+    }
+    private static void download(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,
+                                 String source,AddonStore.Entry expected,AddonCatalog.Item catalogItem,SetupTransfer.Item setup) {
         if (!DOWNLOADING.compareAndSet(false, true)) {
             Toast.makeText(screen, "Another download is running", Toast.LENGTH_SHORT).show();
             return;
@@ -659,11 +709,13 @@ final class AddonSettings {
                 String pinned = expected == null || catalogItem != null ? source : AddonSource.latest(source);
                 String raw = AddonSource.download(pinned);
                 AddonPackage addon = catalogItem == null ? AddonPackage.parse(raw) : catalogItem.verify(raw);
+                org.json.JSONObject imported=setup==null?null:setup.verify(addon,pinned);
                 if (expected != null && !expected.addon.id.equals(addon.id))
                     throw new IllegalArgumentException("Update ID mismatch");
                 AddonStore.Entry reviewEntry=expected;
                 if(reviewEntry==null)for(AddonStore.Entry installed:store.list())if(installed.addon.id.equals(addon.id))reviewEntry=installed;
                 final AddonStore.Entry reviewed=reviewEntry;
+                if(setup!=null&&reviewed!=null)throw new IllegalArgumentException("Already installed; setup cannot replace it");
                 if(reviewed!=null && (!AddonSource.publisher(reviewed.source).equals(AddonSource.publisher(pinned))||!AddonSource.path(reviewed.source).equals(AddonSource.path(pinned))))throw new SecurityException("Update source changed; uninstall first");
                 String hash = AddonSource.fingerprint(raw);
                 new Handler(Looper.getMainLooper()).post(() -> {
@@ -694,12 +746,18 @@ final class AddonSettings {
                         new AlertDialog.Builder(screen).setTitle("Package source").setView(scroll).setPositiveButton("Close",null).show();
                     });
                     AddonUi.infoRow(details,"SHA-256 fingerprint",hash);
+                    if(imported!=null){
+                        AddonUi.label(content,"Imported settings");
+                        LinearLayout importedCard=AddonUi.card(content);
+                        for(AddonSetting setting:addon.settings)if(imported.has(setting.key))AddonUi.infoRow(importedCard,setting.label,String.valueOf(imported.opt(setting.key)));
+                        AddonUi.infoRow(importedCard,"Setup","Only these reviewed settings will be applied. No local storage is imported.");
+                    }
                     AddonUi.infoRow(details,"Activation","The package installs disabled. Enable it separately after reviewing its permissions.");
                     AddonUi.primary(content,reviewed==null?"Install add-on":"Install update",v->{
                         new AlertDialog.Builder(screen).setTitle("Confirm installation")
                             .setMessage("Install "+addon.name+" v"+addon.version+" disabled?")
                             .setNegativeButton("Cancel",null).setPositiveButton("Install",(d,w)->
-                                change(screen,content,()->store.installReviewed(reviewed,addon,pinned))).show();
+                                change(screen,content,()->{if(setup==null)store.installReviewed(reviewed,addon,pinned);else store.installSetupReviewed(setup,addon,pinned);})).show();
                     });
                     AddonUi.actionRow(content,"Cancel","Return to installed add-ons",v->build(screen,content));
                 });

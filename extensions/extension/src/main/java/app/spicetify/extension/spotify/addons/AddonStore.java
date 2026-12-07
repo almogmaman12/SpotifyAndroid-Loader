@@ -221,13 +221,18 @@ public final class AddonStore {
         installInternal(addon,source);
     }
 
-    private void installInternal(AddonPackage addon,String source) throws JSONException {
+    private void installInternal(AddonPackage addon,String source) throws JSONException {installInternal(addon,source,null);}
+    private void installInternal(AddonPackage addon,String source,JSONObject importedSettings) throws JSONException {
         String publisher = AddonSource.publisher(source);
         synchronized (LOCK) {
             JSONObject old = read(addon.id);
             if (old == null && prefs.getAll().keySet().stream().filter(k -> k.startsWith(PREFIX)).count() >= 16)
                 throw new JSONException("Maximum 16 installed add-ons");
             JSONObject next = new JSONObject().put("package", addon.json()).put("source", source).put("enabled", false).put("revision", revision());
+            if(importedSettings!=null){
+                if(old!=null)throw new JSONException("Setup cannot replace an installed add-on");
+                next.put("settings",importedSettings);
+            }
             if (old != null) {
                 if (!publisher.equals(AddonSource.publisher(old.getString("source"))))
                     throw new JSONException("Publisher mismatch; uninstall first");
@@ -284,6 +289,12 @@ public final class AddonStore {
         }
     }
 
+    public void installSetupReviewed(SetupTransfer.Item item,AddonPackage addon,String source)throws JSONException{
+        synchronized(LOCK){
+            if(read(addon.id)!=null)throw new JSONException("Already installed; setup cannot replace it");
+            installInternal(addon,source,item.verify(addon,source));
+        }
+    }
     private static boolean matches(JSONObject row, Entry expected) throws JSONException {
         return expected.revision.equals(row.optString("revision", "")) &&
                 expected.source.equals(row.getString("source")) &&

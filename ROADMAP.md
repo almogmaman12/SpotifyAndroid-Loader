@@ -139,7 +139,7 @@ Add-on signing and unattended discovery/installation have been retired. The sign
 - [ ] Crash-loop detection and automatic safe mode after repeated attributable failures, with recovery UI. **In progress:** durable per-evaluation interruption marker; disable the matching revision on next startup, enter safe mode after two interruptions within 15 minutes, and show a recovery notice. Process death is not proof of causation. Device tests pending.
 - [ ] Per-add-on permission management and re-review on scope changes; immediate enforcement and stale-worker cancellation.
 - [ ] Dependency resolution, conflict detection, cycle rejection and compatibility checks; no silent dependency execution.
-- [ ] Export/import installed add-on list and settings; explicit user choice for data, schema validation, preview, backups and no secrets in exports.
+- [ ] Export/import installed add-on list and settings; explicit user choice for data, schema validation, preview, backups and no secrets in exports. **In progress:** portable setup JSON, sources-only default, optional settings, strict bounds and immutable download review; no package bodies or runtime storage/logs. Existing installs skipped. Device validation pending.
 - [ ] Configurable network access with explicit per-domain permission, HTTPS, size/time/rate limits, no local/private address access by default, no implicit cookies or tokens.
 - [ ] Per-add-on resource monitoring, execution quotas, bounded concurrency and diagnostics; keep Spotify responsive.
 - [ ] Durable update transaction and recovery tests covering interrupted install, rollback, corrupted state, trust revocation and restart.
