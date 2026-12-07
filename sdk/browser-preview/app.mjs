@@ -47,6 +47,7 @@ function fixture(event,key){
     const track={event,uri,name:"Example song "+count,artist:"Example artist",album:"Example album",trackChanged:event==="state",contextChanged:false,contextUri:"spotify:playlist:0000000000000000000001"};
     if(key!==undefined)track.actionKey=key;
     if(pkg.permissions.includes("timeline.read"))track.timeline={positionMs:12000,durationMs:180000,state:"playing",local:true,actions:["pause","resume","previous","seek"],source:"androidMediaSession"};
+    if(pkg.permissions.includes("volume.read"))track.volume={current:5,min:0,max:15,fixed:false,scope:"androidMedia"};
     if(pkg.permissions.includes("queue.read"))track.queue={items:[{uri,title:track.name,artist:track.artist,active:true}],total:1,truncated:false,source:"androidMediaSession"};
     if(pkg.permissions.includes("library.read")){track.library={items:[],loading:false,limit:64};track.extendedLibrary={items:[],loading:false,limit:256,scanned:0,total:0,complete:true};}
     if(pkg.permissions.includes("library.tracks"))track.likedTracks={tracks:[],total:0,complete:true};

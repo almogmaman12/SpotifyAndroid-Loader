@@ -61,3 +61,6 @@ In supported Chromium browsers, use **Watch local addon.json** to select an expl
 
 ## Production submission checks
 The SDK now validates native settings types, exact field sets, bounds, options and defaults. `node sdk/submission-check.mjs` checks every production catalog entry against a version/hash-bound maintainer device validation record and permission justifications; it never executes submitted scripts. See [submission guide](../docs/submissions.md). Android parser and real-device review remain authoritative. The official catalog stays empty until real records are available.
+
+### Version-aware simulation and packing
+Mock capabilities, input fields and listeners now respect the declared API version and permissions, with basic request bounds and event checks. This remains an approximation, not an Android security boundary. The packer validates the entire resulting package and JavaScript syntax before replacing the manifest via a temporary sibling file; failed validation leaves the existing manifest intact.
