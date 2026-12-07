@@ -295,6 +295,8 @@ final class AddonSettings {
         String sandboxProblem=SandboxAvailability.problem();
         AddonUi.infoRow(content,"JavaScript sandbox",sandboxProblem==null?"Supported by current WebView; heap and termination limits checked on execution.":sandboxProblem);
         LinearLayout profile=AddonUi.card(content);
+        AddonUi.infoRow(profile,"Native playback fields",AddonRuntime.nativeStateDiagnostic());
+        AddonUi.infoRow(profile,"Last native queue read",AddonRuntime.nativeQueueDiagnostic());
         AddonUi.infoRow(profile,"Runtime profiler","Dropped dispatches (worker busy): "+app.spicetify.extension.spotify.addons.RuntimeMetrics.droppedEvents());
         AddonUi.infoRow(profile,"Execution budget",app.spicetify.extension.spotify.addons.RuntimeMetrics.skippedSummary()+" · 30 automatic evaluations per package per minute; stop starting new work after 8 seconds per dispatch.");
         AddonUi.infoRow(profile,"Timing","Process-local elapsed evaluation/dispatch time and host worker CPU time. Host CPU excludes the separate WebView JavaScript process; memory attribution unavailable.");

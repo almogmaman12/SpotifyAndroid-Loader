@@ -22,6 +22,13 @@ public class NativeQueueSnapshotTest{
         assertNull(NativeQueueSnapshot.parse(q.toByteArray(),URI,"other"));
         assertNull(NativeQueueSnapshot.parse(q.toByteArray(),URI,""));
     }
+    @Test public void diagnosesMissingRevisionAndMismatchedOccurrenceWithoutExposingIdentity()throws Exception{
+        Wire.Writer q=new Wire.Writer();q.message(2,track(URI,"occurrence"));
+        assertEquals("Queue revision missing or unsupported",NativeQueueSnapshot.inspect(q.toByteArray(),URI,"occurrence").status);
+        assertEquals("Queue occurrence differs from player",NativeQueueSnapshot.inspect(q.toByteArray(),URI,"other").status);
+        assertEquals("Current playback occurrence unavailable",NativeQueueSnapshot.inspect(q.toByteArray(),URI,"").status);
+        assertEquals("Queue current track missing",NativeQueueSnapshot.inspect(new byte[0],URI,"occurrence").status);
+    }
     @Test public void failsClosedWithoutCurrentAndRevision()throws Exception{
         assertNull(NativeQueueSnapshot.parse(new byte[0],URI,"occurrence"));
         Wire.Writer q=new Wire.Writer();q.message(2,track(URI,"occurrence"));

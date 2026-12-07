@@ -120,6 +120,16 @@ public final class AddonRuntime {
     /** Explicit native page action, bound to the observed playback identity and enabled revision. */
     private static long lastNativeQueue=-3000;
     private static boolean nativeQueueBusy;
+    private static volatile String nativeQueueDiagnostic="No queue request in this process";
+    public static String nativeQueueDiagnostic(){return nativeQueueDiagnostic;}
+    public static String nativeStateDiagnostic(){
+        try{
+            Esperanto.PlayerState s=PlayerBridge.lastState();
+            if(s==null||s.nativeSnapshot==null)return "No native state snapshot";
+            JSONObject j=s.nativeSnapshot.json();if(j==null)return "No observed native fields";
+            return "Position: "+(j.isNull("positionMs")?"missing":"present")+"; duration: "+(j.isNull("durationMs")?"missing":"present")+"; shuffle: "+(j.isNull("shuffle")?"missing":"present")+"; repeat context: "+(j.isNull("repeatContext")?"missing":"present")+"; repeat track: "+(j.isNull("repeatTrack")?"missing":"present");
+        }catch(Exception e){return "Native state could not be inspected";}
+    }
     public static void pageAction(Context supplied,AddonStore.Entry entry,String key,java.util.function.Consumer<Boolean> complete){
         Context app=supplied.getApplicationContext();
         Handler main=new Handler(Looper.getMainLooper());
@@ -199,21 +209,26 @@ public final class AddonRuntime {
         };
         long now=SystemClock.elapsedRealtime();
         if(uid==null||uid.isEmpty()||nativeQueueBusy||now-lastNativeQueue<3000){
+            nativeQueueDiagnostic=uid==null||uid.isEmpty()?"Current playback occurrence unavailable":nativeQueueBusy?"Queue request already in progress":"Queue request cooldown";
             dispatch.run();return;
         }
-        nativeQueueBusy=true;lastNativeQueue=now;
+        nativeQueueBusy=true;lastNativeQueue=now;nativeQueueDiagnostic="Queue request in progress";
         try{
             PlayerBridge.readQueue(new PlayerBridge.Result(){
                 public void done(byte[] body){
                     nativeQueueBusy=false;
                     try{
-                        if(current.getAsBoolean())event.put("nativeQueue",NativeQueueSnapshot.parse(body,uri,uid));
-                    }catch(Exception e){Log.w("SpotifyAndroid","Native queue snapshot unavailable",e);}
+                        if(current.getAsBoolean()){
+                            NativeQueueSnapshot.Result result=NativeQueueSnapshot.inspect(body,uri,uid);
+                            nativeQueueDiagnostic=result.status;
+                            event.put("nativeQueue",result.snapshot);
+                        }else nativeQueueDiagnostic="Playback or add-on changed before response";
+                    }catch(Exception e){nativeQueueDiagnostic="Malformed queue response";Log.w("SpotifyAndroid","Native queue snapshot unavailable");}
                     dispatch.run();
                 }
-                public void failed(String reason){nativeQueueBusy=false;dispatch.run();}
+                public void failed(String reason){nativeQueueBusy=false;nativeQueueDiagnostic="queue snapshot timeout".equals(reason)?"Queue response timed out":PlayerBridge.NOT_CONNECTED.equals(reason)?"Player bridge disconnected":reason!=null&&reason.matches("status [0-9]{3}")?"Queue service "+reason:"Queue service refused or unavailable";dispatch.run();}
             });
-        }catch(RuntimeException e){nativeQueueBusy=false;throw e;}
+        }catch(RuntimeException e){nativeQueueBusy=false;nativeQueueDiagnostic="Queue request could not start";throw e;}
     }
 
     /** Explicit selected surface action. No playback command is admitted for this event type. */
