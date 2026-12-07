@@ -20,17 +20,45 @@ public final class AddonStore {
         public final AddonPackage addon;
         public final String source;
         public final boolean enabled, canRollback;
-        public final String error, revision, log, signer;
-        public final boolean autoUpdate;
+        public final String error, revision, log;
         public final int runs;
         public final long lastRun;
-        private Entry(AddonPackage addon, String source, boolean enabled, boolean canRollback, String error, String revision, String log, int runs, long lastRun, String signer, boolean autoUpdate) {
-            this.addon = addon; this.source = source; this.enabled = enabled; this.canRollback = canRollback; this.error = error; this.revision = revision; this.log = log; this.runs = runs; this.lastRun = lastRun; this.signer=signer; this.autoUpdate=autoUpdate;
+        private Entry(AddonPackage addon, String source, boolean enabled, boolean canRollback, String error, String revision, String log, int runs, long lastRun) {
+            this.addon = addon; this.source = source; this.enabled = enabled; this.canRollback = canRollback; this.error = error; this.revision = revision; this.log = log; this.runs = runs; this.lastRun = lastRun;
         }
     }
 
     public AddonStore(Context context) {
         prefs = context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        migrateManualUpdates(context.getApplicationContext());
+    }
+
+    /** Retire legacy signing/auto-update state without changing real add-on settings or enabled status. */
+    private void migrateManualUpdates(Context app){
+        synchronized(LOCK){
+            if(prefs.getBoolean("manualUpdates181",false))return;
+            SharedPreferences.Editor editor=prefs.edit();
+            for(String key:prefs.getAll().keySet()){
+                if(!key.startsWith(PREFIX))continue;
+                try{
+                    JSONObject row=read(key.substring(PREFIX.length()));
+                    if(row==null)continue;
+                    if("signed-ota-test".equals(key.substring(PREFIX.length())) &&
+                            "almogmaman12/spotifyandroid-loader".equals(AddonSource.publisher(row.getString("source"))) &&
+                            "examples/signed-ota/addon.json".equals(AddonSource.path(row.getString("source")))){
+                        editor.remove(key);continue;
+                    }
+                    row.remove("signer");row.remove("autoUpdate");
+                    JSONObject old=row.optJSONObject("previous");
+                    if(old!=null){old.remove("signer");old.remove("autoUpdate");}
+                    editor.putString(key,row.toString());
+                }catch(JSONException | IllegalArgumentException | ClassCastException ignored){}
+            }
+            app.getSharedPreferences("spotify_android_publisher_keys",Context.MODE_PRIVATE).edit().clear().commit();
+            SharedPreferences updates=app.getSharedPreferences("spotify_android_update_center",Context.MODE_PRIVATE);
+            updates.edit().remove("automatic").remove("autoInstall").commit();
+            save(editor.putBoolean("manualUpdates181",true));
+        }
     }
 
     /** One-time retirement of first-party development fixtures; never match by display name alone. */
@@ -66,7 +94,7 @@ public final class AddonStore {
                     if (!key.equals(PREFIX + addon.id)) continue;
                     String source = row.getString("source");
                     AddonSource.publisher(source);
-                    entries.add(new Entry(addon, source, row.getBoolean("enabled"), row.has("previous"), row.optString("error", ""), row.optString("revision", ""), row.optString("log", ""), row.optInt("runs", 0), row.optLong("lastRun", 0), row.optString("signer",""), row.optBoolean("autoUpdate",false)));
+                    entries.add(new Entry(addon, source, row.getBoolean("enabled"), row.has("previous"), row.optString("error", ""), row.optString("revision", ""), row.optString("log", ""), row.optInt("runs", 0), row.optLong("lastRun", 0)));
                 } catch (JSONException | IllegalArgumentException | ClassCastException ignored) {
                     // A malformed entry must never prevent the others from being loaded.
                 }
@@ -77,19 +105,21 @@ public final class AddonStore {
     }
 
     public void install(AddonPackage addon, String source) throws JSONException {
-        installInternal(addon,source,"",false,false);
+        installInternal(addon,source);
     }
 
-    private void installInternal(AddonPackage addon,String source,String signer,boolean enabled,boolean autoUpdate) throws JSONException {
+    private void installInternal(AddonPackage addon,String source) throws JSONException {
         String publisher = AddonSource.publisher(source);
         synchronized (LOCK) {
             JSONObject old = read(addon.id);
             if (old == null && prefs.getAll().keySet().stream().filter(k -> k.startsWith(PREFIX)).count() >= 16)
                 throw new JSONException("Maximum 16 installed add-ons");
-            JSONObject next = new JSONObject().put("package", addon.json()).put("source", source).put("enabled", enabled).put("revision", revision()).put("signer",signer).put("autoUpdate",autoUpdate);
+            JSONObject next = new JSONObject().put("package", addon.json()).put("source", source).put("enabled", false).put("revision", revision());
             if (old != null) {
                 if (!publisher.equals(AddonSource.publisher(old.getString("source"))))
                     throw new JSONException("Publisher mismatch; uninstall first");
+                if (!AddonSource.path(source).equals(AddonSource.path(old.getString("source"))))
+                    throw new JSONException("Package path changed; uninstall first");
                 if (addon.version <= AddonPackage.parse(old.getString("package")).version)
                     throw new JSONException("Update must increase the version");
                 if (addon.permissions.contains("storage.local") && AddonPackage.parse(old.getString("package")).permissions.contains("storage.local") && old.has("storage"))
@@ -130,39 +160,14 @@ public final class AddonStore {
         }
     }
 
-    public void installVerified(Entry expected, AddonPackage addon, String source, String signer) throws JSONException {
+    /** A user-approved install must still match the installed revision reviewed on screen. */
+    public void installReviewed(Entry expected,AddonPackage addon,String source)throws JSONException{
         synchronized(LOCK){
             JSONObject old=read(addon.id);
-            if(expected!=null && (!expected.addon.id.equals(addon.id) || old==null || !matches(old,expected)))
+            if(expected!=null && (!expected.addon.id.equals(addon.id)||old==null||!matches(old,expected)))
                 throw new JSONException("Add-on changed; review again");
-            if(expected==null && old!=null) throw new JSONException("Add-on already installed; use its update button");
-            installInternal(addon,source,signer,false,false);
-        }
-    }
-
-    public void setAutoUpdate(Entry expected,boolean on) throws JSONException{
-        synchronized(LOCK){
-            JSONObject row=require(expected.addon.id);
-            if(!matches(row,expected) || (on && expected.signer.isEmpty()))throw new JSONException("Install a verified signed version first");
-            row.put("autoUpdate",on).put("revision",revision());
-            write(expected.addon.id,row);
-        }
-    }
-
-    static boolean eligible(Entry old,AddonPackage next,String source,String signer){
-        return old.enabled && old.autoUpdate && !old.signer.isEmpty() && old.signer.equals(signer) &&
-                old.addon.id.equals(next.id) && next.version>old.addon.version &&
-                next.api==old.addon.api && next.runtime.equals(old.addon.runtime) &&
-                old.addon.permissions.containsAll(next.permissions) &&
-                AddonSource.publisher(old.source).equals(AddonSource.publisher(source)) &&
-                AddonSource.path(old.source).equals(AddonSource.path(source));
-    }
-
-    void installAutomatic(Entry expected,AddonPackage addon,String source,String signer) throws JSONException{
-        synchronized(LOCK){
-            if(safeMode() || !matches(require(expected.addon.id),expected) || !eligible(expected,addon,source,signer))
-                throw new JSONException("Automatic update no longer authorized");
-            installInternal(addon,source,signer,true,true);
+            if(expected==null && old!=null)throw new JSONException("Add-on already installed; review update");
+            installInternal(addon,source);
         }
     }
 
@@ -184,7 +189,7 @@ public final class AddonStore {
                 JSONObject backup = row.getJSONObject("previous");
                 if (expected.addon.id.equals(AddonPackage.parse(backup.getString("package")).id) &&
                         AddonSource.publisher(expected.source).equals(AddonSource.publisher(backup.getString("source")))) {
-                    backup.put("enabled", false).put("autoUpdate",false).put("revision", revision()).put("error", "Update failed; restored previous version (disabled). " + reason);
+                    backup.put("enabled", false).put("revision", revision()).put("error", "Update failed; restored previous version (disabled). " + reason);
                     write(expected.addon.id, backup);
                     return;
                 }
@@ -211,7 +216,7 @@ public final class AddonStore {
             JSONObject old = require(id).getJSONObject("previous");
             if (!id.equals(AddonPackage.parse(old.getString("package")).id)) throw new JSONException("Invalid backup");
             AddonSource.publisher(old.getString("source"));
-            old.put("enabled", false).put("autoUpdate",false).put("revision", revision());
+            old.put("enabled", false).put("revision", revision());
             write(id, old);
         }
     }

@@ -48,6 +48,22 @@ public class AddonStoreTest {
         assertThrows(JSONException.class, () -> store.install(AddonPackage.parse(json(1)), SOURCE));
         assertEquals(2, store.list().get(0).addon.version);
     }
+    @Test public void reviewedUpdateRejectsStaleReviewAndChangedPath() throws Exception {
+        store.installReviewed(null,AddonPackage.parse(json(1)),SOURCE);
+        store.setEnabled("test",true);
+        AddonStore.Entry before=store.list().get(0);
+        assertThrows(JSONException.class,()->store.installReviewed(before,AddonPackage.parse(json(2)),SOURCE.replace("addon.json","other.json")));
+        store.setEnabled("test",false);
+        assertThrows(JSONException.class,()->store.installReviewed(before,AddonPackage.parse(json(2)),SOURCE));
+        AddonStore.Entry current=store.list().get(0);
+        store.installReviewed(current,AddonPackage.parse(json(2)),SOURCE);
+        assertFalse(store.list().get(0).enabled);
+        assertTrue(store.list().get(0).canRollback);
+        store.setEnabled("test",true);
+        store.failIfCurrent(store.list().get(0),"failure");
+        assertEquals(1,store.list().get(0).addon.version);
+        assertFalse(store.list().get(0).enabled);
+    }
     @Test public void rejectsInvalidPackages() {
         assertThrows(JSONException.class, () -> AddonPackage.parse(json(1).replace("rules-v1", "javascript")));
         assertThrows(JSONException.class, () -> AddonPackage.parse(json(1).replace("player.read", "network")));

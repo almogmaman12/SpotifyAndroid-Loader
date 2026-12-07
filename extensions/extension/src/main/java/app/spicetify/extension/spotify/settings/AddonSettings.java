@@ -15,7 +15,6 @@ import app.spicetify.extension.spotify.addons.AddonSource;
 import app.spicetify.extension.spotify.addons.AddonStore;
 import app.spicetify.extension.spotify.addons.AddonSetting;
 import app.spicetify.extension.spotify.addons.AddonPage;
-import app.spicetify.extension.spotify.addons.PublisherTrust;
 import app.spicetify.extension.spotify.addons.UpdateCenter;
 import app.spicetify.extension.spotify.extensions.AddonRuntime;
 
@@ -29,7 +28,7 @@ final class AddonSettings {
         java.util.List<AddonStore.Entry> entries=store.list();
         int active=0;for(AddonStore.Entry e:entries)if(e.enabled && !store.safeMode())active++;
         LinearLayout overview=AddonUi.card(content);
-        AddonUi.infoRow(overview,"Your add-ons","Manage your Spotify experience · Loader 0.8");
+        AddonUi.infoRow(overview,"Your add-ons","Manage your Spotify experience · Loader 0.8.1");
         LinearLayout stats=AddonUi.line(screen);
         AddonUi.chip(stats,entries.size()+" installed",false);
         AddonUi.chip(stats,active+" active",active>0);
@@ -53,7 +52,6 @@ final class AddonSettings {
                     });
             LinearLayout chips=AddonUi.line(screen);
             AddonUi.chip(chips,store.safeMode()?"Paused":entry.enabled?"Enabled":"Disabled",entry.enabled&&!store.safeMode());
-            if(!entry.signer.isEmpty())AddonUi.chip(chips,"Signed",true);
             card.addView(chips);
             AddonUi.actionRow(card,"Manage add-on","Settings, permissions, updates and diagnostics",v->manage(screen,content,store,entry));
         }
@@ -71,12 +69,10 @@ final class AddonSettings {
         LinearLayout info=AddonUi.card(content);
         AddonUi.infoRow(info,"Version "+entry.addon.version,AddonSource.publisher(entry.source)+" · "+entry.addon.runtime);
         AddonUi.infoRow(info,"Permissions",permissions(entry.addon));
-        AddonUi.infoRow(info,"Publisher trust",entry.signer.isEmpty()?"Unverified":"Signature verified at installation");
         if(!entry.error.isEmpty())AddonUi.infoRow(info,"Last error",entry.error);
         LinearLayout actions=AddonUi.card(content);
             for(AddonPage page:entry.addon.pages)AddonUi.actionRow(actions,entry.addon.name+" · "+page.title,"Open custom page",v->customPage(screen,content,store,entry,page));
             if (!entry.addon.settings.isEmpty()) AddonUi.actionRow(actions,"Settings","Configure this add-on",v->addonSettings(screen,content,store,entry));
-            if (!entry.signer.isEmpty()) AddonUi.toggleRow(actions,"Automatic updates","Same signing key, runtime and no new permissions.",entry.autoUpdate,(button,on)->change(screen,content,()->store.setAutoUpdate(entry,on)));
             if (entry.addon.script != null) AddonUi.actionRow(actions, "Diagnostics",
                     entry.runs + " successful events" + (entry.lastRun == 0 ? "" : " · last " + new java.util.Date(entry.lastRun)), v ->
                             new AlertDialog.Builder(screen).setTitle("Diagnostics")
@@ -255,13 +251,13 @@ final class AddonSettings {
 
     private static void page(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,String title){
         content.removeAllViews();
-        String selected="Catalog sources".equals(title)||"Trusted publisher keys".equals(title)?"Sources":
+        String selected="Catalog sources".equals(title)?"Sources":
                 "Marketplace".equals(title)||"Browse add-ons".equals(title)?"Marketplace":"Updates".equals(title)?"Updates":"Installed";
         navigation(screen,content,store,selected);
         String description="Installed".equals(title)?"Your extensions, in one place":
                 "Marketplace".equals(title)?"Discover packages from trusted sources":
                 "Updates".equals(title)?"Keep your add-ons current, on your terms":
-                "Catalog sources".equals(title)?"Manage repositories and publisher trust":"SpotifyAndroid Loader";
+                "Catalog sources".equals(title)?"Manage catalog repositories":"SpotifyAndroid Loader";
         AddonUi.heading(content,title,description);
     }
 
@@ -273,7 +269,7 @@ final class AddonSettings {
             AddonUi.infoRow(card,official?"Official marketplace":AddonSource.publisher(source),official?"Curated add-ons from the loader project":"Custom GitHub catalog");
             AddonUi.primary(card,"Browse catalog",v->browse(screen,content,store,source));
         }
-        AddonUi.actionRow(content,"Manage sources","Add a repository or pin a publisher key",v->sources(screen,content,store));
+        AddonUi.actionRow(content,"Manage sources","Add or remove catalog repositories",v->sources(screen,content,store));
     }
 
     private static void sources(SpicetifySettingsScreen screen, LinearLayout content, AddonStore store) {
@@ -286,13 +282,12 @@ final class AddonSettings {
             input.setSingleLine(true);
             SpotifyStyle.style(input);
             new AlertDialog.Builder(screen).setTitle("Add GitHub catalog").setView(input)
-                    .setMessage("Only add repositories you trust. Catalog hashes are not publisher signatures.")
+                    .setMessage("Only add repositories you trust. Catalog hashes check file consistency, not publisher identity.")
                     .setNegativeButton("Cancel",null).setPositiveButton("Add",(d,w)->{
                         try { prefs.add(input.getText().toString().trim()); sources(screen,content,store); }
                         catch(Exception e){ Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show(); }
                     }).show();
         });
-        AddonUi.actionRow(sourceCard,"Trusted publisher keys","Pin a public RSA key obtained independently.",v->publisherKeys(screen,content,store));
         for(String source:prefs.sources()) {
             if(source.equals(AddonCatalog.OFFICIAL)) continue;
             LinearLayout card=AddonUi.card(content);
@@ -300,46 +295,6 @@ final class AddonSettings {
             AddonUi.actionRow(card,"Remove source",source,v->new AlertDialog.Builder(screen).setTitle("Remove catalog?")
                     .setMessage("Installed add-ons are kept.").setNegativeButton("Cancel",null).setPositiveButton("Remove",(d,w)->{
                         try{prefs.remove(source);sources(screen,content,store);}catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();}
-                    }).show());
-        }
-    }
-
-    private static void publisherKeys(SpicetifySettingsScreen screen, LinearLayout content, AddonStore store) {
-        page(screen,content,store,"Trusted publisher keys");
-        PublisherTrust trust=new PublisherTrust(screen);
-        LinearLayout trustCard=AddonUi.card(content);
-        AddonUi.infoRow(trustCard,"Signature enforcement","Pinned repositories must provide valid signatures on all future installs and updates. Existing installed versions are not retroactively verified.");
-        AddonUi.actionRow(trustCard,"Pin publisher key","Use a separately verified public key, never a private key.",v->{
-            LinearLayout fields=SpotifyStyle.column(screen);
-            EditText repo=new EditText(screen), key=new EditText(screen);
-            repo.setHint("owner/repository");repo.setSingleLine(true);SpotifyStyle.style(repo);
-            key.setHint("Base64 SPKI RSA public key");SpotifyStyle.style(key);
-            fields.addView(repo);fields.addView(key);
-            new AlertDialog.Builder(screen).setTitle("Pin trusted key").setView(fields)
-                    .setNegativeButton("Cancel",null).setPositiveButton("Review",(d,w)->{
-                        String repository=repo.getText().toString().trim(), encoded=key.getText().toString().trim();
-                        try{
-                            String fingerprint=PublisherTrust.fingerprint(encoded);
-                            new AlertDialog.Builder(screen).setTitle("Verify fingerprint independently")
-                                    .setMessage(repository+"\nSHA-256: "+fingerprint)
-                                    .setNegativeButton("Cancel",null).setPositiveButton("Trust key",(a,b)->{
-                                        try{trust.pin(repository,encoded);publisherKeys(screen,content,store);}
-                                        catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();}
-                                    }).show();
-                        }catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();}
-                    }).show();
-        });
-        AddonUi.label(content,"Pinned keys");
-        if(trust.keys().isEmpty())AddonUi.empty(content,"No keys pinned","Packages remain manually reviewable until a publisher key is trusted.");
-        for(java.util.Map.Entry<String,String> item:trust.keys().entrySet()){
-            String fingerprint;
-            try{fingerprint=PublisherTrust.fingerprint(item.getValue());}catch(Exception e){fingerprint="Invalid key";}
-            LinearLayout card=AddonUi.card(content);
-            AddonUi.actionRow(card,item.getKey(),fingerprint,v->new AlertDialog.Builder(screen)
-                    .setTitle("Remove trust for "+item.getKey()+"?")
-                    .setMessage("Future packages from this repository will no longer require signatures.")
-                    .setNegativeButton("Cancel",null).setPositiveButton("Remove",(d,w)->{
-                        trust.remove(item.getKey());publisherKeys(screen,content,store);
                     }).show());
         }
     }
@@ -420,15 +375,11 @@ final class AddonSettings {
         page(screen,content,store,"Updates");
         UpdateCenter center=new UpdateCenter(screen);
         LinearLayout settings=AddonUi.card(content);
-        AddonUi.toggleRow(settings,"Automatic update checks","Every six hours while Spotify is running.",center.automatic(),(button,on)->{
-            center.setAutomatic(on);
-            if(on)UpdateCenter.start(screen);
-        });
-        AddonUi.toggleRow(settings,"Install signed updates automatically","Off by default. Only enabled, individually opted-in add-ons with the same verified key and no new permissions.",center.autoInstall(),(button,on)->center.setAutoInstall(on));
+        AddonUi.infoRow(settings,"Manual updates only","Check for updates when you choose. No background scans or automatic installations.");
         AddonUi.infoRow(settings,"Last scan",center.lastScan()==0?"Not checked yet":new java.util.Date(center.lastScan()).toString());
         View marker=content.getChildAt(0);
         AddonUi.primary(settings,center.busy()?"Scan in progress":"Check all updates",v->{
-            boolean started=center.request(true,()->new Handler(Looper.getMainLooper()).post(()->{
+            boolean started=center.request(()->new Handler(Looper.getMainLooper()).post(()->{
                 if(content.isAttachedToWindow() && content.getChildAt(0)==marker)updates(screen,content,store);
             }));
             Toast.makeText(screen,started?"Checking installed add-ons":"Scan already running or safe mode is on",Toast.LENGTH_SHORT).show();
@@ -506,9 +457,8 @@ final class AddonSettings {
                 AddonStore.Entry reviewEntry=expected;
                 if(reviewEntry==null)for(AddonStore.Entry installed:store.list())if(installed.addon.id.equals(addon.id))reviewEntry=installed;
                 final AddonStore.Entry reviewed=reviewEntry;
+                if(reviewed!=null && (!AddonSource.publisher(reviewed.source).equals(AddonSource.publisher(pinned))||!AddonSource.path(reviewed.source).equals(AddonSource.path(pinned))))throw new SecurityException("Update source changed; uninstall first");
                 String hash = AddonSource.fingerprint(raw);
-                PublisherTrust trust = new PublisherTrust(screen);
-                String verifiedKey = trust.check(pinned, raw);
                 new Handler(Looper.getMainLooper()).post(() -> {
                     if (!content.isAttachedToWindow() || content.getChildAt(0)!=marker) return;
                     if (reviewed != null && addon.version <= reviewed.addon.version) {
@@ -518,15 +468,15 @@ final class AddonSettings {
                     page(screen,content,store,"Review package");
                     LinearLayout summary=AddonUi.card(content);
                     AddonUi.infoRow(summary,addon.name,"Version "+addon.version+" · "+addon.runtime);
-                    LinearLayout chips=AddonUi.line(screen);
-                    AddonUi.chip(chips,verifiedKey==null?"Unverified publisher":"Verified signature",verifiedKey!=null);
-                    summary.addView(chips);
                     AddonUi.infoRow(summary,"Publisher",AddonSource.publisher(pinned));
                     AddonUi.infoRow(summary,"Package ID",addon.id);
+                    AddonUi.infoRow(summary,"Source path",AddonSource.path(pinned));
+                    if(reviewed!=null)AddonUi.infoRow(summary,"Update","v"+reviewed.addon.version+" → v"+addon.version);
+                    AddonUi.infoRow(summary,"Review required","Only install code from repositories you trust.");
                     AddonUi.label(content,"Permissions");
                     LinearLayout scopes=AddonUi.card(content);
                     for(String scope:new java.util.TreeSet<>(addon.permissions))
-                        AddonUi.infoRow(scopes,scope,permissionDescription(scope));
+                        AddonUi.infoRow(scopes,scope,(reviewed!=null&&!reviewed.addon.permissions.contains(scope)?"NEW PERMISSION · ":"")+permissionDescription(scope));
                     AddonUi.label(content,"Package details");
                     LinearLayout details=AddonUi.card(content);
                     AddonUi.actionRow(details,"Review source","Inspect all downloaded code",v->{
@@ -542,7 +492,7 @@ final class AddonSettings {
                         new AlertDialog.Builder(screen).setTitle("Confirm installation")
                             .setMessage("Install "+addon.name+" v"+addon.version+" disabled?")
                             .setNegativeButton("Cancel",null).setPositiveButton("Install",(d,w)->
-                                change(screen,content,()->trust.installReviewed(store,reviewed,addon,pinned,verifiedKey))).show();
+                                change(screen,content,()->store.installReviewed(reviewed,addon,pinned))).show();
                     });
                     AddonUi.actionRow(content,"Cancel","Return to installed add-ons",v->build(screen,content));
                 });
