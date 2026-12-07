@@ -36,6 +36,7 @@ final class AddonSettings {
         AddonUi.primary(overview,"Explore marketplace",v->marketplace(screen,content,store));
         AddonUi.actionRow(overview,"Install from GitHub","Review a commit-pinned package",v->install(screen,content,store));
         if(store.safeMode())AddonUi.infoRow(overview,"Safe mode is on","All add-on execution is paused.");
+        if(!store.recoveryNotice().isEmpty()){AddonUi.infoRow(overview,"Recovery notice",store.recoveryNotice());AddonUi.actionRow(overview,"Dismiss notice","Keep current safety settings",v->{store.clearRecoveryNotice();build(screen,content);});}
         AddonUi.label(content,"Installed");
         if(entries.isEmpty())AddonUi.empty(content,"Start with a clean library","Your installed add-ons will appear here. Browse the marketplace or install a package from GitHub.");
         for(AddonStore.Entry entry:entries){

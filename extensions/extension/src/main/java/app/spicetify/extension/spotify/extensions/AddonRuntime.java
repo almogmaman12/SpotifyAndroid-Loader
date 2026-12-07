@@ -54,6 +54,7 @@ public final class AddonRuntime {
                 if (!InstalledPatches.extensions()) return;
                 AddonStore store = new AddonStore(app);
                 store.retireDevelopmentFixtures();
+                store.recoverInterruptedEvaluation();
                 if (store.safeMode()) return;
                 for (AddonStore.Entry entry : store.list()) if (entry.enabled) active.add(entry);
                 if (!active.isEmpty()) PlayerBridge.addStateListener(LISTENER);

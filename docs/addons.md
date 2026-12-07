@@ -53,3 +53,6 @@ API 7 adds native custom page live values, progress bars and explicit action but
 
 ## Loader 0.9.1
 Catalog schema 3 is the default official marketplace; old catalogs remain available for previous loaders. Developer tools include process-local profiler counts, elapsed times and busy-worker drops. Backup & recovery stores one explicit app-private snapshot (maximum 2 MiB), containing installed packages, settings, storage and rollback copies. Restore replaces installed entries atomically, gives them fresh revisions, leaves all disabled and turns on safe mode. It is not an off-device backup; clearing app data removes it. Device tests pending.
+
+### Interrupted evaluation recovery
+A local marker exists only while an add-on JavaScript evaluation is running. If Spotify's process ends before clearing it, the next runtime startup disables the exact matching add-on revision as a precaution. Two such interruptions within 15 minutes activate safe mode. A normal force stop or OS memory kill can also interrupt an evaluation, so this is not a crash attribution claim. The existing rollback copy is retained. The Installed page shows a recovery notice; review and re-enable manually when appropriate.

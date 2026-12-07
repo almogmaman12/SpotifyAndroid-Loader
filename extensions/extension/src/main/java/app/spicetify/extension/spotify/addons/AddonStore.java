@@ -142,8 +142,58 @@ public final class AddonStore {
         row.remove("signer");row.remove("autoUpdate");
     }
 
+    private static final String PROCESS=java.util.UUID.randomUUID().toString();
+    private static final String EVALUATION="activeEvaluationV1";
+    private static final long RECOVERY_WINDOW=15*60*1000L;
+    private static boolean recovered;
+    /** Durable marker only during a JavaScript evaluation, not for the entire Spotify process. */
+    boolean beginEvaluation(Entry entry)throws JSONException{
+        synchronized(LOCK){
+            if(!isCurrent(entry))return false;
+            JSONObject marker=new JSONObject().put("process",PROCESS).put("id",entry.addon.id).put("revision",entry.revision);
+            save(prefs.edit().putString(EVALUATION,marker.toString()));return true;
+        }
+    }
+    void finishEvaluation(Entry entry){
+        synchronized(LOCK){
+            try{
+                JSONObject marker=new JSONObject(prefs.getString(EVALUATION,"{}"));
+                if(PROCESS.equals(marker.optString("process"))&&entry.addon.id.equals(marker.optString("id"))&&entry.revision.equals(marker.optString("revision")))
+                    save(prefs.edit().remove(EVALUATION));
+            }catch(JSONException ignored){}
+        }
+    }
+    public void recoverInterruptedEvaluation(){
+        synchronized(LOCK){
+            if(recovered)return;
+            recoverPreviousProcess(PROCESS,System.currentTimeMillis());
+            recovered=true;
+        }
+    }
+    // The token/time arguments allow deterministic process-restart tests.
+    void recoverPreviousProcess(String process,long now){
+        synchronized(LOCK){
+            try{
+                JSONObject marker=new JSONObject(prefs.getString(EVALUATION,"{}"));
+                if(!marker.has("process")||process.equals(marker.optString("process")))return;
+                SharedPreferences.Editor editor=prefs.edit().remove(EVALUATION);
+                String id=marker.optString("id");JSONObject row=read(id);
+                if(row!=null&&row.optBoolean("enabled")&&marker.optString("revision").equals(row.optString("revision"))){
+                    long previous=prefs.getLong("interruptedAt",0);
+                    int count=now>=previous&&now-previous<=RECOVERY_WINDOW?Math.min(2,prefs.getInt("interruptedCount",0)+1):1;
+                    row.put("enabled",false).put("revision",revision()).put("error","Previous process ended during evaluation. Disabled as a precaution; this does not prove the add-on caused a crash.");
+                    editor.putString(PREFIX+id,row.toString()).putLong("interruptedAt",now).putInt("interruptedCount",count).putString("recoveryNotice","Interrupted evaluation: "+id+". "+(count>=2?"Repeated interruptions; safe mode enabled.":"Add-on disabled as a precaution."));
+                    if(count>=2)editor.putBoolean("safeMode",true);
+                }
+                save(editor);
+            }catch(JSONException|ClassCastException e){save(prefs.edit().remove(EVALUATION));}
+        }
+    }
+    public String recoveryNotice(){return prefs.getString("recoveryNotice","");}
+    public void clearRecoveryNotice(){synchronized(LOCK){save(prefs.edit().remove("recoveryNotice"));}}
+
     public boolean safeMode() { return prefs.getBoolean("safeMode", false); }
-    public void setSafeMode(boolean on) { synchronized (LOCK) { save(prefs.edit().putBoolean("safeMode", on)); } }
+    public void setSafeMode(boolean on) { synchronized (LOCK) { SharedPreferences.Editor editor=prefs.edit().putBoolean("safeMode",on);if(!on)editor.remove("interruptedAt").remove("interruptedCount");save(editor); } }
 
     public List<Entry> list() {
         synchronized (LOCK) {
@@ -251,7 +301,9 @@ public final class AddonStore {
             if (row.has("previous")) {
                 JSONObject backup = row.getJSONObject("previous");
                 if (expected.addon.id.equals(AddonPackage.parse(backup.getString("package")).id) &&
-                        AddonSource.publisher(expected.source).equals(AddonSource.publisher(backup.getString("source")))) {
+                        AddonSource.publisher(expected.source).equals(AddonSource.publisher(backup.getString("source"))) &&
+                        AddonSource.path(expected.source).equals(AddonSource.path(backup.getString("source"))) &&
+                        AddonPackage.parse(backup.getString("package")).version<expected.addon.version) {
                     backup.put("enabled", false).put("revision", revision()).put("error", "Update failed; restored previous version (disabled). " + reason);
                     write(expected.addon.id, backup);
                     return;
@@ -276,9 +328,10 @@ public final class AddonStore {
 
     public void rollback(String id) throws JSONException {
         synchronized (LOCK) {
-            JSONObject old = require(id).getJSONObject("previous");
+            JSONObject current=require(id);
+            JSONObject old=current.getJSONObject("previous");
             if (!id.equals(AddonPackage.parse(old.getString("package")).id)) throw new JSONException("Invalid backup");
-            AddonSource.publisher(old.getString("source"));
+            if(!AddonSource.publisher(current.getString("source")).equals(AddonSource.publisher(old.getString("source")))||!AddonSource.path(current.getString("source")).equals(AddonSource.path(old.getString("source")))||AddonPackage.parse(old.getString("package")).version>=AddonPackage.parse(current.getString("package")).version)throw new JSONException("Invalid rollback source/version");
             old.put("enabled", false).put("revision", revision());
             write(id, old);
         }

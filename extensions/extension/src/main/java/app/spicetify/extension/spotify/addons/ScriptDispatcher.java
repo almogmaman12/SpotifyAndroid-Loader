@@ -33,7 +33,7 @@ public final class ScriptDispatcher {
                 for (AddonStore.Entry entry : entries) {
                     if (!current.getAsBoolean()) break;
                     if (!store.isCurrent(entry)) continue;
-                    long started=android.os.SystemClock.elapsedRealtime();boolean success=false;
+                    long started=android.os.SystemClock.elapsedRealtime();boolean success=false,marked=false;
                     try {
                         if (Build.VERSION.SDK_INT < 26) throw new IllegalStateException("Requires Android 8+");
                         JSONObject input=new JSONObject(track.toString());
@@ -53,7 +53,10 @@ public final class ScriptDispatcher {
                         if(entry.addon.api<6||!entry.addon.permissions.contains("library.tracks"))input.remove("likedTracks");
                         if(entry.addon.api<6||!entry.addon.permissions.contains("volume.read"))input.remove("volume");
                         if("timer".equals(track.optString("event")) && !entry.addon.permissions.contains("events.timer"))continue;
+                        if(!store.beginEvaluation(entry))continue;
+                        marked=true;
                         ScriptResult result = ScriptSandbox.evaluate(context, entry.addon, input, store.storage(entry), store.settings(entry));
+                        store.finishEvaluation(entry);marked=false;
                         success=true;
                         if (!current.getAsBoolean() || !store.record(entry, result)) continue;
                         if (result.skip && "state".equals(track.optString("event"))) AddonRuntime.requestSkip(context,entry,track.getString("uri"),track.optString("trackUid"),current);
@@ -76,7 +79,7 @@ public final class ScriptDispatcher {
                             try { store.failIfCurrent(entry, "JavaScript failed (" + error.getClass().getSimpleName() + "). Re-enable to retry."); }
                             catch (Exception persistError) { Log.w("SpotifyAndroid", "Could not disable failed add-on", persistError); }
                         }
-                    }finally{RuntimeMetrics.sample(entry.addon.id,android.os.SystemClock.elapsedRealtime()-started,success);}
+                    }finally{try{if(marked)store.finishEvaluation(entry);}finally{RuntimeMetrics.sample(entry.addon.id,android.os.SystemClock.elapsedRealtime()-started,success);}}
                 }
             } finally { BUSY.set(false); }
         });

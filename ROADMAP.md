@@ -136,7 +136,7 @@ Add-on signing and unattended discovery/installation have been retired. The sign
 ## 0.12 — security and reliability
 
 - [x] Bounded JavaScript execution, timeout protection, safe mode, permissions and single-version rollback.
-- [ ] Crash-loop detection and automatic safe mode after repeated attributable failures, with recovery UI.
+- [ ] Crash-loop detection and automatic safe mode after repeated attributable failures, with recovery UI. **In progress:** durable per-evaluation interruption marker; disable the matching revision on next startup, enter safe mode after two interruptions within 15 minutes, and show a recovery notice. Process death is not proof of causation. Device tests pending.
 - [ ] Per-add-on permission management and re-review on scope changes; immediate enforcement and stale-worker cancellation.
 - [ ] Dependency resolution, conflict detection, cycle rejection and compatibility checks; no silent dependency execution.
 - [ ] Export/import installed add-on list and settings; explicit user choice for data, schema validation, preview, backups and no secrets in exports.
