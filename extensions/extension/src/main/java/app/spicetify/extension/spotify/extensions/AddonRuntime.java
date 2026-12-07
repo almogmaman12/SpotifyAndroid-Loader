@@ -112,56 +112,61 @@ public final class AddonRuntime {
         });
     }
 
-    /** Explicit action in a native custom page. No new native playback commands on UI events. */
+    /** Explicit native page action, bound to the observed playback identity and enabled revision. */
     private static long lastNativeQueue=-3000;
     private static boolean nativeQueueBusy;
     public static void pageAction(Context supplied,AddonStore.Entry entry,String key,java.util.function.Consumer<Boolean> complete){
         Context app=supplied.getApplicationContext();
+        Handler main=new Handler(Looper.getMainLooper());
+        java.util.concurrent.atomic.AtomicBoolean reported=new java.util.concurrent.atomic.AtomicBoolean();
+        java.util.function.Consumer<Boolean> report=ok->{
+            if(reported.compareAndSet(false,true))main.post(()->complete.accept(ok));
+        };
         PlayerBridge.post(()->{
-            boolean accepted=false;
             try{
                 boolean declared=entry.addon.pages.stream().flatMap(page->page.rows.stream()).anyMatch(row->"action".equals(row.type)&&key.equals(row.key));
-                if(declared&&entry.addon.api>=7&&entry.addon.permissions.contains("ui.pages")&&InstalledPatches.extensions()&&new AddonStore(app).isCurrent(entry)){
-                    Esperanto.PlayerState state=PlayerBridge.lastState();
-                    if(state!=null&&state.trackUri!=null&&!state.advertisement&&!state.episode&&state.trackUri.startsWith("spotify:track:")){
-                        long ticket=generation;
-                        JSONObject event=eventTrack(state,"pageAction",false,false).put("actionKey",key);
-                        attachSession(app,java.util.Collections.singletonList(entry),event);
-                        if(entry.addon.api>=12&&entry.addon.permissions.contains("native.queue")){
-                            accepted=requestNativeQueue(app,entry,state,event,ticket);
-                        }else accepted=ScriptDispatcher.dispatch(app,java.util.Collections.singletonList(entry),event,()->ticket==generation&&InstalledPatches.extensions());
-                    }
+                if(!declared||entry.addon.api<7||!entry.addon.permissions.contains("ui.pages")||!InstalledPatches.extensions()||!new AddonStore(app).isCurrent(entry)){
+                    report.accept(false);return;
                 }
-            }catch(Exception e){Log.w("SpotifyAndroid","Page action rejected",e);}
-            final boolean ok=accepted;
-            new Handler(Looper.getMainLooper()).post(()->complete.accept(ok));
+                Esperanto.PlayerState state=PlayerBridge.lastState();
+                PageActionState identity=PageActionState.capture(state);
+                if(identity==null){report.accept(false);return;}
+                long ticket=generation;
+                java.util.function.BooleanSupplier current=()->ticket==generation&&InstalledPatches.extensions()
+                    &&new AddonStore(app).isCurrent(entry)&&identity.matches(PlayerBridge.lastState());
+                JSONObject event=eventTrack(state,"pageAction",false,false).put("actionKey",key);
+                attachSession(app,java.util.Collections.singletonList(entry),event);
+                if(entry.addon.api>=12&&entry.addon.permissions.contains("native.queue")){
+                    requestNativeQueue(app,entry,state,event,current,report);
+                }else report.accept(current.getAsBoolean()&&ScriptDispatcher.dispatch(app,java.util.Collections.singletonList(entry),event,current));
+            }catch(Exception e){Log.w("SpotifyAndroid","Page action rejected",e);report.accept(false);}
         });
     }
 
-    private static boolean requestNativeQueue(Context app,AddonStore.Entry entry,Esperanto.PlayerState state,JSONObject event,long ticket){
+    private static void requestNativeQueue(Context app,AddonStore.Entry entry,Esperanto.PlayerState state,JSONObject event,
+        java.util.function.BooleanSupplier current,java.util.function.Consumer<Boolean> report){
         String uri=state.trackUri,uid=state.trackUid;
-        java.util.function.BooleanSupplier current=()->{
-            Esperanto.PlayerState latest=PlayerBridge.lastState();
-            return ticket==generation&&InstalledPatches.extensions()&&new AddonStore(app).isCurrent(entry)&&latest!=null&&
-                !latest.advertisement&&!latest.episode&&uri.equals(latest.trackUri)&&java.util.Objects.equals(uid,latest.trackUid);
+        Runnable dispatch=()->{
+            try{report.accept(current.getAsBoolean()&&ScriptDispatcher.dispatch(app,java.util.Collections.singletonList(entry),event,current));}
+            catch(RuntimeException e){Log.w("SpotifyAndroid","Native queue action rejected",e);report.accept(false);}
         };
-        Runnable dispatch=()->{if(current.getAsBoolean())ScriptDispatcher.dispatch(app,java.util.Collections.singletonList(entry),event,current);};
         long now=SystemClock.elapsedRealtime();
         if(uid==null||uid.isEmpty()||nativeQueueBusy||now-lastNativeQueue<3000){
-            return current.getAsBoolean()&&ScriptDispatcher.dispatch(app,java.util.Collections.singletonList(entry),event,current);
+            dispatch.run();return;
         }
         nativeQueueBusy=true;lastNativeQueue=now;
-        PlayerBridge.readQueue(new PlayerBridge.Result(){
-            public void done(byte[] body){
-                nativeQueueBusy=false;
-                if(!current.getAsBoolean())return;
-                try{event.put("nativeQueue",NativeQueueSnapshot.parse(body,uri,uid));}
-                catch(Exception e){Log.w("SpotifyAndroid","Native queue snapshot unavailable",e);}
-                dispatch.run();
-            }
-            public void failed(String reason){nativeQueueBusy=false;dispatch.run();}
-        });
-        return true;
+        try{
+            PlayerBridge.readQueue(new PlayerBridge.Result(){
+                public void done(byte[] body){
+                    nativeQueueBusy=false;
+                    try{
+                        if(current.getAsBoolean())event.put("nativeQueue",NativeQueueSnapshot.parse(body,uri,uid));
+                    }catch(Exception e){Log.w("SpotifyAndroid","Native queue snapshot unavailable",e);}
+                    dispatch.run();
+                }
+                public void failed(String reason){nativeQueueBusy=false;dispatch.run();}
+            });
+        }catch(RuntimeException e){nativeQueueBusy=false;throw e;}
     }
 
     /** Explicit selected surface action. No playback command is admitted for this event type. */

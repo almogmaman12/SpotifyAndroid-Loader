@@ -68,3 +68,6 @@ Install the native-state test fixture from the published candidate source. Open 
 
 ### Native queue test
 Install the native-queue fixture and explicitly tap Read native queue. Compare the next URI and counts with Spotify's visible queue. Add/reorder tracks using normal Spotify UI and sample again; verify no command is issued by the fixture. Repeat across track changes, duplicate songs, and stale responses; report missing identity/response as unavailable rather than passing a fabricated value.
+
+### Page-action stale response checks
+While requesting the native queue, change the current track or playlist, disable the add-on or enable safe mode. An old response must not update add-on storage or dispatch playback. Repeated requests while the worker is busy must not build a backlog. An action acknowledgement indicates worker admission only; a null snapshot or failed script is not a successful native operation.
