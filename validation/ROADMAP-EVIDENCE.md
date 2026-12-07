@@ -60,6 +60,8 @@ An implementation commit, ABI inspection, mock test, CI build, and UI action ack
 
 - Verified both displayed ADB entries referred to the same Android boot, not a second device. On the latest engineering build, the custom saved catalog opened before a second offline attempt. Toggling Android Wi-Fi did not establish absence of an active default network, so the test stopped before claiming any offline Spotify result. The original Wi-Fi and default connection were restored. See the [device coverage matrix](DEVICE-MATRIX.md).
 
+- On the isolated standalone Android build of `d6e74f5`, the accessibility tree exposed distinct clickable labels for the official marketplace, a custom catalog and that catalog's saved copy. The custom button opened the pinned project test catalog and revealed the expected candidate. No add-on was installed. Eighteen standalone JVM tests passed, including a new label and callback regression. The isolated app was removed; patched Spotify and its existing development app were untouched. This is not a TalkBack or patched-Spotify pass on the new artifact.
+
 ## Open milestone checks
 
 | Milestone | Concrete open scope | Evidence / test entry point |
