@@ -15,3 +15,6 @@ The existing Morphe `loader-bundle.json` and `patches-bundle.json` URLs remain b
 
 ## Next combined validation
 Use the [1.9.2 device validation plan](device-validation-1.9.2.md) for the accumulated API 6–15 changes, including the subsequent candidate sections. This is a checklist, not evidence of successful device tests.
+
+## Candidate inventory
+Run `node sdk/release-readiness.mjs` to inspect the source candidate version, current published channel manifests, exact production-candidate hashes, declared permissions and device-record status. Check and preview publication attach this JSON as a separate `release-readiness` artifact after the build safeguards. It never publishes a release, certifies a device test, or modifies the catalog. The patch artifact and actual CI result are still separate evidence.

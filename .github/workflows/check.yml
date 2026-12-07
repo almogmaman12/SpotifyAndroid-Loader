@@ -45,6 +45,13 @@ jobs:
         run: python3 scripts/test-verify-artifact.py
       - name: Check standalone development app
         run: ./gradlew -p dev-app testDebugUnitTest lintDebug assembleDebug --no-daemon
+      - name: Generate release readiness inventory
+        run: node sdk/release-readiness.mjs > release-readiness.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-readiness
+          path: release-readiness.json
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: patches

@@ -1,0 +1,28 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync,realpathSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {readiness} from "./release-readiness.mjs";
+import {prepareValidation} from "./prepare-validation.mjs";
+test("readiness reports unpublished and unvalidated candidates without making changes",t=>{
+    const root=realpathSync(mkdtempSync(join(tmpdir(),"loader-readiness-")));
+    t.after(()=>rmSync(root,{recursive:true,force:true}));
+    mkdirSync(join(root,"addons/track-bookmark"),{recursive:true});
+    writeFileSync(join(root,"gradle.properties"),"version = 1.9.8\n");
+    writeFileSync(join(root,"catalog-v3.json"),'{"schema":3,"name":"Test","addons":[]}');
+    writeFileSync(join(root,"loader-bundle.json"),'{"version":"1.8.0"}');
+    const path="addons/track-bookmark/addon.json",raw=readFileSync(path);
+    writeFileSync(join(root,path),raw);
+    const initial=readiness(root);
+    assert.equal(initial.candidateVersion,"1.9.8");
+    assert.equal(initial.published.legacyBeta,"1.8.0");
+    assert.equal(initial.published.stable,null);
+    assert.equal(initial.candidates[0].deviceRecord,"not-recorded");
+    assert.equal(initial.candidates[0].listed,false);
+    prepareValidation(path,root);
+    assert.equal(readiness(root).candidates[0].deviceRecord,"incomplete-or-mismatched");
+    assert.deepEqual(readFileSync(join(root,path)),raw);
+    writeFileSync(join(root,"gradle.properties"),"version=1.9.8\nversion=2.0.0\n");
+    assert.throws(()=>readiness(root));
+});

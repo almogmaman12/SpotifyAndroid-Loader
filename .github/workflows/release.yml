@@ -51,6 +51,13 @@ jobs:
           python3 scripts/test-verify-artifact.py
           python3 scripts/test-build-site.py
           ./gradlew -p dev-app testDebugUnitTest lintDebug assembleDebug --no-daemon
+      - name: Generate release readiness inventory
+        run: node sdk/release-readiness.mjs > release-readiness.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-readiness
+          path: release-readiness.json
+          if-no-files-found: error
       - name: Publish preview and update source
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
