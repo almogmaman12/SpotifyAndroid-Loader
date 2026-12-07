@@ -24,10 +24,22 @@ public class NativeQueueSnapshotTest{
     }
     @Test public void diagnosesMissingRevisionAndMismatchedOccurrenceWithoutExposingIdentity()throws Exception{
         Wire.Writer q=new Wire.Writer();q.message(2,track(URI,"occurrence"));
-        assertEquals("Queue revision missing or unsupported",NativeQueueSnapshot.inspect(q.toByteArray(),URI,"occurrence").status);
+        assertEquals("Queue revision missing",NativeQueueSnapshot.inspect(q.toByteArray(),URI,"occurrence").status);
         assertEquals("Queue occurrence differs from player",NativeQueueSnapshot.inspect(q.toByteArray(),URI,"other").status);
         assertEquals("Current playback occurrence unavailable",NativeQueueSnapshot.inspect(q.toByteArray(),URI,"").status);
         assertEquals("Queue current track missing",NativeQueueSnapshot.inspect(new byte[0],URI,"occurrence").status);
+    }
+    @Test public void distinguishesHighBitAndDuplicateRevisionsWithoutExposingValues()throws Exception{
+        Wire.Writer high=new Wire.Writer();
+        high.varint(1,Long.MIN_VALUE);high.message(2,track(URI,"occurrence"));
+        NativeQueueSnapshot.Result h=NativeQueueSnapshot.inspect(high.toByteArray(),URI,"occurrence");
+        assertEquals("Queue revision has high bit set; editing unavailable",h.status);
+        assertNull(h.snapshot);
+        Wire.Writer repeated=new Wire.Writer();
+        repeated.varint(1,0);repeated.varint(1,8);repeated.message(2,track(URI,"occurrence"));
+        NativeQueueSnapshot.Result r=NativeQueueSnapshot.inspect(repeated.toByteArray(),URI,"occurrence");
+        assertEquals("Queue revision repeated",r.status);
+        assertNull(r.snapshot);
     }
     @Test public void failsClosedWithoutCurrentAndRevision()throws Exception{
         assertNull(NativeQueueSnapshot.parse(new byte[0],URI,"occurrence"));

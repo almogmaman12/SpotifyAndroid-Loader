@@ -45,7 +45,10 @@ final class NativeQueueSnapshot {
         Wire.Reader r=new Wire.Reader(raw);Track current=null;Long revision=null;
         JSONArray next=new JSONArray(),previous=new JSONArray();int nextCount=0,previousCount=0;
         while(r.next())switch(r.field()){
-            case 1:if(r.type()!=0)throw new IOException("Invalid queue revision");revision=r.varint();break;
+            case 1:
+                if(r.type()!=0)throw new IOException("Invalid queue revision");
+                if(revision!=null)return unavailable("Queue revision repeated");
+                revision=r.varint();break;
             case 2:if(r.type()!=2)throw new IOException("Invalid current track");current=readTrack(r.message());break;
             case 3:
                 if(r.type()!=2)throw new IOException("Invalid next track");
@@ -61,7 +64,8 @@ final class NativeQueueSnapshot {
         if(!expectedUri.equals(current.uri))return unavailable("Queue track differs from player");
         if(current.uid==null||current.uid.isEmpty())return unavailable("Queue occurrence ID missing");
         if(!expectedUid.equals(current.uid))return unavailable("Queue occurrence differs from player");
-        if(revision==null||revision<0)return unavailable("Queue revision missing or unsupported");
+        if(revision==null)return unavailable("Queue revision missing");
+        if(revision<0)return unavailable("Queue revision has high bit set; editing unavailable");
         JSONObject snapshot=new JSONObject().put("source","spotifyContextPlayer").put("current",expectedUri)
             .put("revision",Long.toString(revision)).put("next",next).put("previous",previous)
             .put("nextCount",nextCount).put("previousCount",previousCount)
