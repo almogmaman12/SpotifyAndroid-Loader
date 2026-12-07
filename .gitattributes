@@ -8,3 +8,7 @@
 *.bat           text eol=crlf
 # Keep package bytes consistent on Windows and Unix.
 **/addon.json text eol=lf
+
+# Fixture scripts are embedded byte-for-byte in add-on manifests.
+examples/**/index.js text eol=lf
+addons/**/index.js text eol=lf
