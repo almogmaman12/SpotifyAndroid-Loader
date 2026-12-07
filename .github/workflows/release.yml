@@ -86,7 +86,7 @@ jobs:
           fi
           cp validation-kit/manifest.json validation-manifest.json
           cp validation-kit/results-template.json validation-results-template.json
-          gh release create "$tag" "$bundle" validation-manifest.json validation-results-template.json --target "$GITHUB_SHA" --prerelease --title "SpotifyAndroid Loader $channel $version" --notes "Experimental $channel loader build. Spotify 9.2.4.2644 ARM64. Built from $GITHUB_SHA; Android device validation required. Patch bundle and pending validation metadata only."
+          gh release create "$tag" "$bundle" validation-manifest.json validation-results-template.json --target "$GITHUB_SHA" --prerelease --title "SpotifyAndroid Loader $channel $version" --notes "Experimental $channel loader build. Spotify 9.2.4.2644 ARM64. Built from $GITHUB_SHA; Android device validation required. Patch bundle and pending validation metadata only. Unvalidated candidate testing catalog (manual custom source): https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/catalog-testing.json"
           tmp="$(mktemp -d)"
           trap 'rm -rf "$tmp"' EXIT
           gh release download "$tag" --pattern "$(basename "$bundle")" --pattern validation-manifest.json --pattern validation-results-template.json --dir "$tmp"

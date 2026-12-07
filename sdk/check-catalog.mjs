@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { validate } from "./validate-addon.mjs";
 import { validateV3 } from "./catalog-v3-tools.mjs";
-for (const filename of ["catalog.json","catalog-v2.json","catalog-v3.json","examples/catalog-media/catalog-v3.json"]) {
+for (const filename of ["catalog.json","catalog-v2.json","catalog-v3.json","catalog-testing.json","examples/catalog-media/catalog-v3.json"]) {
 const catalog = parseStrictObject(await readFile(filename, "utf8"));
 const seen = new Set();
 if (![1,2,3].includes(catalog.schema) || catalog.addons.length > 40) throw Error("Invalid catalog");
@@ -17,3 +17,5 @@ for (const entry of catalog.addons) {
 }
 console.log("Verified " + seen.size + " catalog packages in "+filename);
 }
+
+await import("./testing-catalog.mjs");

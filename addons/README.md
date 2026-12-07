@@ -12,3 +12,5 @@ After on-device tests, use the catalog publication toolkit to list validated pac
 For each candidate, run `node sdk/prepare-validation.mjs addons/<id>/addon.json` when preparing device tests. Drafts intentionally contain PENDING checks; publication is blocked until real evidence is supplied.
 
 - **Queue Manager** (API 15): review a chosen upcoming slot and exact queue revision, then explicitly request removal or a move. Settings use 1-based slots. The review is single-use and cleared on observed playback changes. Host checks the fresh queue and can refuse; no automatic edits, no network. Unlisted until real device testing.
+
+For the combined test, import the exact `catalog-testing.json` URL from the validation kit/preview release. These are explicitly unvalidated candidates, not production listings. Regenerate with `node sdk/testing-catalog.mjs --write` after candidate edits.

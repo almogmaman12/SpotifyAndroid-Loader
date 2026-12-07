@@ -12,6 +12,7 @@ test("kit binds exact package and bundle bytes to one source and never marks tes
     for(const dir of ["examples","addons"])cpSync(dir,join(root,dir),{recursive:true});
     mkdirSync(join(root,"docs"));cpSync("docs/device-validation-1.9.2.md",join(root,"docs/device-validation-1.9.2.md"));
     writeFileSync(join(root,"catalog-v3.json"),readFileSync("catalog-v3.json"));
+    writeFileSync(join(root,"catalog-testing.json"),readFileSync("catalog-testing.json"));
     writeFileSync(join(root,"gradle.properties"),"version = 1.9.11\n");
     mkdirSync(join(root,"patches/build/libs"),{recursive:true});
     const bundle=Buffer.from("synthetic patch fixture");writeFileSync(join(root,"patches/build/libs/patches-1.9.11.mpp"),bundle);

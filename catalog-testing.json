@@ -1,0 +1,86 @@
+{
+  "schema": 3,
+  "name": "Testing catalog - NOT device validated",
+  "addons": [
+    {
+      "id": "playback-inspector",
+      "name": "Playback Inspector",
+      "version": 1,
+      "description": "UNVALIDATED TEST CANDIDATE. Read-only native playback and queue inspection.",
+      "path": "addons/playback-inspector/addon.json",
+      "sha256": "9d14ad2e94fd3f1e9d298cc78c3748c4fb80a9ad60241c7d8398cea32fb02ca2",
+      "category": "Development",
+      "developer": "SpotifyAndroid Loader",
+      "changelog": "Testing only; production listing requires real device evidence.",
+      "compatibility": {
+        "api": 12,
+        "minAndroid": 26,
+        "spotifyVersions": [
+          "9.2.4.2644"
+        ]
+      },
+      "media": [],
+      "history": []
+    },
+    {
+      "id": "playlist-progress",
+      "name": "Playlist Progress",
+      "version": 1,
+      "description": "UNVALIDATED TEST CANDIDATE. Observe progress through supported playlists.",
+      "path": "addons/playlist-progress/addon.json",
+      "sha256": "a6286685b34deea163509d881ced86eee29bfa590b865cf3b7b5e8613c116d05",
+      "category": "Development",
+      "developer": "SpotifyAndroid Loader",
+      "changelog": "Testing only; production listing requires real device evidence.",
+      "compatibility": {
+        "api": 7,
+        "minAndroid": 26,
+        "spotifyVersions": [
+          "9.2.4.2644"
+        ]
+      },
+      "media": [],
+      "history": []
+    },
+    {
+      "id": "queue-manager",
+      "name": "Queue Manager",
+      "version": 1,
+      "description": "UNVALIDATED TEST CANDIDATE. Review and request individual upcoming queue edits.",
+      "path": "addons/queue-manager/addon.json",
+      "sha256": "e357aeeb4c9538f7b01d4617879eaa2322c284b20b628b6c2654a53436a3fc39",
+      "category": "Development",
+      "developer": "SpotifyAndroid Loader",
+      "changelog": "Testing only; production listing requires real device evidence.",
+      "compatibility": {
+        "api": 15,
+        "minAndroid": 26,
+        "spotifyVersions": [
+          "9.2.4.2644"
+        ]
+      },
+      "media": [],
+      "history": []
+    },
+    {
+      "id": "track-bookmark",
+      "name": "Track Bookmark",
+      "version": 1,
+      "description": "UNVALIDATED TEST CANDIDATE. Save and inspect local track bookmarks.",
+      "path": "addons/track-bookmark/addon.json",
+      "sha256": "68594c2c51c9ef6c43f7d0a2471e686fd3d7eb5b7c13fcd0df8e71b868eb2792",
+      "category": "Development",
+      "developer": "SpotifyAndroid Loader",
+      "changelog": "Testing only; production listing requires real device evidence.",
+      "compatibility": {
+        "api": 7,
+        "minAndroid": 26,
+        "spotifyVersions": [
+          "9.2.4.2644"
+        ]
+      },
+      "media": [],
+      "history": []
+    }
+  ]
+}
