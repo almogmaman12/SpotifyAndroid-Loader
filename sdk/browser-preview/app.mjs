@@ -8,7 +8,7 @@ function parse(){
     const raw=$("manifest").value;
     if(new TextEncoder().encode(raw).length>32768)throw Error("Maximum package size: 32 KiB");
     const p=JSON.parse(raw);
-    if(!Number.isInteger(p.api)||p.api<1||p.api>8||p.runtime!=="javascript-v"+p.api||typeof p.script!=="string"||!p.script.trim()||p.script.length>16000||typeof p.name!=="string"||p.name.length>80||!Array.isArray(p.permissions)||!p.permissions.includes("player.read"))throw Error("Invalid JavaScript package. Use SDK validator for full validation.");
+    if(!Number.isInteger(p.api)||p.api<1||p.api>9||p.runtime!=="javascript-v"+p.api||typeof p.script!=="string"||!p.script.trim()||p.script.length>16000||typeof p.name!=="string"||p.name.length>80||!Array.isArray(p.permissions)||!p.permissions.includes("player.read"))throw Error("Invalid JavaScript package. Use SDK validator for full validation.");
     if(p.pages!==undefined&&(!Array.isArray(p.pages)||p.pages.length>3||p.pages.some(x=>!x||typeof x.title!=="string"||!Array.isArray(x.rows)||x.rows.length>8)))throw Error("Invalid page structure");
     if(p.settings!==undefined&&(!Array.isArray(p.settings)||p.settings.length>8))throw Error("Invalid settings");
     return p;
@@ -89,7 +89,7 @@ $("example").addEventListener("click",async()=>{
 });
 $("load").addEventListener("click",()=>{
     if(!$("trust").checked){status("Confirm you trust this local code.");return;}
-    try{const p=parse();reset();pkg=p;render();controls();status("Loaded "+p.name+" (mock API "+p.api+"). Choose an event.");}catch(e){status(e.message);}
+    try{const p=parse();reset();pkg=p;render();controls();status("Loaded "+p.name+" (mock API "+p.api+"). Choose an event. Dependencies are not resolved in this mock.");}catch(e){status(e.message);}
 });
 $("clear").addEventListener("click",reset);
 $("manifest").addEventListener("input",()=>{reset();$("trust").checked=false;});

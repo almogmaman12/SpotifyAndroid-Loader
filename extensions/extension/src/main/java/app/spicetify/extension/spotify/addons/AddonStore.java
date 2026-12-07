@@ -22,8 +22,11 @@ public final class AddonStore {
         public final boolean enabled, canRollback;
         public final String error, revision, log;
         public final int runs;
+        public final java.util.Set<String> revokedPermissions;
+        public final String blockedReason,dependencyStamp;
         public final long lastRun;
-        private Entry(AddonPackage addon, String source, boolean enabled, boolean canRollback, String error, String revision, String log, int runs, long lastRun) {
+        private Entry(AddonPackage addon, String source, boolean enabled, boolean canRollback, String error, String revision, String log, int runs, long lastRun,java.util.Set<String> revoked,String blockedReason,String dependencyStamp) {
+            this.revokedPermissions=java.util.Collections.unmodifiableSet(revoked);this.blockedReason=blockedReason;this.dependencyStamp=dependencyStamp;
             this.addon = addon; this.source = source; this.enabled = enabled; this.canRollback = canRollback; this.error = error; this.revision = revision; this.log = log; this.runs = runs; this.lastRun = lastRun;
         }
     }
@@ -139,6 +142,7 @@ public final class AddonStore {
             if(!pkg.permissions.contains("storage.local"))throw new JSONException("Invalid backup storage permission");
             ScriptResult.validateStorage(row.getJSONObject("storage"));
         }
+        revoked(row,pkg);
         row.remove("signer");row.remove("autoUpdate");
     }
 
@@ -207,7 +211,13 @@ public final class AddonStore {
                     if (!key.equals(PREFIX + addon.id)) continue;
                     String source = row.getString("source");
                     AddonSource.publisher(source);
-                    entries.add(new Entry(addon, source, row.getBoolean("enabled"), row.has("previous"), row.optString("error", ""), row.optString("revision", ""), row.optString("log", ""), row.optInt("runs", 0), row.optLong("lastRun", 0)));
+                    java.util.Set<String> revoked=revoked(row,addon);
+                    String problem="",stamp="";
+                    try{
+                        if(!revoked.isEmpty())throw new JSONException("Required permissions revoked");
+                        stamp=dependencyStamp(addon,source);
+                    }catch(JSONException|IllegalArgumentException e){problem=e.getMessage();}
+                    entries.add(new Entry(addon, source, row.getBoolean("enabled"), row.has("previous"), row.optString("error", ""), row.optString("revision", ""), row.optString("log", ""), row.optInt("runs", 0), row.optLong("lastRun", 0),revoked,problem,stamp));
                 } catch (JSONException | IllegalArgumentException | ClassCastException ignored) {
                     // A malformed entry must never prevent the others from being loaded.
                 }
@@ -243,6 +253,7 @@ public final class AddonStore {
                 if (addon.permissions.contains("storage.local") && AddonPackage.parse(old.getString("package")).permissions.contains("storage.local") && old.has("storage"))
                     next.put("storage", old.getJSONObject("storage"));
                 if (old.has("settings")) next.put("settings", old.getJSONObject("settings"));
+                carryRevocations(old,next,addon);
                 old.remove("previous");
                 old.put("enabled", false);
                 next.put("previous", old);
@@ -254,7 +265,11 @@ public final class AddonStore {
     public void setEnabled(String id, boolean enabled) throws JSONException {
         synchronized (LOCK) {
             JSONObject row = require(id);
-            AddonPackage.parse(row.getString("package"));
+            AddonPackage addon=AddonPackage.parse(row.getString("package"));
+            if(enabled){
+                if(!revoked(row,addon).isEmpty())throw new JSONException("Restore required permissions first");
+                dependencyStamp(addon,row.getString("source"));
+            }
             row.put("enabled", enabled).put("revision", revision());
             if (enabled) row.remove("error");
             write(id, row);
@@ -315,6 +330,7 @@ public final class AddonStore {
                         AddonSource.publisher(expected.source).equals(AddonSource.publisher(backup.getString("source"))) &&
                         AddonSource.path(expected.source).equals(AddonSource.path(backup.getString("source"))) &&
                         AddonPackage.parse(backup.getString("package")).version<expected.addon.version) {
+                    carryRevocations(row,backup,AddonPackage.parse(backup.getString("package")));
                     backup.put("enabled", false).put("revision", revision()).put("error", "Update failed; restored previous version (disabled). " + reason);
                     write(expected.addon.id, backup);
                     return;
@@ -332,8 +348,9 @@ public final class AddonStore {
                 JSONObject row = read(expected.addon.id);
                 return row != null && row.getBoolean("enabled") && expected.revision.equals(row.optString("revision", "")) &&
                         expected.source.equals(row.getString("source")) &&
-                        expected.addon.json().equals(row.getString("package"));
-            } catch (JSONException | ClassCastException ignored) { return false; }
+                        expected.addon.json().equals(row.getString("package")) && revoked(row,expected.addon).isEmpty() &&
+                        expected.dependencyStamp.equals(dependencyStamp(expected.addon,expected.source));
+            } catch (JSONException | ClassCastException | IllegalArgumentException ignored) { return false; }
         }
     }
 
@@ -343,9 +360,71 @@ public final class AddonStore {
             JSONObject old=current.getJSONObject("previous");
             if (!id.equals(AddonPackage.parse(old.getString("package")).id)) throw new JSONException("Invalid backup");
             if(!AddonSource.publisher(current.getString("source")).equals(AddonSource.publisher(old.getString("source")))||!AddonSource.path(current.getString("source")).equals(AddonSource.path(old.getString("source")))||AddonPackage.parse(old.getString("package")).version>=AddonPackage.parse(current.getString("package")).version)throw new JSONException("Invalid rollback source/version");
+            carryRevocations(current,old,AddonPackage.parse(old.getString("package")));
             old.put("enabled", false).put("revision", revision());
             write(id, old);
         }
+    }
+
+    private static java.util.Set<String> revoked(JSONObject row,AddonPackage addon)throws JSONException{
+        java.util.Set<String> result=new java.util.HashSet<>();
+        if(!row.has("revokedPermissions"))return result; // legacy approvals preserved
+        org.json.JSONArray array=row.getJSONArray("revokedPermissions");
+        if(array.length()>addon.permissions.size())throw new JSONException("Invalid revoked permissions");
+        for(int i=0;i<array.length();i++){
+            Object scope=array.get(i);
+            if(!(scope instanceof String)||!addon.permissions.contains(scope)||!result.add((String)scope))
+                throw new JSONException("Invalid revoked permission");
+        }
+        return result;
+    }
+    private static void carryRevocations(JSONObject from,JSONObject to,AddonPackage target)throws JSONException{
+        java.util.Set<String> scopes=revoked(to,target);
+        if(from.has("revokedPermissions")){
+            scopes.addAll(revoked(from,AddonPackage.parse(from.getString("package"))));
+            scopes.retainAll(target.permissions);
+        }
+        to.put("revokedPermissions",new org.json.JSONArray(new java.util.TreeSet<>(scopes)));
+    }
+    /** Each manifest scope is required. Revocation immediately invalidates all pending work. */
+    public void setPermissionReviewed(Entry expected,String scope,boolean granted)throws JSONException{
+        synchronized(LOCK){
+            JSONObject row=require(expected.addon.id);
+            if(!matches(row,expected)||!expected.addon.permissions.contains(scope))throw new JSONException("Package changed; review permissions again");
+            java.util.Set<String> denied=revoked(row,expected.addon);
+            if(granted)denied.remove(scope);else denied.add(scope);
+            row.put("revokedPermissions",new org.json.JSONArray(new java.util.TreeSet<>(denied)))
+                .put("enabled",false).put("revision",revision());
+            write(expected.addon.id,row);
+        }
+    }
+    /** Every dependency must be installed, source-matched, enabled and transitively ready.
+     * The stamp includes their revisions so a previous event cannot resume after dependency changes. */
+    private String dependencyStamp(AddonPackage addon,String source)throws JSONException{
+        java.util.TreeMap<String,String> seen=new java.util.TreeMap<>();
+        java.util.HashSet<String> visiting=new java.util.HashSet<>();
+        visitDependencies(addon,source,seen,visiting);
+        return AddonSource.fingerprint(new JSONObject(seen).toString());
+    }
+    private void visitDependencies(AddonPackage addon,String source,java.util.Map<String,String> seen,java.util.Set<String> visiting)throws JSONException{
+        if(!visiting.add(addon.id))throw new JSONException("Dependency cycle involving "+addon.id);
+        for(AddonDependency dep:addon.dependencies){
+            if(visiting.contains(dep.id))throw new JSONException("Dependency cycle involving "+dep.id);
+            JSONObject row=read(dep.id);
+            if(row==null)throw new JSONException("Missing dependency: "+dep.id);
+            AddonPackage target=AddonPackage.parse(row.getString("package"));String targetSource=row.getString("source");
+            if(!dep.id.equals(target.id)||!AddonSource.publisher(source).equals(AddonSource.publisher(targetSource))||!dep.path.equals(AddonSource.path(targetSource)))
+                throw new JSONException("Dependency source conflict: "+dep.id);
+            if(target.version<dep.minVersion||target.version>dep.maxVersion)
+                throw new JSONException("Dependency version conflict: "+dep.id);
+            if(!row.optBoolean("enabled")||!revoked(row,target).isEmpty())throw new JSONException("Dependency disabled: "+dep.id);
+            if(!seen.containsKey(dep.id)){
+                if(seen.size()>=16)throw new JSONException("Dependency graph exceeds limit");
+                visitDependencies(target,targetSource,seen,visiting);
+                seen.put(dep.id,row.getString("revision"));
+            }
+        }
+        visiting.remove(addon.id);
     }
 
     private static String revision() { return java.util.UUID.randomUUID().toString(); }

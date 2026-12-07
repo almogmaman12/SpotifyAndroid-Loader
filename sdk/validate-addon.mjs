@@ -6,7 +6,7 @@ export function validate(raw){
     if(Buffer.byteLength(raw)>32768)fail("Package exceeds 32 KiB");
     const p=JSON.parse(raw);
     const text=(v,max)=>typeof v==="string"&&v.trim().length>0&&v.length<=max&&!/\p{C}/u.test(v);
-    if(!Number.isInteger(p.api)||p.api<1||p.api>8||!(p.runtime==="javascript-v"+p.api||(p.api===1&&p.runtime==="rules-v1")))fail("Unsupported runtime");
+    if(!Number.isInteger(p.api)||p.api<1||p.api>9||!(p.runtime==="javascript-v"+p.api||(p.api===1&&p.runtime==="rules-v1")))fail("Unsupported runtime");
     if(!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(p.id||"")||!text(p.name,80)||!Number.isInteger(p.version)||p.version<1||p.version>2147483647)fail("Invalid identity/version");
     const scopes={ "player.read":1,"notifications.show":1,"storage.local":2,"logs.write":2,"player.skip":3,"player.play":4,"playlist.read":4,"library.read":5,"events.timer":5,"library.tracks":6,"volume.read":6,"volume.write":6,"ui.pages":7,"timeline.read":8,"queue.read":8,"player.transport":8 };
     if(!Array.isArray(p.permissions)||new Set(p.permissions).size!==p.permissions.length||!p.permissions.includes("player.read")||p.permissions.some(x=>typeof x!=="string"||!Object.hasOwn(scopes,x)||scopes[x]>p.api))fail("Invalid permissions");
@@ -15,12 +15,21 @@ export function validate(raw){
     const allowed=["api","runtime","id","name","version","permissions",p.runtime==="rules-v1"?"rule":"script"];
     if(p.api>=3&&Object.hasOwn(p,"settings"))allowed.push("settings");
     if(p.api>=4&&Object.hasOwn(p,"pages"))allowed.push("pages");
+    if(p.api>=9&&Object.hasOwn(p,"dependencies"))allowed.push("dependencies");
     if(Object.keys(p).length!==allowed.length||allowed.some(k=>!Object.hasOwn(p,k)))fail("Unexpected/missing manifest fields");
     if(p.runtime==="rules-v1"){
         if(!p.rule||Object.keys(p.rule).length!==3||p.rule.event!=="trackChanged"||p.rule.action!=="toast"||!text(p.rule.message,120))fail("Invalid rule");
     }else{
         if(typeof p.script!=="string"||!p.script.trim()||p.script.length>16000)fail("Invalid script");
         new Script("(function(Spotify){'use strict';\n"+p.script+"\n})"); // syntax only, not execution
+    }
+    if(p.dependencies!==undefined){
+        if(!Array.isArray(p.dependencies)||p.dependencies.length>4)fail("Invalid dependency count");
+        const ids=new Set();
+        for(const d of p.dependencies){
+            if(!d||Object.keys(d).length!==4||typeof d.id!=="string"||! /^[a-z0-9][a-z0-9._-]{0,63}$/.test(d.id)||d.id===p.id||ids.has(d.id)||typeof d.path!=="string"||d.path.length>256||! /^(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*\/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\.json$/.test(d.path)||!Number.isInteger(d.minVersion)||!Number.isInteger(d.maxVersion)||d.minVersion<1||d.maxVersion<d.minVersion||d.maxVersion>2147483647)fail("Invalid dependency");
+            ids.add(d.id);
+        }
     }
     if(p.settings!==undefined&&(!Array.isArray(p.settings)||p.settings.length>8))fail("Invalid settings");
     if(p.pages!==undefined){

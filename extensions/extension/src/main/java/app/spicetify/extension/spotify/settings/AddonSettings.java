@@ -27,9 +27,9 @@ final class AddonSettings {
         store.retireDevelopmentFixtures();
         page(screen,content,store,"Installed");
         java.util.List<AddonStore.Entry> entries=store.list();
-        int active=0;for(AddonStore.Entry e:entries)if(e.enabled && !store.safeMode())active++;
+        int active=0;for(AddonStore.Entry e:entries)if(store.isCurrent(e))active++;
         LinearLayout overview=AddonUi.card(content);
-        AddonUi.infoRow(overview,"Your add-ons","Manage your Spotify experience · Loader 0.9.1");
+        AddonUi.infoRow(overview,"Your add-ons","Manage your Spotify experience · Loader 0.9.2");
         LinearLayout stats=AddonUi.line(screen);
         AddonUi.chip(stats,entries.size()+" installed",false);
         AddonUi.chip(stats,active+" active",active>0);
@@ -46,6 +46,7 @@ final class AddonSettings {
             AddonUi.toggleRow(card, entry.addon.name, "v" + entry.addon.version + " · " + AddonSource.publisher(entry.source) + (entry.error.isEmpty() ? "" : "\n"+entry.error),
                     entry.enabled, (button, on) -> {
                         if (!on) change(screen, content, () -> store.setEnabled(id, false));
+                        else if(!entry.blockedReason.isEmpty()){Toast.makeText(screen,entry.blockedReason,Toast.LENGTH_LONG).show();manage(screen,content,store,entry);}
                         else new AlertDialog.Builder(screen).setTitle("Enable " + entry.addon.name)
                                 .setMessage("Grant these permissions? " + permissions(entry.addon) + (entry.addon.permissions.contains("player.play") ? "\nThis add-on can start another playlist or album." : "") + (entry.addon.permissions.contains("player.skip") ? "\nThis add-on can skip the currently playing song." : "") + "\n" + (entry.addon.script != null ? "Runs JavaScript in the Android sandbox, if supported." : "No JavaScript."))
                                 .setPositiveButton("Enable", (d, w) -> change(screen, content, () -> store.setEnabledReviewed(entry)))
@@ -53,7 +54,8 @@ final class AddonSettings {
                                 .setOnCancelListener(d -> build(screen, content)).show();
                     });
             LinearLayout chips=AddonUi.line(screen);
-            AddonUi.chip(chips,store.safeMode()?"Paused":entry.enabled?"Enabled":"Disabled",entry.enabled&&!store.safeMode());
+            AddonUi.chip(chips,store.safeMode()?"Paused":!entry.blockedReason.isEmpty()?"Blocked":entry.enabled?"Enabled":"Disabled",store.isCurrent(entry));
+            if(!entry.blockedReason.isEmpty())AddonUi.infoRow(card,"Cannot run",entry.blockedReason);
             card.addView(chips);
             AddonUi.actionRow(card,"Manage add-on","Settings, permissions, updates and diagnostics",v->manage(screen,content,store,entry));
         }
@@ -72,6 +74,9 @@ final class AddonSettings {
         LinearLayout info=AddonUi.card(content);
         AddonUi.infoRow(info,"Version "+entry.addon.version,AddonSource.publisher(entry.source)+" · "+entry.addon.runtime);
         AddonUi.infoRow(info,"Permissions",permissions(entry.addon));
+        if(!entry.blockedReason.isEmpty())AddonUi.infoRow(info,"Cannot run",entry.blockedReason);
+        AddonUi.actionRow(info,"Manage permissions","Review or revoke required capabilities",v->permissionPage(screen,content,store,entry));
+        showDependencies(info,entry.addon,entry.source);
         if(!entry.error.isEmpty())AddonUi.infoRow(info,"Last error",entry.error);
         LinearLayout actions=AddonUi.card(content);
             for(AddonPage page:entry.addon.pages)AddonUi.actionRow(actions,entry.addon.name+" · "+page.title,"Open custom page",v->customPage(screen,content,store,entry,page));
@@ -96,6 +101,30 @@ final class AddonSettings {
                             .setNegativeButton("Cancel", null).show());
     }
 
+    private static void showDependencies(LinearLayout card,AddonPackage pkg,String source){
+        for(app.spicetify.extension.spotify.addons.AddonDependency dep:pkg.dependencies)
+            AddonUi.infoRow(card,"Requires "+dep.id,AddonSource.publisher(source)+"/"+dep.path+" · v"+dep.minVersion+"–"+dep.maxVersion);
+        if(!pkg.dependencies.isEmpty())AddonUi.infoRow(card,"Dependency policy","Install and enable compatible dependencies separately. No automatic downloads or shared script storage.");
+    }
+    private static void permissionPage(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,AddonStore.Entry entry){
+        page(screen,content,store,entry.addon.name+" permissions");
+        AddonUi.infoRow(content,"Required capabilities","Revoking any requested capability disables this add-on immediately. Restoring permissions never enables it automatically.");
+        LinearLayout card=AddonUi.card(content);
+        for(String scope:new java.util.TreeSet<>(entry.addon.permissions)){
+            boolean granted=!entry.revokedPermissions.contains(scope);
+            AddonUi.infoRow(card,scope,(granted?"Allowed when enabled":"Revoked")+" · "+permissionDescription(scope));
+            AddonUi.actionRow(card,granted?"Revoke "+scope:"Restore "+scope,granted?"Disable this add-on and invalidate pending work":"Allow this permission after review",v->
+                new AlertDialog.Builder(screen).setTitle(granted?"Revoke permission?":"Restore permission?")
+                    .setMessage(scope+" · "+permissionDescription(scope)+"\nThe add-on will remain disabled until explicitly enabled.")
+                    .setNegativeButton("Cancel",null).setPositiveButton(granted?"Revoke":"Restore",(d,w)->{
+                        try{
+                            store.setPermissionReviewed(entry,scope,!granted);AddonRuntime.reload(screen);
+                            for(AddonStore.Entry fresh:store.list())if(fresh.addon.id.equals(entry.addon.id)){permissionPage(screen,content,store,fresh);return;}
+                            build(screen,content);
+                        }catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();build(screen,content);}
+                    }).show());
+        }
+    }
     private static void backupPage(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store){
         page(screen,content,store,"Backup & recovery");
         LinearLayout card=AddonUi.card(content);
@@ -732,6 +761,7 @@ final class AddonSettings {
                     AddonUi.infoRow(summary,"Source path",AddonSource.path(pinned));
                     if(reviewed!=null)AddonUi.infoRow(summary,"Update","v"+reviewed.addon.version+" → v"+addon.version);
                     AddonUi.infoRow(summary,"Review required","Only install code from repositories you trust.");
+                    showDependencies(summary,addon,pinned);
                     AddonUi.label(content,"Permissions");
                     LinearLayout scopes=AddonUi.card(content);
                     for(String scope:new java.util.TreeSet<>(addon.permissions))

@@ -59,3 +59,6 @@ A local marker exists only while an add-on JavaScript evaluation is running. If 
 
 ### Portable setup
 Backup & recovery offers a portable JSON setup plan (64 KiB max, 16 entries). Export source URLs only or explicitly include settings, which may contain personal information. Package bodies, logs and local storage are excluded. Import parses a bounded schema, previews sources, downloads each immutable package only when tapped, checks its normalized package fingerprint and exact identity, reviews permissions and settings, and installs disabled after confirmation. Existing add-ons are never overwritten. This is not a cryptographic publisher verification or a full backup of app data.
+
+## Loader 0.9.2 preview
+Manage add-on → Manage permissions allows per-required-scope revocation/restoration. Revocation disables the add-on; restoring scopes does not auto-enable it. API 9 optional same-repository dependencies have inclusive version ranges and exact relative paths, must be separately reviewed and enabled, and are checked transitively before execution. Dependencies cannot execute each other's scripts or read each other's storage. Missing, incompatible, revoked or disabled dependencies block the dependent runtime; revision changes invalidate stale work. Device validation remains pending.

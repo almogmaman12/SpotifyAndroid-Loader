@@ -4,7 +4,7 @@ This is the project's living roadmap. All development is on `main`; use small, r
 
 **Last reviewed:** 2026-12-07  
 **Published and device-tested baseline:** Loader 0.8 / bundle 1.8.0 (first API 5 preview).  
-**Current work:** Loader 0.8.1 manual-only updates and remaining 0.8 native integration; API 5 preview passed all 11 reported device checks.
+**Current work:** Loader 0.9.2 / API 9 development, with manual-only updates, native UI, developer preview, marketplace schema 3, recovery, permissions and dependencies. Latest verified device baseline remains 0.8.
 **Release gates:** [Check workflow](../../actions/workflows/check.yml) · [Publish preview](../../actions/workflows/release.yml) · [Releases](../../releases).
 
 ## Ground rules
@@ -29,10 +29,10 @@ This is the project's living roadmap. All development is on `main`; use small, r
 | 0.6 Advanced APIs | Device-tested | API 4, native controls and pages, playlist snapshots, context playback implementation, diagnostics, catalog metadata; user confirmed general UI and snapshot functionality, but full native command coverage remains open |
 | 0.7 Interface redesign | Published, 10/10 device checks passed | New installed, marketplace, update, source, review and developer screens; one-time demo cleanup |
 | 0.8 Spotify integration | First preview published, 11/11 device checks passed; remaining integration in development | Full playback, timeline, queue, library, lyrics and events |
-| 0.9 UI extension framework | Planned | Player buttons, menus, sheets, pages, widgets, themes |
-| 0.10 Developer platform | Planned | Development server, live reload, console, SDK, profiling, emulator |
-| 0.11 Marketplace ecosystem | Planned | Discovery, manual package review, publishing, reviews |
-| 0.12 Security and reliability | Planned | Recovery, permissions, backups, dependencies, resource limits |
+| 0.9 UI extension framework | Partial implementation | Player buttons, menus, sheets, pages, widgets, themes |
+| 0.10 Developer platform | Partial implementation | Development server, live reload, console, SDK, profiling, emulator |
+| 0.11 Marketplace ecosystem | Partial implementation | Discovery, manual package review, publishing, reviews |
+| 0.12 Security and reliability | Partial implementation | Recovery, permissions, backups, dependencies, resource limits |
 | 0.13 Release infrastructure | Planned | Website, dedicated add-on repository, channels, compatibility automation |
 | 1.0 Stable public release | Planned | All release gates and core capabilities validated |
 
@@ -137,8 +137,8 @@ Add-on signing and unattended discovery/installation have been retired. The sign
 
 - [x] Bounded JavaScript execution, timeout protection, safe mode, permissions and single-version rollback.
 - [ ] Crash-loop detection and automatic safe mode after repeated attributable failures, with recovery UI. **In progress:** durable per-evaluation interruption marker; disable the matching revision on next startup, enter safe mode after two interruptions within 15 minutes, and show a recovery notice. Process death is not proof of causation. Device tests pending.
-- [ ] Per-add-on permission management and re-review on scope changes; immediate enforcement and stale-worker cancellation.
-- [ ] Dependency resolution, conflict detection, cycle rejection and compatibility checks; no silent dependency execution.
+- [ ] Per-add-on permission management and re-review on scope changes; immediate enforcement and stale-worker cancellation. **In progress:** individual required-scope revocation disables the package and invalidates revisions; restore requires explicit enable; update/rollback preserve shared revoked scopes. Device validation pending.
+- [ ] Dependency resolution, conflict detection, cycle rejection and compatibility checks; no silent dependency execution. **In progress:** API 9 bounded same-repository dependencies, source/version/enable checks, transitive graph validation and dependency revision stamps. No auto-install or shared module execution. Device validation pending.
 - [ ] Export/import installed add-on list and settings; explicit user choice for data, schema validation, preview, backups and no secrets in exports. **In progress:** portable setup JSON, sources-only default, optional settings, strict bounds and immutable download review; no package bodies or runtime storage/logs. Existing installs skipped. Device validation pending.
 - [ ] Configurable network access with explicit per-domain permission, HTTPS, size/time/rate limits, no local/private address access by default, no implicit cookies or tokens.
 - [ ] Per-add-on resource monitoring, execution quotas, bounded concurrency and diagnostics; keep Spotify responsive.

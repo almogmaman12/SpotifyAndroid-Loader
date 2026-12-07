@@ -56,7 +56,7 @@ public final class AddonRuntime {
                 store.retireDevelopmentFixtures();
                 store.recoverInterruptedEvaluation();
                 if (store.safeMode()) return;
-                for (AddonStore.Entry entry : store.list()) if (entry.enabled) active.add(entry);
+                for (AddonStore.Entry entry : store.list()) if (store.isCurrent(entry)) active.add(entry);
                 if (!active.isEmpty()) PlayerBridge.addStateListener(LISTENER);
                 if(!timerScheduled && active.stream().anyMatch(e->e.addon.api>=5 && e.addon.permissions.contains("events.timer"))){
                     timerScheduled=true;PlayerBridge.postDelayed(AddonRuntime::timer,60000);
@@ -435,15 +435,15 @@ public final class AddonRuntime {
         }
         if(!trackChanged)return;
         StringBuilder text = new StringBuilder();
-        List<String> ids = new ArrayList<>();
+        List<AddonStore.Entry> rules = new ArrayList<>();
         for (AddonStore.Entry entry : active) {
             if (entry.addon.script != null) continue;
             if (text.length() != 0) text.append("\n");
             text.append(entry.addon.message);
-            ids.add(entry.addon.id);
+            rules.add(entry);
             if (text.length() >= 120) break;
         }
-        if (ids.isEmpty()) return;
+        if (rules.isEmpty()) return;
         String message = text.substring(0, Math.min(120, text.length()));
         long ticket = generation;
         Context app = context;
@@ -452,9 +452,7 @@ public final class AddonRuntime {
                 if (ticket != generation || !InstalledPatches.extensions()) return;
                 AddonStore store = new AddonStore(app);
                 if (store.safeMode()) return;
-                List<String> stillEnabled = new ArrayList<>();
-                for (AddonStore.Entry entry : store.list()) if (entry.enabled) stillEnabled.add(entry.addon.id);
-                if (!stillEnabled.containsAll(ids)) return;
+                for(AddonStore.Entry rule:rules)if(!store.isCurrent(rule))return;
                 Toast.makeText(app, message, Toast.LENGTH_SHORT).show();
             } catch (RuntimeException failure) {
                 Log.w("SpotifyAndroid", "Add-on notification failed", failure);
