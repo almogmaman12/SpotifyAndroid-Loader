@@ -79,3 +79,6 @@ Declare one to four `actions` entries with exact fields `key`, `label`, `surface
 
 ### Manifest-scoped TypeScript
 Run `node sdk/target-types.mjs --manifest path/to/addon.json spotify-api.d.ts` to validate your manifest and generate declarations restricted to its API and declared permissions. Read/write methods are filtered independently; optional event names and metadata fields require their corresponding scopes. Regenerate after changes (the tool refuses to overwrite an existing file). Include only one generated declaration file, not the unrestricted `index.d.ts`. This is a compile-time convenience, not a security boundary or a guarantee of device availability. Android enforces the actual permissions and event-specific native command restrictions. CI compiles allowed and deliberately denied calls against the scoped declarations.
+
+### Opt-in Android draft watch
+After pairing, **Watch PC draft** checks the selected local file every 10 seconds while the Android preview editor is visible and focused. It stops on focus loss, leaving the editor, editing the local draft, preview review, safe mode, fetch failure or pairing expiry. In-flight stale responses are discarded. It only refreshes source text; every preview still requires explicit review and execution. This does not install, replace or update any add-on. Device testing pending.

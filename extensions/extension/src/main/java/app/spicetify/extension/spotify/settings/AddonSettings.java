@@ -322,43 +322,101 @@ final class AddonSettings {
         EditText raw=new EditText(screen);raw.setHint("Paste addon.json");raw.setMinLines(5);raw.setMaxLines(12);
         raw.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(AddonPackage.MAX_BYTES)});
         SpotifyStyle.style(raw);content.addView(raw,new LinearLayout.LayoutParams(-1,-2));
-        final app.spicetify.extension.spotify.addons.DeveloperPair[] pair={null};
-        final java.util.concurrent.atomic.AtomicBoolean fetching=new java.util.concurrent.atomic.AtomicBoolean();
-        android.widget.TextView paired=AddonUi.body(screen,"Not paired. Local HTTPS, temporary credentials, manual refresh only.");
+        final Handler handler=new Handler(Looper.getMainLooper());
+        final app.spicetify.extension.spotify.addons.PreviewRefreshGate gate=new app.spicetify.extension.spotify.addons.PreviewRefreshGate();
+        android.widget.TextView paired=AddonUi.body(screen,"Not paired. Local HTTPS; temporary credentials.");
         content.addView(paired);
+        class DraftRefresh{
+            app.spicetify.extension.spotify.addons.DeveloperPair pair;
+            boolean watching,applying;
+            final Runnable tick=()->refresh(true);
+            boolean visible(){return raw.isAttachedToWindow()&&raw.hasWindowFocus()&&raw.isShown();}
+            void stop(){
+                watching=false;handler.removeCallbacks(tick);gate.invalidate();
+            }
+            void later(){
+                handler.removeCallbacks(tick);
+                if(watching&&visible())handler.postDelayed(tick,10000);
+            }
+            void refresh(boolean fromWatch){
+                if(fromWatch&&(!watching||!visible())){stop();return;}
+                if(pair==null||pair.expired()){
+                    stop();pair=null;paired.setText("Pairing unavailable or expired. Pair with your PC again.");return;
+                }
+                if(store.safeMode()){stop();paired.setText("Draft refresh stopped by safe mode.");return;}
+                long ticket=gate.begin();
+                if(ticket<0){if(fromWatch)later();else Toast.makeText(screen,"Preview request already running",Toast.LENGTH_SHORT).show();return;}
+                final app.spicetify.extension.spotify.addons.DeveloperPair selected=pair;
+                new Thread(()->{
+                    String fetched=null;
+                    try{fetched=selected.fetch();}catch(Exception ignored){}
+                    final String response=fetched;
+                    handler.post(()->{
+                        boolean fresh=gate.finish(ticket);
+                        if(!fresh||selected!=pair||!visible()||store.safeMode()||selected.expired()){
+                            if(fromWatch&&watching)later();return;
+                        }
+                        if(response==null){
+                            stop();paired.setText("Refresh failed. Check the PC server, draft validity and connection; restart watching manually.");return;
+                        }
+                        if(!response.equals(raw.getText().toString())){
+                            applying=true;
+                            try{raw.setText(response);}finally{applying=false;}
+                        }
+                        paired.setText((watching?"Watching PC draft · ":"Paired draft refreshed · ")+"SHA-256 "+AddonSource.fingerprint(response));
+                        later();
+                    });
+                },"SpotifyAndroid local preview").start();
+            }
+        }
+        final DraftRefresh draft=new DraftRefresh();
+        raw.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){
+                if(!draft.applying){
+                    boolean wasWatching=draft.watching;draft.stop();
+                    if(wasWatching)paired.setText("Watch stopped because you edited the local draft.");
+                }
+            }
+            public void afterTextChanged(android.text.Editable e){}
+        });
+        final android.view.ViewTreeObserver.OnWindowFocusChangeListener focus=hasFocus->{
+            if(!hasFocus&&draft.watching){draft.stop();paired.setText("Watch paused. Start again when the preview is visible.");}
+        };
+        raw.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+            public void onViewAttachedToWindow(View view){view.getViewTreeObserver().addOnWindowFocusChangeListener(focus);}
+            public void onViewDetachedFromWindow(View view){
+                if(view.getViewTreeObserver().isAlive())view.getViewTreeObserver().removeOnWindowFocusChangeListener(focus);
+                draft.stop();draft.pair=null;
+            }
+        });
+        if(raw.isAttachedToWindow())raw.getViewTreeObserver().addOnWindowFocusChangeListener(focus);
         AddonUi.actionRow(content,"Pair with local PC","Paste the private code printed by the SDK pairing server",v->{
+            draft.stop();
             EditText code=new EditText(screen);code.setHint("Pairing JSON");code.setMaxLines(5);
             code.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
             code.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(1024)});SpotifyStyle.style(code);
             new AlertDialog.Builder(screen).setTitle("Pair trusted local developer server")
                 .setMessage("Use a code you generated on your own PC. This only fetches preview source; no installation or execution.")
                 .setView(code).setNegativeButton("Cancel",null).setPositiveButton("Pair",(d,w)->{
-                    try{pair[0]=app.spicetify.extension.spotify.addons.DeveloperPair.parse(code.getText().toString());paired.setText("Paired to "+pair[0].host+":"+pair[0].port+" · refresh manually");}
+                    try{draft.pair=app.spicetify.extension.spotify.addons.DeveloperPair.parse(code.getText().toString());paired.setText("Paired to "+draft.pair.host+":"+draft.pair.port+" · refresh manually or watch draft");}
                     catch(Exception error){Toast.makeText(screen,"Invalid pairing code",Toast.LENGTH_LONG).show();}
                     finally{code.setText("");}
                 }).show();
         });
-        AddonUi.actionRow(content,"Refresh paired package","Download the latest local file into this editor",v->{
-            final app.spicetify.extension.spotify.addons.DeveloperPair selectedPair=pair[0];
-            if(selectedPair==null){Toast.makeText(screen,"Pair with your PC first",Toast.LENGTH_SHORT).show();return;}
-            if(!fetching.compareAndSet(false,true)){Toast.makeText(screen,"Preview request already running",Toast.LENGTH_SHORT).show();return;}
-            View marker=content.getChildAt(0);
-            new Thread(()->{
-                try{
-                    String fetched=selectedPair.fetch();
-                    new Handler(Looper.getMainLooper()).post(()->{
-                        if(!content.isAttachedToWindow()||content.getChildAt(0)!=marker||pair[0]!=selectedPair)return;
-                        raw.setText(fetched);paired.setText("Paired package refreshed · SHA-256 "+AddonSource.fingerprint(fetched));
-                    });
-                }catch(Exception error){new Handler(Looper.getMainLooper()).post(()->{
-                    if(content.isAttachedToWindow()&&content.getChildAt(0)==marker&&pair[0]==selectedPair)paired.setText("Refresh failed. Check PC server, pairing code, expiry and connection.");
-                });}finally{fetching.set(false);}
-            },"SpotifyAndroid local preview").start();
+        AddonUi.actionRow(content,"Refresh paired package","Download the latest local file into this editor",v->{draft.stop();draft.refresh(false);});
+        AddonUi.actionRow(content,"Watch PC draft","Opt-in refresh every 10 seconds while this editor is visible. Never execute or install.",v->{
+            if(draft.pair==null||draft.pair.expired()){paired.setText("Pair with your PC first.");return;}
+            if(store.safeMode()){paired.setText("Turn off safe mode before watching.");return;}
+            draft.watching=true;paired.setText("Watching PC draft · waiting for source");draft.refresh(true);
         });
-        AddonUi.actionRow(content,"Forget pairing","Forget temporary credentials and clear preview source",v->{pair[0]=null;raw.setText("");paired.setText("Not paired.");});
+        AddonUi.actionRow(content,"Stop watching","Keep the current draft; no further automatic preview refresh",v->{draft.stop();paired.setText("Watch stopped. Draft retained.");});
+        AddonUi.actionRow(content,"Forget pairing","Forget temporary credentials and clear preview source",v->{draft.stop();draft.pair=null;raw.setText("");paired.setText("Not paired.");});
         AddonUi.primary(content,"Validate & review preview",v->{
+            draft.stop();
             try{
-                AddonPackage pkg=AddonPackage.parse(raw.getText().toString());
+                final String reviewedDraft=raw.getText().toString();
+                AddonPackage pkg=AddonPackage.parse(reviewedDraft);
                 if(pkg.script==null)throw new IllegalArgumentException("JavaScript packages only");
                 java.util.List<String> events=app.spicetify.extension.spotify.addons.PreviewFixture.events(pkg);
                 String[] choices=events.toArray(new String[0]);
@@ -371,6 +429,7 @@ final class AddonSettings {
                             .setMessage(pkg.name+" · API "+pkg.api+" · "+event+"\nPermissions: "+permissions(pkg)+"\nThis does not install or activate the package. Output commands are displayed only.")
                             .setNegativeButton("Cancel",null).setPositiveButton("Run preview",(d2,w2)->{
                                 if(store.safeMode()){Toast.makeText(screen,"Turn off safe mode to run a preview",Toast.LENGTH_LONG).show();return;}
+                                if(!raw.isAttachedToWindow()||!reviewedDraft.equals(raw.getText().toString())){Toast.makeText(screen,"Draft changed; review again",Toast.LENGTH_LONG).show();return;}
                                 View marker=content.getChildAt(0);
                                 boolean accepted=app.spicetify.extension.spotify.addons.ScriptDispatcher.preview(screen,pkg,event,result->{
                                     if(!content.isAttachedToWindow()||content.getChildAt(0)!=marker)return;

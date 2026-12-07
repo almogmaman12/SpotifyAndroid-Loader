@@ -22,6 +22,8 @@ public final class DeveloperPair {
     public final String host,fingerprint;
     public final int port;
     private final String token;
+    private final long pairedAt=SystemClock.elapsedRealtime();
+    public boolean expired(){return SystemClock.elapsedRealtime()-pairedAt>=900000L;}
     private DeveloperPair(String host,int port,String fingerprint,String token){this.host=host;this.port=port;this.fingerprint=fingerprint;this.token=token;}
     static boolean privateHost(String host){
         if(host==null||!host.matches("(?:0|[1-9][0-9]{0,2})(?:\\.(?:0|[1-9][0-9]{0,2})){3}"))return false;
@@ -39,6 +41,7 @@ public final class DeveloperPair {
         return new DeveloperPair(host,port,pin,token);
     }
     public String fetch()throws Exception{
+        if(expired())throw new java.io.IOException("Pairing expired");
         SSLContext tls=SSLContext.getInstance("TLS");
         tls.init(null,new javax.net.ssl.TrustManager[]{new X509TrustManager(){
             @Override public void checkClientTrusted(X509Certificate[] chain,String auth)throws CertificateException{throw new CertificateException("Client certificates not supported");}
