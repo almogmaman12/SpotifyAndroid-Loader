@@ -71,7 +71,7 @@ This is the project's living roadmap. All development is on `main`; use small, r
 
 ### Events and lifecycle
 - [x] Track-change and context-change events implemented.
-- [ ] Playback state, pause, resume, seek, shuffle, repeat and queue-change events.
+- [ ] Playback state, pause, resume, seek, shuffle, repeat and queue-change events. **In progress:** API 9 matched Android session state/queue callbacks, coalesced snapshot diff; seek/shuffle/repeat not claimed. Device validation pending.
 - [ ] Startup/shutdown events and bounded scheduled tasks with cancellation, lifecycle awareness, quotas and no unbounded background polling. **In progress:** best-effort first playable state startup and fixed one-minute opt-in timer; startup and timer logs verified on device; shutdown and configurable scheduling pending.
 - [ ] Distinguish event snapshots, dropped/coalesced events and stale state in SDK documentation.
 - [ ] Verify request/response formats and supported Spotify versions; add native parser and permission tests for each capability.

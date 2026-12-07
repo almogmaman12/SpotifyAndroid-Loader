@@ -20,7 +20,7 @@ return `(function(){'use strict';
         Volume:Object.freeze({get:guard('volume.read',()=>({current:5,min:0,max:15,fixed:false,scope:'androidMedia'})),set:guard('volume.write',v=>commands.push(['volume',v]))})
     });
     (function(Spotify){'use strict';\n${p.script}\n})(Spotify);
-    for(const [e,fn] of listeners)if(e==='trackChanged'?track.trackChanged:e==='contextChanged'?track.contextChanged:e==='occurrenceChanged'?track.occurrenceChanged:e===track.event)fn(track);
+    for(const [e,fn] of listeners)if(e==='trackChanged'?track.trackChanged:e==='contextChanged'?track.contextChanged:e==='occurrenceChanged'?track.occurrenceChanged:e==='playbackChanged'?track.playbackChanged:e==='queueChanged'?track.queueChanged:e===track.event)fn(track);
     if(Object.keys(data).length>32||JSON.stringify(data).length>8192)throw Error('Storage quota exceeded');
     return JSON.stringify({storage:data,toast,log,commands});
     })()`;

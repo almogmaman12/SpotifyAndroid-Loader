@@ -8,8 +8,9 @@ export function validate(raw){
     const text=(v,max)=>typeof v==="string"&&v.trim().length>0&&v.length<=max&&!/\p{C}/u.test(v);
     if(!Number.isInteger(p.api)||p.api<1||p.api>9||!(p.runtime==="javascript-v"+p.api||(p.api===1&&p.runtime==="rules-v1")))fail("Unsupported runtime");
     if(!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(p.id||"")||!text(p.name,80)||!Number.isInteger(p.version)||p.version<1||p.version>2147483647)fail("Invalid identity/version");
-    const scopes={ "player.read":1,"notifications.show":1,"storage.local":2,"logs.write":2,"player.skip":3,"player.play":4,"playlist.read":4,"library.read":5,"events.timer":5,"library.tracks":6,"volume.read":6,"volume.write":6,"ui.pages":7,"timeline.read":8,"queue.read":8,"player.transport":8 };
+    const scopes={ "player.read":1,"notifications.show":1,"storage.local":2,"logs.write":2,"player.skip":3,"player.play":4,"playlist.read":4,"library.read":5,"events.timer":5,"library.tracks":6,"volume.read":6,"volume.write":6,"ui.pages":7,"timeline.read":8,"queue.read":8,"player.transport":8,"events.playback":9 };
     if(!Array.isArray(p.permissions)||new Set(p.permissions).size!==p.permissions.length||!p.permissions.includes("player.read")||p.permissions.some(x=>typeof x!=="string"||!Object.hasOwn(scopes,x)||scopes[x]>p.api))fail("Invalid permissions");
+    if(p.permissions.includes("events.playback")&&!p.permissions.some(x=>x==="timeline.read"||x==="queue.read"))fail("Playback events require timeline.read or queue.read");
     if(p.permissions.includes("player.transport")&&!p.permissions.includes("ui.pages"))fail("Transport requires ui.pages");
     if(p.api===1&&(p.permissions.length!==2||!p.permissions.includes("notifications.show")))fail("API 1 permissions");
     const allowed=["api","runtime","id","name","version","permissions",p.runtime==="rules-v1"?"rule":"script"];

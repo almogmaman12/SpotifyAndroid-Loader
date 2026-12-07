@@ -1,0 +1,15 @@
+{
+  "api": 9,
+  "runtime": "javascript-v9",
+  "id": "media-events-test",
+  "name": "Media Events Test",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "timeline.read",
+    "queue.read",
+    "events.playback",
+    "logs.write"
+  ],
+  "script": "Spotify.Events.on('playbackChanged',()=>{const t=Spotify.Player.timeline();Spotify.Logs.info('Playback state: '+(t?t.state:'unavailable'));});Spotify.Events.on('queueChanged',()=>{const q=Spotify.Queue.snapshot();Spotify.Logs.info('Published session queue changed: '+(q?q.total:'unavailable'));});"
+}

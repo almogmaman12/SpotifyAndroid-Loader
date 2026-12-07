@@ -680,6 +680,7 @@ final class AddonSettings {
             case "library.read":return "Read a bounded snapshot of saved playlists, albums and (API 6) artists.";
             case "library.tracks":return "Read up to 512 playable Liked Songs.";
             case "volume.read":return "Read this Android device’s media volume.";
+            case "events.playback":return "Receive best-effort playback-state or published queue changes from the matching Android media session.";
             case "timeline.read":return "Read playback timeline from the matching Android media session.";
             case "queue.read":return "Read the matching Android media session queue, when provided.";
             case "player.transport":return "Request pause, resume, previous or seek after a user taps an add-on action.";

@@ -26,7 +26,7 @@ final class MediaSessionBridge {
     private static boolean matches(String uri,MediaMetadata m){
         return m!=null&&matches(uri,m.getString(MediaMetadata.METADATA_KEY_MEDIA_ID),m.getString(MediaMetadata.METADATA_KEY_MEDIA_URI));
     }
-    private static MediaController find(Context app,String uri){
+    static MediaController find(Context app,String uri){
         NotificationManager nm=(NotificationManager)app.getSystemService(Context.NOTIFICATION_SERVICE);
         if(nm==null)return null;
         MediaController found=null;Set<MediaSession.Token> seen=new HashSet<>();
@@ -51,6 +51,9 @@ final class MediaSessionBridge {
     }
     static JSONObject snapshot(Context app,String uri,boolean timeline,boolean queue)throws JSONException{
         MediaController c=find(app,uri);if(c==null)return null;
+        return snapshot(c,uri,timeline,queue);
+    }
+    static JSONObject snapshot(MediaController c,String uri,boolean timeline,boolean queue)throws JSONException{
         MediaMetadata m=c.getMetadata();PlaybackState s=c.getPlaybackState();if(!matches(uri,m)||s==null)return null;
         JSONObject out=new JSONObject();
         long duration=m.getLong(MediaMetadata.METADATA_KEY_DURATION);

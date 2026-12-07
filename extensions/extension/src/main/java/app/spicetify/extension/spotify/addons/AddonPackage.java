@@ -60,10 +60,10 @@ public final class AddonPackage {
                 throw new JSONException("Invalid permission");
         }
         if (!scopes.contains("player.read") || (api == 1 && (scopes.size() != 2 || !scopes.contains("notifications.show"))) ||
-                !java.util.Arrays.asList("player.read", "notifications.show", "storage.local", "logs.write", "player.skip", "player.play", "playlist.read", "library.read", "events.timer", "library.tracks", "volume.read", "volume.write", "ui.pages", "timeline.read", "queue.read", "player.transport").containsAll(scopes) ||
+                !java.util.Arrays.asList("player.read", "notifications.show", "storage.local", "logs.write", "player.skip", "player.play", "playlist.read", "library.read", "events.timer", "library.tracks", "volume.read", "volume.write", "ui.pages", "timeline.read", "queue.read", "player.transport", "events.playback").containsAll(scopes) ||
                 (api < 3 && scopes.contains("player.skip")) || (api < 4 && (scopes.contains("player.play") || scopes.contains("playlist.read"))) ||
                 (api < 5 && (scopes.contains("library.read") || scopes.contains("events.timer"))) ||
-                (api < 6 && (scopes.contains("library.tracks") || scopes.contains("volume.read") || scopes.contains("volume.write"))) || (api<7 && scopes.contains("ui.pages")) || (api<8 && (scopes.contains("timeline.read")||scopes.contains("queue.read")||scopes.contains("player.transport"))) || (scopes.contains("player.transport")&&!scopes.contains("ui.pages")))
+                (api < 6 && (scopes.contains("library.tracks") || scopes.contains("volume.read") || scopes.contains("volume.write"))) || (api<7 && scopes.contains("ui.pages")) || (api<8 && (scopes.contains("timeline.read")||scopes.contains("queue.read")||scopes.contains("player.transport"))) || (scopes.contains("player.transport")&&!scopes.contains("ui.pages")) || (scopes.contains("events.playback")&&(api<9||!scopes.contains("timeline.read")&&!scopes.contains("queue.read"))))
             throw new JSONException("Invalid permissions for API " + api);
         java.util.List<AddonSetting> settings = api >= 3 && obj.has("settings") ? AddonSetting.parse(obj.getJSONArray("settings")) : java.util.Collections.emptyList();
         java.util.List<AddonPage> pages=api>=4 && obj.has("pages")?AddonPage.parse(obj.getJSONArray("pages"),settings,api,scopes):java.util.Collections.emptyList();

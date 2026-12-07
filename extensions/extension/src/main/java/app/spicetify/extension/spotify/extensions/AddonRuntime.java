@@ -38,12 +38,14 @@ public final class AddonRuntime {
     private static long lastToast = -3000;
     private static long lastSkip = -30000;
     private static long lastTransport=-30000;
+    private static final MediaSessionWatch MEDIA_WATCH=new MediaSessionWatch();
     private AddonRuntime() {}
 
     public static void reload(Context supplied) {
         Context app = supplied.getApplicationContext();
         PlayerBridge.post(() -> {
             generation++;
+            MEDIA_WATCH.close();
             PlayerBridge.removeStateListener(LISTENER);
             active = new ArrayList<>();
             lastTrack = null; lastContext=null;lastUid=null;
@@ -406,7 +408,37 @@ public final class AddonRuntime {
 
     private static String bounded(String value) { return value == null ? "" : value.substring(0, Math.min(value.length(), 256)); }
 
+    private static void watchMedia(Esperanto.PlayerState state){
+        if(context==null){MEDIA_WATCH.close();return;}
+        AddonStore store=new AddonStore(context);
+        boolean timeline=false,queue=false;
+        for(AddonStore.Entry entry:active){
+            if(entry.addon.api<9||!entry.addon.permissions.contains("events.playback")||!store.isCurrent(entry))continue;
+            timeline|=entry.addon.permissions.contains("timeline.read");
+            queue|=entry.addon.permissions.contains("queue.read");
+        }
+        MEDIA_WATCH.update(context,state,timeline,queue,AddonRuntime::mediaChanged);
+    }
+    private static void mediaChanged(Esperanto.PlayerState state,JSONObject sample,int changed){
+        if(context==null||!InstalledPatches.extensions())return;
+        try{
+            AddonStore store=new AddonStore(context);List<AddonStore.Entry> entries=new ArrayList<>();
+            boolean playback=(changed&MediaEventDiff.PLAYBACK)!=0,queue=(changed&MediaEventDiff.QUEUE)!=0;
+            for(AddonStore.Entry entry:active)if(entry.addon.api>=9&&entry.addon.permissions.contains("events.playback")&&store.isCurrent(entry)&&
+                (playback&&entry.addon.permissions.contains("timeline.read")||queue&&entry.addon.permissions.contains("queue.read")))entries.add(entry);
+            if(entries.isEmpty())return;
+            JSONObject event=eventTrack(state,"mediaChanged",false,false).put("playbackChanged",playback).put("queueChanged",queue);
+            if(sample.has("timeline"))event.put("timeline",sample.getJSONObject("timeline"));
+            if(sample.has("queue"))event.put("queue",sample.getJSONObject("queue"));
+            long ticket=generation;String uri=state.trackUri,uid=bounded(state.trackUid);
+            ScriptDispatcher.dispatch(context,entries,event,()->{
+                Esperanto.PlayerState current=PlayerBridge.lastState();
+                return ticket==generation&&InstalledPatches.extensions()&&current!=null&&!current.advertisement&&!current.episode&&uri.equals(current.trackUri)&&uid.equals(bounded(current.trackUid));
+            });
+        }catch(Exception e){Log.w("SpotifyAndroid","Media-session event dispatch failed",e);}
+    }
     private static void onState(Esperanto.PlayerState state) {
+        watchMedia(state);
         String uri = state.trackUri;
         if (uri == null || state.advertisement || state.episode || !uri.startsWith("spotify:track:")) {
             lastTrack = null; lastContext=null;

@@ -45,6 +45,8 @@ public final class ScriptDispatcher {
                             JSONObject playlist=input.optJSONObject("playlist");
                             if(playlist!=null){for(String key:new String[]{"scanned","complete","position","positionStatus","order","previous","next"})playlist.remove(key);}
                         }
+                        if(entry.addon.api<9||!entry.addon.permissions.contains("events.playback")||!entry.addon.permissions.contains("timeline.read"))input.remove("playbackChanged");
+                        if(entry.addon.api<9||!entry.addon.permissions.contains("events.playback")||!entry.addon.permissions.contains("queue.read"))input.remove("queueChanged");
                         if(entry.addon.api<8||!entry.addon.permissions.contains("timeline.read"))input.remove("timeline");
                         if(entry.addon.api<8||!entry.addon.permissions.contains("queue.read"))input.remove("queue");
                         if(entry.addon.api<7||!entry.addon.permissions.contains("ui.pages"))input.remove("actionKey");
