@@ -40,6 +40,9 @@ An implementation commit, ABI inspection, mock test, CI build, and UI action ack
 - With a temporary fixture pin and the Home dashboard switch enabled, the separate native tile did not appear after rebuilding Home. The existing Add-ons pill opened the pinned dashboard and displayed the exact read-only marker; the temporary pin was removed.
 - In an explicitly started installed developer session on this artifact, a hash-matched loopback draft changed only the script of the same installed read-only fixture. A real page action returned a new temporary marker. Stopping the session restored the distinct original saved marker; no package was replaced. Pairing and the temporary loopback service were removed. Live edits during evaluation, invalidation edges, and timeouts still need device evidence.
 
+- A real offline test was attempted but airplane mode did not establish loss of the emulator's default network. The original network state was restored. The saved-catalog read-only path is verified, but fully disconnected operation remains unverified.
+- Three cold launches on the navigation artifact while Spotify was paused reported Android activity-launch times of 766, 874 and 858 ms (median 858 ms); Home remained usable. A single paused startup memory sample showed 283,177 KiB PSS and 351,640 KiB RSS. These are engineering observations on one emulator, not end-to-end load times, a controlled performance comparison, or a release gate pass.
+
 ## Open milestone checks
 
 | Milestone | Concrete open scope | Evidence / test entry point |
