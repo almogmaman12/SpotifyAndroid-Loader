@@ -23,3 +23,5 @@ The permissionJustifications object must contain exactly the package's declared 
 
 ## Feedback
 Open a GitHub issue using the Add-on feedback template. Include package ID, version and experience on a real device; remove account information and private logs. Reports are public and subject to moderation. No aggregate rating or download count is displayed without genuine data.
+
+Marketplace details include a first-party feedback shortcut that opens the public GitHub issue form only after confirmation. The package ID/version are passed to the browser; the user writes and submits their own report. Recent browsing history is device-local and stores up to 40 hashed repository/path/package identities. It can be cleared independently of favorites. No popularity or aggregate rating is inferred from these local views.

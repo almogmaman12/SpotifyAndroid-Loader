@@ -753,6 +753,9 @@ final class AddonSettings {
         }
         AddonUi.actionRow(content,"Manage sources","Add or remove catalog repositories",v->sources(screen,content,store));
         AddonUi.actionRow(content,"Clear saved catalogs","Delete cached marketplace metadata",v->new AlertDialog.Builder(screen).setTitle("Clear saved catalogs?").setMessage("Installed add-ons and favorites remain unchanged.").setNegativeButton("Cancel",null).setPositiveButton("Clear",(d,w)->{cache.clear();marketplace(screen,content,store);}).show());
+        AddonUi.actionRow(content,"Clear browsing history","Remove local recently viewed add-ons",v->new AlertDialog.Builder(screen).setTitle("Clear browsing history?").setMessage("Favorites and installed add-ons remain unchanged.").setNegativeButton("Cancel",null).setPositiveButton("Clear",(d,w)->{
+            try{new MarketplacePreferences(screen).clearRecent();marketplace(screen,content,store);}catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();}
+        }).show());
         AddonUi.actionRow(content,"Clear local favorites","Remove saved marketplace shortcuts",v->new AlertDialog.Builder(screen).setTitle("Clear favorites?").setMessage("Installed add-ons will not change.").setNegativeButton("Cancel",null).setPositiveButton("Clear",(d,w)->{
             try{new MarketplacePreferences(screen).clear();marketplace(screen,content,store);}catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();}
         }).show());
@@ -830,9 +833,9 @@ final class AddonSettings {
         for(AddonCatalog.Item item:catalog.items)categories.add(item.category);
         String[] categoryOptions=new String[categories.size()+1];categoryOptions[0]="All categories";int index=1;
         for(String category:categories)categoryOptions[index++]=category;
-        String[] statusOptions={"All packages","Not installed","Installed","Updates available","Source conflicts","Compatible","Incompatible","Favorites"};
+        String[] statusOptions={"All packages","Not installed","Installed","Updates available","Source conflicts","Compatible","Incompatible","Favorites","Recently viewed"};
         MarketplacePreferences favorites=new MarketplacePreferences(screen);
-        String[] sortOptions={"Catalog order","Name A–Z","Name Z–A","Favorites first"};
+        String[] sortOptions={"Catalog order","Name A–Z","Name Z–A","Favorites first","Recently viewed first"};
         int[] selections={0,0,0};
         LinearLayout filters=AddonUi.card(content);
         android.widget.TextView filterSummary=AddonUi.body(screen,"All categories · All packages · Catalog order");
@@ -844,7 +847,8 @@ final class AddonSettings {
             java.util.List<AddonCatalog.Item> items=new java.util.ArrayList<>(catalog.items);
             if(selections[2]!=0){
                 java.util.Comparator<AddonCatalog.Item> order=java.util.Comparator.comparing(item->item.name.toLowerCase(java.util.Locale.ROOT));
-                if(selections[2]==3)items.sort(java.util.Comparator.<AddonCatalog.Item,Boolean>comparing(favorites::favorite).reversed().thenComparing(order));
+                if(selections[2]==4)items.sort(java.util.Comparator.<AddonCatalog.Item>comparingInt(item->{int rank=favorites.recentRank(item);return rank<0?Integer.MAX_VALUE:rank;}).thenComparing(order));
+                else if(selections[2]==3)items.sort(java.util.Comparator.<AddonCatalog.Item,Boolean>comparing(favorites::favorite).reversed().thenComparing(order));
                 else items.sort(selections[2]==1?order:order.reversed());
             }
             java.util.Map<String,AddonStore.Entry> installed=new java.util.HashMap<>();
@@ -861,6 +865,7 @@ final class AddonSettings {
                 if(selections[1]==5 && (item.compatibility==null||problem!=null))continue;
                 if(selections[1]==6 && problem==null)continue;
                 if(selections[1]==7&&!favorites.favorite(item))continue;
+                if(selections[1]==8&&favorites.recentRank(item)<0)continue;
                 if(selections[1]>0&&selections[1]<5&&selections[1]!=state&&!(selections[1]==2&&state==3))continue;
                 count++;LinearLayout card=AddonUi.card(results);
                 LinearLayout chips=AddonUi.line(screen);AddonUi.chip(chips,item.category,false);
@@ -868,6 +873,7 @@ final class AddonSettings {
                 card.addView(chips);
                 AddonUi.infoRow(card,item.name,item.description);
                 if(favorites.favorite(item))AddonUi.infoRow(card,"Saved","In your local favorites");
+                if(favorites.recentRank(item)>=0)AddonUi.chip(chips,"Viewed",false);
                 if(item.compatibility!=null)AddonUi.infoRow(card,"Compatibility",problem==null?"Declared compatible · API "+item.compatibility.api:problem);
                 AddonUi.actionRow(card,"View details","v"+item.version+" · "+item.developer,v->catalogDetails(screen,content,store,catalog,item,cached));
             }
@@ -910,12 +916,21 @@ final class AddonSettings {
         AddonUi.infoRow(details,"Developer",item.developer+" · "+AddonSource.publisher(item.url));
         AddonUi.actionRow(details,"Developer profile","Repository and other packages",v->developerProfile(screen,content,store,catalog,item,cached));
         MarketplacePreferences favorites=new MarketplacePreferences(screen);
+        try{favorites.viewed(item);}catch(RuntimeException e){android.util.Log.w("SpotifyAndroid","Unable to record local browsing history");}
         boolean saved=favorites.favorite(item);
         AddonUi.actionRow(details,saved?"Remove from favorites":"Save to favorites","Only stored on this device",v->{
             try{favorites.setFavorite(item,!saved);catalogDetails(screen,content,store,catalog,item,cached);}
             catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();}
         });
         AddonUi.infoRow(details,"Category",item.category);
+        if("almogmaman12/spotifyandroid-loader".equals(AddonSource.publisher(item.url)))AddonUi.actionRow(details,"Give feedback","Open the public GitHub feedback form in your browser",v->{
+            new AlertDialog.Builder(screen).setTitle("Public add-on feedback").setMessage("Share your actual experience with "+item.id+" v"+item.version+". GitHub issues are public. Do not include account details or private logs. Nothing is submitted by the loader.").setNegativeButton("Cancel",null).setPositiveButton("Open GitHub",(d,w)->{
+                try{
+                    android.net.Uri url=android.net.Uri.parse("https://github.com/almogmaman12/SpotifyAndroid-Loader/issues/new").buildUpon().appendQueryParameter("template","addon_feedback.yml").appendQueryParameter("title","[Add-on feedback]: "+item.id+" v"+item.version).appendQueryParameter("package",item.id+" v"+item.version).build();
+                    screen.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,url));
+                }catch(Exception e){Toast.makeText(screen,"No browser available",Toast.LENGTH_SHORT).show();}
+            }).show();
+        });
         AddonUi.infoRow(details,"Version "+item.version,item.changelog);
         if(installed!=null)AddonUi.infoRow(details,"Installed version","v"+installed.addon.version);
         String problem=compatibilityProblem(screen,item);

@@ -83,3 +83,6 @@ Install the native-write development fixture from the exact tested candidate com
 
 ### API 15 / bundle 1.9.8 queue edit requests
 Use a disposable local queue and the native-queue-edit development fixture from the exact candidate commit. Inspect the first upcoming URI/revision, request a move, and verify the new actual order, current song and previous entries. Inspect again and remove the reviewed first item; verify exactly that item was removed. Repeat with a stale revision after editing in Spotify's normal UI, a track/context change, duplicate occurrences, missing or oversized queue, revoked permission and remote playback. All unsupported/stale requests must refuse without retry. Test that ordinary Spotify queue operations remain unchanged. Record actual outcomes; a mock or request acknowledgement does not establish success.
+
+### Marketplace recent history and feedback
+Using an available test catalog, open several package detail pages, return to browsing, and test Recently viewed and Recently viewed first. Confirm order survives restart, distinct source conflicts are separate, and clear history does not clear favorites or installed packages. For a first-party package, verify the feedback shortcut opens a browser only after confirmation, contains the correct package ID/version, and does not submit a public issue automatically.
