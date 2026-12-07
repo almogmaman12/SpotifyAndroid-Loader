@@ -89,3 +89,6 @@ Using an available test catalog, open several package detail pages, return to br
 
 ### Draft comparison
 In Android sandbox preview, compare a trusted local draft with an installed same-ID package. Confirm added and removed permissions, changed script/version sections, exact draft hash and installed source. Comparison stops watching and does not modify the installed revision, storage or enablement. A different ID must show no installed match.
+
+### Queue Manager candidate
+On a disposable local queue, set upcoming source and destination slots, review, verify the shown URI/revision, then request one move or removal. Verify the actual result in Spotify. Confirm changing the selected slots or playback invalidates the review, repeating an action without review does nothing, and a stale queue revision is refused. Record the actual candidate package hash and device results before listing.

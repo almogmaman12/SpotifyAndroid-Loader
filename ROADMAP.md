@@ -213,3 +213,5 @@ For every task, record its implementation commit, automated test result and devi
 **Developer review:** compare an editor draft with an installed same-ID package, showing API/version, permission differences, manifest-section changes, installed source and draft hash. No installation or automatic execution. Installed hot reload remains deliberately separate from the manual update policy.
 
 **Release readiness inventory:** deterministic version/channel status, exact candidate package hashes, permission scopes, listing and device-attestation status; exported by Check and preview publication. Does not mark tests passed or publish automatically.
+
+**Queue Manager candidate:** production-oriented two-step queue review/edit pages with configurable upcoming slots, one-use revision, occurrence/context and setting checks, and mock regressions. Remains unlisted until real validation.

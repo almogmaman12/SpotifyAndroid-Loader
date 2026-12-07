@@ -65,3 +65,25 @@ test("playback inspector is read-only, manually sampled, and clears stale snapsh
     assert.deepEqual(ignored.storage,q.storage);
     for(const result of [s,unknown,partial,q,mismatched,ignored])assert.deepEqual(result.commands,[]);
 });
+
+test("queue manager requires matching reviewed occurrence and explicit action",()=>{
+    const p=load("queue-manager");
+    assert.equal(p.script,readFileSync("addons/queue-manager/index.js","utf8"));
+    const uri="spotify:track:0000000000000000000002",rev="9007199254740993";
+    const event={...track,event:"pageAction",trackChanged:false,trackUid:"occurrence",contextUri:"spotify:playlist:0000000000000000000001",nativeQueue:{current:track.uri,revision:rev,next:[uri,track.uri],previous:[],nextCount:2,previousCount:0,truncated:false}};
+    const reviewed=run(p,{...event,actionKey:"inspect"});
+    assert.equal(reviewed.storage.reviewUri,uri);assert.equal(reviewed.storage.revision,rev);
+    assert.deepEqual(reviewed.commands,[]);
+    const removed=run(p,{...event,actionKey:"remove"},reviewed.storage);
+    assert.deepEqual(removed.commands,[["transport","queueRemove:"+rev+":0:"+uri]]);
+    assert.equal(removed.storage.reviewUri,undefined);
+    assert.deepEqual(run(p,{...event,actionKey:"remove"},removed.storage).commands,[]);
+    assert.deepEqual(run(p,{...event,actionKey:"move"},reviewed.storage).commands,[["transport","queueMove:"+rev+":0:1:"+uri]]);
+    assert.deepEqual(run(p,{...event,actionKey:"remove",trackUid:"new"},reviewed.storage).commands,[]);
+    assert.deepEqual(run(p,{...event,actionKey:"remove",contextUri:"other"},reviewed.storage).commands,[]);
+    assert.deepEqual(run(p,{...event,event:"state",occurrenceChanged:true},reviewed.storage).commands,[]);
+    assert.equal(run(p,{...event,actionKey:"inspect",nativeQueue:{...event.nativeQueue,truncated:true}},reviewed.storage).storage.reviewUri,undefined);
+    assert.equal(run(p,{...event,actionKey:"inspect",nativeQueue:null},reviewed.storage).storage.reviewUri,undefined);
+    const changed={...p,settings:p.settings.map(s=>s.key==="from"?{...s,default:2}:s)};
+    assert.deepEqual(run(changed,{...event,actionKey:"remove"},reviewed.storage).commands,[]);
+});
