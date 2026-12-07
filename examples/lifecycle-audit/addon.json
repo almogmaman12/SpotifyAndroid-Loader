@@ -1,0 +1,52 @@
+{
+  "api": 7,
+  "runtime": "javascript-v7",
+  "id": "lifecycle-audit",
+  "name": "Lifecycle Audit Fixture",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "storage.local",
+    "ui.pages"
+  ],
+  "settings": [
+    {
+      "key": "marker",
+      "label": "Test marker",
+      "type": "text",
+      "default": "audit-v1"
+    }
+  ],
+  "pages": [
+    {
+      "title": "Local lifecycle audit",
+      "rows": [
+        {
+          "type": "info",
+          "label": "Fixture version",
+          "text": "v1. Test only. Enter 1 to 24 letters, digits, hyphens or underscores; invalid input leaves the saved marker unchanged."
+        },
+        {
+          "type": "setting",
+          "key": "marker"
+        },
+        {
+          "type": "value",
+          "label": "Saved marker",
+          "key": "savedMarker"
+        },
+        {
+          "type": "action",
+          "label": "Save marker",
+          "key": "saveMarker"
+        },
+        {
+          "type": "action",
+          "label": "Clear marker",
+          "key": "clearMarker"
+        }
+      ]
+    }
+  ],
+  "script": "Spotify.Events.on('pageAction', event => {\n  if (event.actionKey === 'saveMarker') {\n    const marker = String(Spotify.Settings.get('marker') || '').trim();\n    if (/^[A-Za-z0-9_-]{1,24}$/.test(marker)) Spotify.Storage.set('savedMarker', marker);\n  } else if (event.actionKey === 'clearMarker') {\n    Spotify.Storage.remove('savedMarker');\n  }\n});\n"
+}

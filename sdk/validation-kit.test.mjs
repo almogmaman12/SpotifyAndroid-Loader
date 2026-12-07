@@ -20,6 +20,7 @@ test("kit binds exact package and bundle bytes to one source and never marks tes
     const kit=buildKit(root,output,"owner/repo",commit);
     assert.equal(kit.sourceCommit,commit);assert.equal(kit.patchBundle.sha256,hash(bundle));assert.equal(kit.deviceValidation,"NOT TESTED");
     assert.ok(kit.fixtures.some(x=>x.path==="examples/native-page/addon.json"));
+    assert.ok(kit.fixtures.some(x=>x.path==="examples/lifecycle-audit/addon.json"&&x.category==="fixture"));
     assert.ok(kit.fixtures.some(x=>x.category==="candidate"));
     for(const x of kit.fixtures){
         assert.equal(x.sha256,hash(readFileSync(join(output,x.path))));

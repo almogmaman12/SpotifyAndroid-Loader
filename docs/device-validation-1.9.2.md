@@ -129,3 +129,8 @@ Install the native-lyrics fixture. Open Spotify’s own lyrics for a local ordin
 
 ### Optional Home tile and dedicated player control
 Enable native shortcuts and pin a page. Turn on Home dashboard tile, rebuild Home and check that the generic tile appears only if the shortcuts grid has room, opens the dashboard and never navigates to a stale loader URI. Verify full grid, only-pins, disabled switch and safe mode; existing shortcut objects and order remain unchanged. Enable dedicated player button, inspect Now Playing on phone/tablet/rotation, verify no overlap or changed stock taps, accessibility label and correct action chooser. Unsupported row layouts must omit the dedicated control; existing shuffle long-press remains available. Test repeated attach/detach, safe mode and runtime toggles. Do not record PASS for placement if only the fallback is available.
+
+
+## Disposable lifecycle audit fixture
+
+Use the exact kit-pinned Lifecycle Audit package, never an existing real add-on, to check restart, manual update and rollback. After explicit review install it disabled, verify its action cannot run before activation, then enable it. Set and save a non-private marker, restart Spotify without clearing data, and verify both the stored marker and setting. Evaluate a separately reviewed later fixture version on the same package path, verify the review fingerprint and permission changes, and check the marker after explicit re-enable. Verify rollback and affected permissions on that fixture only. Restore any temporary Safe Mode changes; test a registry restore only in an isolated install. Record what actually ran under the exact artifact, including any unavailable step.
