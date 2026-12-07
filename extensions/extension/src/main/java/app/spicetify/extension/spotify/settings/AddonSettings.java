@@ -159,8 +159,8 @@ final class AddonSettings {
                                     .setNegativeButton("Cancel", null).show());
             AddonUi.actionRow(actions, "Check for update",
                     "Look for a newer version at the same GitHub repository path.", v -> download(screen, content, store, entry.source, entry, null));
-            if (entry.canRollback) AddonUi.actionRow(actions, "Restore previous version",
-                    "Restore previous version, disabled.", v -> change(screen, content, () -> store.rollback(id)));
+            if (entry.canRollback) AddonUi.actionRow(actions, "Restore previous installation",
+                    "Restore the saved recovery copy, disabled.", v -> change(screen, content, () -> store.rollback(id)));
             AddonUi.actionRow(actions, "Remove add-on", AddonSource.publisher(entry.source),
                     v -> new AlertDialog.Builder(screen).setTitle("Remove " + entry.addon.name + "?")
                             .setPositiveButton("Remove", (d,w) -> change(screen, content, () -> store.remove(id)))
@@ -790,7 +790,7 @@ final class AddonSettings {
         if(!item.history.isEmpty()){
             AddonUi.label(content,"Version history");
             LinearLayout history=AddonUi.card(content);
-            for(AddonCatalog.Release release:item.history){if(cached)AddonUi.infoRow(history,"v"+release.version,release.changelog);else AddonUi.actionRow(history,"v"+release.version,release.changelog,v->reviewHistorical(screen,content,item,release));}
+            for(AddonCatalog.Release release:item.history){if(cached)AddonUi.infoRow(history,"v"+release.version,release.changelog);else AddonUi.actionRow(history,"v"+release.version,release.changelog,v->reviewHistorical(screen,content,store,item,release,expected));}
         }
         if(cached)AddonUi.infoRow(details,"Saved catalog","Online refresh is required before package review.");
         if(!cached&&eligible&&problem==null)AddonUi.primary(content,installed==null?"Review install":"Review update",v->download(screen,content,store,item.url,expected,item));
@@ -832,17 +832,42 @@ final class AddonSettings {
             finally{DOWNLOADING.set(false);}
         },"SpotifyAndroid catalog image").start();
     }
-    private static void reviewHistorical(SpicetifySettingsScreen screen,LinearLayout content,AddonCatalog.Item item,AddonCatalog.Release release){
+    private static void reviewHistorical(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,AddonCatalog.Item item,AddonCatalog.Release release,AddonStore.Entry expected){
         if(!DOWNLOADING.compareAndSet(false,true)){Toast.makeText(screen,"Another request is running",Toast.LENGTH_SHORT).show();return;}
         View marker=content.getChildAt(0);
         new Thread(()->{
             try{
-                AddonPackage old=release.verify(AddonSource.download(release.url),item.id);
+                String raw=AddonSource.download(release.url);
+                AddonPackage old=release.verify(raw,item.id);
+                String problem=old.script==null?null:SandboxAvailability.problem();
+                boolean eligible=problem==null&&(expected==null||release.version<expected.addon.version&&
+                    AddonSource.publisher(expected.source).equals(AddonSource.publisher(release.url))&&
+                    AddonSource.path(expected.source).equals(AddonSource.path(release.url)));
                 new Handler(Looper.getMainLooper()).post(()->{
                     if(!content.isAttachedToWindow()||content.getChildAt(0)!=marker)return;
                     android.widget.ScrollView scroll=new android.widget.ScrollView(screen);
-                    android.widget.TextView text=AddonUi.body(screen,"Historical version (read-only)\nPermissions: "+permissions(old)+"\n\n"+(old.script==null?old.json():old.script));text.setTextIsSelectable(true);scroll.addView(text);
-                    new AlertDialog.Builder(screen).setTitle(item.name+" v"+release.version).setView(scroll).setPositiveButton("Close",null).show();
+                    LinearLayout review=SpotifyStyle.column(screen);
+                    review.setPadding(AddonUi.dp(screen,16),AddonUi.dp(screen,8),AddonUi.dp(screen,16),AddonUi.dp(screen,8));
+                    AddonUi.infoRow(review,"Historical release","v"+release.version+" · API "+old.api+" · "+old.runtime);
+                    AddonUi.infoRow(review,"Compatibility","Current catalog compatibility describes its latest release, not necessarily this older version.");
+                    AddonUi.infoRow(review,"Repository",AddonSource.publisher(release.url));
+                    AddonUi.infoRow(review,"Source",release.url);
+                    AddonUi.infoRow(review,"SHA-256",release.hash);
+                    AddonUi.infoRow(review,"Permissions",permissions(old));
+                    showDependencies(review,old,release.url);
+                    AddonUi.infoRow(review,"Changelog",release.changelog);
+                    if(expected!=null)AddonUi.infoRow(review,"Currently installed","v"+expected.addon.version);
+                    if(problem!=null)AddonUi.infoRow(review,"Unavailable",problem);
+                    if(!eligible&&problem==null)AddonUi.infoRow(review,"Read-only","Same version, newer version or different source; use normal update review for newer versions.");
+                    android.widget.TextView text=AddonUi.body(screen,old.script==null?old.json():old.script);text.setTextIsSelectable(true);review.addView(text);
+                    scroll.addView(review);
+                    AlertDialog.Builder dialog=new AlertDialog.Builder(screen).setTitle(item.name+" v"+release.version).setView(scroll).setNegativeButton("Close",null);
+                    if(eligible)dialog.setPositiveButton(expected==null?"Review install":"Review downgrade",(d,w)->
+                        new AlertDialog.Builder(screen).setTitle(expected==null?"Install older version?":"Switch to older version?")
+                        .setMessage("Older releases may lack fixes or be incompatible with this device. The package installs disabled. "+(expected==null?"":"The current installation and its data replace the existing recovery copy. The older version starts with default settings and empty storage. ")+"Review and enable separately.")
+                        .setNegativeButton("Cancel",null).setPositiveButton("Install disabled",(d2,w2)->
+                            change(screen,content,()->store.installHistoricalReviewed(expected,item,release,raw))).show());
+                    dialog.show();
                 });
             }catch(Exception error){new Handler(Looper.getMainLooper()).post(()->Toast.makeText(screen,"History unavailable: "+error.getMessage(),Toast.LENGTH_LONG).show());}
             finally{DOWNLOADING.set(false);}

@@ -268,6 +268,7 @@ public final class AddonStore {
                 if (old.has("settings")) next.put("settings", old.getJSONObject("settings"));
                 carryRevocations(old,next,addon);
                 old.remove("previous");
+                old.remove("historicalSwitch");
                 old.put("enabled", false);
                 next.put("previous", old);
             }
@@ -323,6 +324,39 @@ public final class AddonStore {
             installInternal(addon,source,item.verify(addon,source));
         }
     }
+    /** Explicit history selection is distinct from ordinary monotonic update installation. */
+    public void installHistoricalReviewed(Entry expected,AddonCatalog.Item item,AddonCatalog.Release release,String raw)throws JSONException{
+        synchronized(LOCK){
+            if(!item.history.contains(release))throw new JSONException("Unknown historical release");
+            AddonPackage addon=release.verify(raw,item.id);
+            String source=release.url;
+            if(!AddonSource.publisher(item.url).equals(AddonSource.publisher(source))||
+                !AddonSource.path(item.url).equals(AddonSource.path(source)))throw new JSONException("Historical source mismatch");
+            JSONObject current=read(addon.id);
+            if(expected==null){
+                if(current!=null)throw new JSONException("Add-on already installed; review again");
+                installInternal(addon,source);
+                return;
+            }
+            if(current==null||!expected.addon.id.equals(addon.id)||!matches(current,expected))throw new JSONException("Add-on changed; review history again");
+            if(!AddonSource.publisher(expected.source).equals(AddonSource.publisher(source))||
+                !AddonSource.path(expected.source).equals(AddonSource.path(source)))throw new JSONException("Historical source mismatch");
+            if(addon.version>=expected.addon.version)throw new JSONException("Use normal update review for a newer version");
+            JSONObject next=new JSONObject().put("package",addon.json()).put("source",source)
+                .put("enabled",false).put("revision",revision()).put("historicalSwitch",true);
+            // Older code may interpret newer data incorrectly. Retain it in the single recovery copy,
+            // but start the selected version with default settings and empty runtime storage.
+            carryRevocations(current,next,addon);
+            current.remove("previous");current.remove("historicalSwitch");current.put("enabled",false);
+            next.put("previous",current);
+            write(addon.id,next);
+        }
+    }
+
+    private static boolean validBackupVersion(JSONObject current,AddonPackage active,AddonPackage backup){
+        return backup.version<active.version || current.optBoolean("historicalSwitch",false)&&backup.version>active.version;
+    }
+
     private static boolean matches(JSONObject row, Entry expected) throws JSONException {
         return expected.revision.equals(row.optString("revision", "")) &&
                 expected.source.equals(row.getString("source")) &&
@@ -342,9 +376,9 @@ public final class AddonStore {
                 if (expected.addon.id.equals(AddonPackage.parse(backup.getString("package")).id) &&
                         AddonSource.publisher(expected.source).equals(AddonSource.publisher(backup.getString("source"))) &&
                         AddonSource.path(expected.source).equals(AddonSource.path(backup.getString("source"))) &&
-                        AddonPackage.parse(backup.getString("package")).version<expected.addon.version) {
+                        validBackupVersion(row,expected.addon,AddonPackage.parse(backup.getString("package")))) {
                     carryRevocations(row,backup,AddonPackage.parse(backup.getString("package")));
-                    backup.put("enabled", false).put("revision", revision()).put("error", "Update failed; restored previous version (disabled). " + reason);
+                    backup.put("enabled", false).put("revision", revision()).put("error", Package failed; restored previous installation (disabled). " + reason);
                     write(expected.addon.id, backup);
                     return;
                 }
@@ -372,7 +406,7 @@ public final class AddonStore {
             JSONObject current=require(id);
             JSONObject old=current.getJSONObject("previous");
             if (!id.equals(AddonPackage.parse(old.getString("package")).id)) throw new JSONException("Invalid backup");
-            if(!AddonSource.publisher(current.getString("source")).equals(AddonSource.publisher(old.getString("source")))||!AddonSource.path(current.getString("source")).equals(AddonSource.path(old.getString("source")))||AddonPackage.parse(old.getString("package")).version>=AddonPackage.parse(current.getString("package")).version)throw new JSONException("Invalid rollback source/version");
+            if(!AddonSource.publisher(current.getString("source")).equals(AddonSource.publisher(old.getString("source")))||!AddonSource.path(current.getString("source")).equals(AddonSource.path(old.getString("source")))||!validBackupVersion(current,AddonPackage.parse(current.getString("package")),AddonPackage.parse(old.getString("package"))))throw new JSONException("Invalid rollback source/version");
             carryRevocations(current,old,AddonPackage.parse(old.getString("package")));
             old.put("enabled", false).put("revision", revision());
             write(id, old);
