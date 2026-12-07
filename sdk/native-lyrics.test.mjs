@@ -9,9 +9,9 @@ const p=validate(readFileSync("examples/native-lyrics/addon.json","utf8"));
 const e={uri:"spotify:track:0000000000000000000001",event:"pageAction",trackChanged:false,actionKey:"inspect",lyricsLine:{source:"spotifyRenderedLyrics",startMs:1000,nextStartMs:3000,positionMs:2000,text:"Synthetic sample line"}};
 const run=(pkg,event,storage={})=>JSON.parse(runInNewContext(mockProgram(pkg,event,storage),{}, {timeout:1000}));
 test("lyrics line is explicit, scoped and synthetic in the mock",()=>{
-    const out=run(p,e);assert.equal(out.storage.text,e.lyricsLine.text);assert.equal(out.storage.start,"1000");assert.deepEqual(out.commands,[]);
-    assert.equal(run(p,{...e,lyricsLine:null},out.storage).storage.text,undefined);
-    assert.equal(run(p,{...e,event:"state",trackChanged:true},out.storage).storage.text,undefined);
+    const out=run(p,e,{text:"legacy value"});assert.equal(out.storage.text,undefined);assert.equal(out.storage.start,"1000");assert.equal(out.storage.position,"2000");assert.equal(out.storage.next,"3000");assert.deepEqual(out.commands,[]);
+    assert.equal(run(p,{...e,lyricsLine:null},out.storage).storage.start,undefined);
+    assert.deepEqual(run(p,{...e,event:"state",trackChanged:true},out.storage).storage,{});
     assert.throws(()=>run({...p,permissions:p.permissions.filter(x=>x!=="lyrics.read")},e));
     assert.match(manifestTypes(JSON.stringify(p)).split("declare const Spotify:")[1],/"currentLine"/);
     assert.doesNotMatch(targetTypes(21),/readonly Lyrics:/);

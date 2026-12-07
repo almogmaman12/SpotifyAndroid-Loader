@@ -3,7 +3,7 @@
   "runtime": "javascript-v22",
   "id": "native-lyrics-test",
   "name": "Native Lyrics Test",
-  "version": 1,
+  "version": 2,
   "permissions": [
     "player.read",
     "ui.pages",
@@ -18,7 +18,7 @@
         {
           "type": "info",
           "label": "Native observation",
-          "text": "Open Spotify’s own lyrics UI for the currently playing local track. Return promptly and inspect. Restricted, unavailable and unsynced lyrics are not exposed."
+          "text": "Open Spotify's own lyrics UI for the current local track, then return promptly. This fixture reports availability and timing only; it never saves words."
         },
         {
           "type": "action",
@@ -29,11 +29,6 @@
           "type": "value",
           "key": "status",
           "label": "Status"
-        },
-        {
-          "type": "value",
-          "key": "text",
-          "label": "Observed line"
         },
         {
           "type": "value",
@@ -53,5 +48,5 @@
       ]
     }
   ],
-  "script": "Spotify.Events.on('pageAction',t=>{\n  const line=Spotify.Lyrics.currentLine();\n  Spotify.Storage.remove('text');Spotify.Storage.remove('start');Spotify.Storage.remove('position');Spotify.Storage.remove('next');\n  if(!line){Spotify.Storage.set('status','Unavailable. Open Spotify’s lyrics for the current local track, then return promptly.');return;}\n  Spotify.Storage.set('status','Recently observed native line; not a lyrics retrieval service.');\n  Spotify.Storage.set('text',line.text);\n  Spotify.Storage.set('start',String(line.startMs));\n  Spotify.Storage.set('position',String(line.positionMs));\n  Spotify.Storage.set('next',line.nextStartMs===null?'Unknown':String(line.nextStartMs));\n});\nSpotify.Events.on('trackChanged',()=>{for(const k of ['text','start','position','next','status'])Spotify.Storage.remove(k);});\n"
+  "script": "const fields=['text','start','position','next','status'];\nconst clear=()=>{for(const key of fields)Spotify.Storage.remove(key);};\nSpotify.Events.on('pageAction',t=>{\n  if(t.actionKey!=='inspect')return;\n  clear();\n  const line=Spotify.Lyrics.currentLine();\n  if(!line){Spotify.Storage.set('status',\"Unavailable. Open Spotify's lyrics for the current local track, then return promptly.\");return;}\n  Spotify.Storage.set('status','Recently observed native line. This fixture stores timing only.');\n  Spotify.Storage.set('start',String(line.startMs));\n  Spotify.Storage.set('position',String(line.positionMs));\n  Spotify.Storage.set('next',line.nextStartMs===null?'Unknown':String(line.nextStartMs));\n});\nSpotify.Events.on('trackChanged',clear);\n"
 }

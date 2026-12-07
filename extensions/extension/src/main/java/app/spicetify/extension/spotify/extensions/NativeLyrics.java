@@ -69,7 +69,7 @@ public final class NativeLyrics {
             for(int i=0;i<starts.length;i++){Object value=get(lines.get(i),"p.vjh0","a");if(!(value instanceof Long))return rejectSample("Unexpected line timing");starts[i]=(Long)value;}
             int index=currentIndex(starts,position);if(index<0)return rejectSample("No safe line for current position");
             Object words=get(lines.get(index),"p.vjh0","b");
-            if(!(words instanceof String)||((String)words).length()>240||((String)words).matches("(?s).*\\p{C}.*"))return null;
+            if(!(words instanceof String)||((String)words).length()>240||((String)words).matches("(?s).*\\p{C}.*"))return rejectSample("Current line text unsupported");
             if(observed!=o||!o.identity.matches(PlayerBridge.lastState())||SystemClock.elapsedRealtime()-o.at>MAX_AGE)return rejectSample("Observation changed or expired");
             JSONObject result=new JSONObject().put("source","spotifyRenderedLyrics").put("startMs",starts[index])
                 .put("nextStartMs",index+1<starts.length?starts[index+1]:JSONObject.NULL).put("positionMs",position).put("text",words);
