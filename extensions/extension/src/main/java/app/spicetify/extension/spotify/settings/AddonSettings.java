@@ -20,6 +20,7 @@ import app.spicetify.extension.spotify.addons.SetupTransfer;
 import app.spicetify.extension.spotify.addons.MarketplacePreferences;
 import app.spicetify.extension.spotify.addons.CatalogCache;
 import app.spicetify.extension.spotify.addons.SandboxAvailability;
+import app.spicetify.extension.spotify.addons.PageShortcuts;
 import app.spicetify.extension.spotify.extensions.AddonRuntime;
 
 final class AddonSettings {
@@ -44,6 +45,7 @@ final class AddonSettings {
         java.util.List<AddonStore.Entry> pageEntries=new java.util.ArrayList<>();
         for(AddonStore.Entry entry:entries)if(store.isCurrent(entry)&&!entry.addon.pages.isEmpty())pageEntries.add(entry);
         if(!pageEntries.isEmpty())AddonUi.actionRow(overview,"Add-on dashboard","Quick access to active add-on pages",v->dashboard(screen,content,store));
+        showPinnedPages(screen,content,store);
         AddonUi.label(content,"Installed");
         if(entries.isEmpty())AddonUi.empty(content,"Start with a clean library","Your installed add-ons will appear here. Browse the marketplace or install a package from GitHub.");
         for(AddonStore.Entry entry:entries){
@@ -74,9 +76,39 @@ final class AddonSettings {
         AddonUi.actionRow(controls,"Reload add-on runtime","Refresh active listeners",v->{AddonRuntime.reload(screen);Toast.makeText(screen,"Runtime reloaded",Toast.LENGTH_SHORT).show();});
     }
 
+    private static void showPinnedPages(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store){
+        PageShortcuts pins=new PageShortcuts(screen);
+        LinearLayout section=SpotifyStyle.column(screen);
+        content.addView(section,new LinearLayout.LayoutParams(-1,-2));
+        String[] rendered={null};
+        Runnable refresh=()->{
+            java.util.List<AddonStore.Entry> active=store.list();
+            StringBuilder stamp=new StringBuilder();
+            for(AddonStore.Entry entry:active)if(store.isCurrent(entry))for(AddonPage model:entry.addon.pages)if(pins.pinned(entry,model))
+                stamp.append(entry.addon.id).append(':').append(entry.revision).append(':').append(entry.dependencyStamp).append(':').append(model.title).append(';');
+            String next=stamp.toString();if(next.equals(rendered[0]))return;rendered[0]=next;
+            section.removeAllViews();
+            if(next.isEmpty())return;
+            AddonUi.label(section,"Pinned pages");
+            LinearLayout card=AddonUi.card(section);
+            for(AddonStore.Entry entry:active)if(store.isCurrent(entry))for(AddonPage model:entry.addon.pages)if(pins.pinned(entry,model))
+                AddonUi.actionRow(card,model.title,entry.addon.name,v->{
+                    if(store.isCurrent(entry))customPage(screen,content,store,entry,model);
+                    else refreshPinned(screen,content);
+                });
+        };
+        bindVisible(section,refresh);refresh.run();
+    }
+    private static void refreshPinned(SpicetifySettingsScreen screen,LinearLayout content){
+        Toast.makeText(screen,"Page no longer active",Toast.LENGTH_SHORT).show();build(screen,content);
+    }
     private static void dashboard(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store){
         page(screen,content,store,"Add-on dashboard");
-        AddonUi.infoRow(content,"Active pages","Local shortcuts inside Add-on Manager. Disabled, blocked and safe-mode add-ons are excluded.");
+        AddonUi.infoRow(content,"Active pages","Pin favorites to the Installed screen, or open an active page. Disabled, blocked and safe-mode add-ons are excluded.");
+        PageShortcuts pins=new PageShortcuts(screen);
+        AddonUi.actionRow(content,"Clear pinned pages","Remove all shortcuts without changing add-ons",v->new AlertDialog.Builder(screen).setTitle("Clear pinned pages?").setNegativeButton("Cancel",null).setPositiveButton("Clear",(d,w)->{
+            try{pins.clear();dashboard(screen,content,store);}catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();}
+        }).show());
         LinearLayout list=SpotifyStyle.column(screen);content.addView(list,new LinearLayout.LayoutParams(-1,-2));
         String[] rendered={null};
         Runnable refresh=()->{
@@ -90,10 +122,13 @@ final class AddonSettings {
             if(active.isEmpty()){AddonUi.empty(list,"No active pages","Enable a compatible add-on first.");return;}
             for(AddonStore.Entry entry:active){
                 LinearLayout card=AddonUi.card(list);AddonUi.infoRow(card,entry.addon.name,"v"+entry.addon.version);
-                for(AddonPage model:entry.addon.pages)AddonUi.actionRow(card,model.title,"Open page",v->{
-                    if(store.isCurrent(entry))customPage(screen,content,store,entry,model);
-                    else{Toast.makeText(screen,"Add-on no longer active",Toast.LENGTH_SHORT).show();dashboard(screen,content,store);}
-                });
+                for(AddonPage model:entry.addon.pages){
+                    AddonUi.actionRow(card,model.title,pins.pinned(entry,model)?"Pinned · Open page":"Open page",v->{
+                        if(store.isCurrent(entry))customPage(screen,content,store,entry,model);
+                        else{Toast.makeText(screen,"Add-on no longer active",Toast.LENGTH_SHORT).show();dashboard(screen,content,store);}
+                    });
+                    if(entry.addon.permissions.contains("ui.pages"))AddonUi.actionRow(card,"Quick panel",model.title,v->quickPanel(screen,content,store,entry,model));
+                }
             }
         };
         bindVisible(list,refresh);refresh.run();
@@ -323,6 +358,16 @@ final class AddonSettings {
 
     private static void customPage(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,AddonStore.Entry entry,AddonPage model){
         page(screen,content,store,entry.addon.name+" · "+model.title);
+        if(store.isCurrent(entry)){
+            PageShortcuts pins=new PageShortcuts(screen);
+            boolean pinned=pins.pinned(entry,model);
+            LinearLayout shortcuts=AddonUi.card(content);
+            AddonUi.actionRow(shortcuts,pinned?"Unpin page":"Pin page","Shortcut on the Installed screen",v->{
+                try{if(!store.isCurrent(entry)){refreshPinned(screen,content);return;}pins.setPinned(entry,model,!pinned);customPage(screen,content,store,entry,model);}
+                catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();}
+            });
+            if(entry.addon.permissions.contains("ui.pages"))AddonUi.actionRow(shortcuts,"Open quick panel","View live values and actions in a bottom sheet",v->quickPanel(screen,content,store,entry,model));
+        }
         LinearLayout form=AddonUi.card(content);
         try{
             org.json.JSONObject data=store.settings(entry);
@@ -337,6 +382,47 @@ final class AddonSettings {
                 }
             }
         }catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();build(screen,content);}
+    }
+
+    /** Host-owned sheet: no custom views, navigation hooks or arbitrary Android access. */
+    private static void quickPanel(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,AddonStore.Entry entry,AddonPage model){
+        if(!store.isCurrent(entry)||!entry.addon.permissions.contains("ui.pages")||!entry.addon.pages.contains(model)){
+            Toast.makeText(screen,"Page unavailable",Toast.LENGTH_SHORT).show();return;
+        }
+        android.app.Dialog sheet=new android.app.Dialog(screen);
+        LinearLayout root=SpotifyStyle.column(screen);
+        root.setBackground(AddonUi.rounded(screen,SpotifyStyle.background(),20));
+        root.setPadding(AddonUi.dp(screen,18),AddonUi.dp(screen,18),AddonUi.dp(screen,18),AddonUi.dp(screen,12));
+        AddonUi.heading(root,model.title,entry.addon.name+" · Quick panel");
+        android.widget.ScrollView scroll=new android.widget.ScrollView(screen);
+        LinearLayout rows=SpotifyStyle.column(screen);scroll.addView(rows);
+        root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        boolean settings=false;
+        for(AddonPage.Row row:model.rows){
+            if("info".equals(row.type))AddonUi.infoRow(rows,row.label,row.text);
+            else if("setting".equals(row.type))settings=true;
+            else dynamicRow(screen,rows,store,entry,row);
+        }
+        if(settings)AddonUi.infoRow(rows,"Settings","Open the full page to edit settings.");
+        AddonUi.actionRow(root,"Open full page","All settings and actions",v->{sheet.dismiss();if(store.isCurrent(entry))customPage(screen,content,store,entry,model);});
+        AddonUi.primary(root,"Close",v->sheet.dismiss());
+        sheet.setContentView(root);
+        android.view.Window window=sheet.getWindow();
+        if(window!=null){
+            window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+            window.setGravity(android.view.Gravity.BOTTOM);
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            window.setDimAmount(0.5f);
+        }
+        sheet.show();
+        if(window!=null)window.setLayout(-1,Math.min(AddonUi.dp(screen,560),Math.round(screen.getResources().getDisplayMetrics().heightPixels*0.72f)));
+        bindVisible(root,()->{if(!store.isCurrent(entry)||!content.isAttachedToWindow())sheet.dismiss();});
+        View.OnAttachStateChangeListener parentListener=new View.OnAttachStateChangeListener(){
+            public void onViewAttachedToWindow(View v){}
+            public void onViewDetachedFromWindow(View v){sheet.dismiss();}
+        };
+        content.addOnAttachStateChangeListener(parentListener);
+        sheet.setOnDismissListener(d->content.removeOnAttachStateChangeListener(parentListener));
     }
 
     private static void dynamicRow(SpicetifySettingsScreen screen,LinearLayout parent,AddonStore store,AddonStore.Entry entry,AddonPage.Row row){

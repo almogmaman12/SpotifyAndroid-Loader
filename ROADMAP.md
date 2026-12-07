@@ -85,8 +85,8 @@ This is the project's living roadmap. All development is on `main`; use small, r
 - [x] Declarative native add-on pages and toggle/text/number/slider/select/color settings.
 - [ ] Now Playing custom buttons and actions with placement limits.
 - [ ] Song, album and playlist context menu integration.
-- [ ] Custom bottom sheets with bounded interactive controls.
-- [ ] Custom navigation pages inside Spotify, with consistent back navigation and lifecycle. **In progress:** active add-on dashboard inside the existing manager, live eligibility checks and page shortcuts; no new Spotify Home ABI hooks.
+- [ ] Custom bottom sheets with bounded interactive controls. **In progress:** host-rendered bottom quick panel for active `ui.pages` contributions with bounded rows/actions, full page link and lifecycle cleanup; device validation pending.
+- [ ] Custom navigation pages inside Spotify, with consistent back navigation and lifecycle. **In progress:** active add-on dashboard inside the existing manager, live eligibility checks, source-bound persistent page pins and quick panels; no new Spotify Home ABI hooks.
 - [ ] Home screen widgets for statistics, shortcuts and recommendations.
 - [ ] Dynamic native UI updates while pages are open; validated data bindings and event handling, no arbitrary Android view or HTML execution. **In progress:** API 7 native value/progress rows and explicit page actions, with bounded local storage bindings and attached-view refresh; device validation pending.
 - [ ] Add-on theme presets compatible with Spotify themes; preview, reset and safe fallback.

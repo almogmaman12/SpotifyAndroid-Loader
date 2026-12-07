@@ -50,3 +50,6 @@ Report each item as PASS, FAIL, NOT AVAILABLE, or NOT TESTED, with details when 
 
 ## Native research
 If private native APIs are still missing, run the local ABI inventory task from [native API research](native-api-research.md). A report is evidence for further analysis, not proof of runtime support. Do not publish the APK. Stable promotion and official catalog listing remain blocked until relevant real-device evidence is recorded.
+
+### Additional UI checks (latest candidate)
+Pin an active dynamic page, return to Installed and verify the shortcut survives restart. Unpin and verify it disappears. Open the quick panel, test values and declared actions, close it, and verify rotation/back navigation. Disabled or blocked pages and safe mode must not expose active shortcuts or commands. The panel is inside the manager, not Spotify's Now Playing or Home screen.
