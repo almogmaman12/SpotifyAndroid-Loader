@@ -155,11 +155,11 @@ final class AddonSettings {
                 if(selected[0]!=0&&!ids[selected[0]].equals(entry.addon.id))continue;
                 try{
                     String history=store.diagnosticHistory(entry);
-                    if(!entry.error.isEmpty())history+="\\nERROR: "+entry.error;
-                    for(String line:history.split("\\n")){
+                    if(!entry.error.isEmpty())history+="\nERROR: "+entry.error;
+                    for(String line:history.split("\n")){
                         if(line.isEmpty()||"No log history".equals(line))continue;
                         String full=entry.addon.name+": "+line;
-                        if(full.toLowerCase(java.util.Locale.ROOT).contains(query)&&text.length()+full.length()<16000)text.append(full).append('\\n');
+                        if(full.toLowerCase(java.util.Locale.ROOT).contains(query)&&text.length()+full.length()<16000)text.append(full).append('\n');
                     }
                 }catch(Exception ignored){}
             }
@@ -562,7 +562,7 @@ final class AddonSettings {
                 new Handler(Looper.getMainLooper()).post(()->{
                     if(!content.isAttachedToWindow()||content.getChildAt(0)!=marker)return;
                     android.widget.ScrollView scroll=new android.widget.ScrollView(screen);
-                    android.widget.TextView text=AddonUi.body(screen,"Historical version (read-only)\\nPermissions: "+permissions(old)+"\\n\\n"+(old.script==null?old.json():old.script));text.setTextIsSelectable(true);scroll.addView(text);
+                    android.widget.TextView text=AddonUi.body(screen,"Historical version (read-only)\nPermissions: "+permissions(old)+"\n\n"+(old.script==null?old.json():old.script));text.setTextIsSelectable(true);scroll.addView(text);
                     new AlertDialog.Builder(screen).setTitle(item.name+" v"+release.version).setView(scroll).setPositiveButton("Close",null).show();
                 });
             }catch(Exception error){new Handler(Looper.getMainLooper()).post(()->Toast.makeText(screen,"History unavailable: "+error.getMessage(),Toast.LENGTH_LONG).show());}
