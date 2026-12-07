@@ -21,11 +21,17 @@ val sharedSources = tasks.register<SharedExtensionSources>("sharedSources") {
     outputDirectory.set(layout.buildDirectory.dir("generated/extension"))
 }
 
+val qaInstance = providers.gradleProperty("loaderQa").orNull
+require(qaInstance == null || qaInstance.matches(Regex("[a-z][a-z0-9]{0,23}"))) {
+    "loaderQa must be a lowercase identifier of one to 24 letters or digits"
+}
+
 android {
     namespace = "app.spicetify.development"
     compileSdk = 36
     defaultConfig {
-        applicationId = "app.spicetify.development"
+        applicationId = if (qaInstance == null) "app.spicetify.development" else "app.spicetify.development.qa.$qaInstance"
+        manifestPlaceholders["loaderDevLabel"] = if (qaInstance == null) "Spicetify Development" else "Spicetify QA ($qaInstance)"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
