@@ -51,4 +51,22 @@ public class NativeAddonSurfacesTest{
         assertNull(ExtensionMenus.playlistItem(album));
         store.setSafeMode(true);assertNull(ExtensionMenus.addonPlaylistItem(album));
     }
+    @Test public void homeDashboardRequiresOptInPinnedPageAndActiveRevision()throws Exception{
+        String source="https://raw.githubusercontent.com/owner/repo/"+"a".repeat(40)+"/addon.json";
+        JSONObject pkg=new JSONObject().put("api",7).put("runtime","javascript-v7").put("id","dashboard-test").put("name","Dashboard test").put("version",1).put("script","void 0;")
+            .put("permissions",new JSONArray().put("player.read").put("ui.pages").put("storage.local"))
+            .put("pages",new JSONArray().put(new JSONObject().put("title","Stats").put("rows",new JSONArray().put(new JSONObject().put("type","value").put("label","Count").put("key","count")))));
+        AddonStore store=new AddonStore(c);store.install(AddonPackage.parse(pkg.toString()),source);store.setEnabled("dashboard-test",true);
+        AddonStore.Entry e=store.list().stream().filter(x->x.addon.id.equals("dashboard-test")).findFirst().get();
+        PageShortcuts pins=new PageShortcuts(c);pins.clear();pins.setPinned(e,e.addon.pages.get(0),true);
+        assertFalse(NativeAddonSurfaces.available(c,"home"));
+        NativeAddonSurfaces.setEnabled(c,true);
+        assertTrue(app.spicetify.extension.spotify.settings.HomePinnedPages.available(c));
+        assertTrue(NativeAddonSurfaces.available(c,"home"));
+        assertFalse(NativeAddonSurfaces.available(c,"nowPlaying"));
+        pins.clear();assertFalse(NativeAddonSurfaces.available(c,"home"));
+        pins.setPinned(e,e.addon.pages.get(0),true);
+        store.setSafeMode(true);assertFalse(NativeAddonSurfaces.available(c,"home"));
+        store.setSafeMode(false);store.setEnabled("dashboard-test",false);assertFalse(NativeAddonSurfaces.available(c,"home"));pins.clear();
+    }
 }

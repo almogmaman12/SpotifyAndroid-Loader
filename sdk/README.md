@@ -125,3 +125,6 @@ After explicit pairing and refreshing a trusted PC draft, choose Watch and run s
 
 ### API 17 album-context actions
 `ui.actions` also accepts `surface: "album"` starting in API 17. This uses the existing shared native list-menu provider only when Spotify supplies an ordinary album URI. `targetUri` is that selected URI, not an inferred current track or album title. Album action choices are distinct from playlist choices; existing Shuffle+ remains unchanged. Actual availability on album screens versus playback-context menus requires device verification. No new arbitrary view hook was added.
+
+### Home pinned dashboard
+Users can pin existing add-on pages and opt in to native shortcuts. The Home Add-ons pill exposes a read-only dashboard of up to twelve active pinned `ui.pages` cards with info, value and progress rows, refreshed while the dialog is open. Settings and actions remain in the manager; there is no additional manifest permission or arbitrary Home widget view. Safe mode, disabling a package, changing its revision or unpinning a shown page closes the dashboard on refresh. Device placement and accessibility require validation.

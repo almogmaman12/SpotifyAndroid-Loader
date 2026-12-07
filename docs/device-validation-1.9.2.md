@@ -104,3 +104,6 @@ Pair and refresh a trusted local package, choose a synthetic event, approve live
 
 ### Album-context action preview
 Install the album-action fixture, enable native shortcuts and check menus on an album page and album playback context. If Add-on actions appears, select the album action and verify the exact selected album URI in its page, even if another track is playing. Confirm ordinary playlist actions do not appear for album targets, Shuffle+ behavior remains unchanged, and disabled/safe-mode packages do not execute. If the album page does not use the shared provider, report NOT AVAILABLE rather than claiming a verified album hook.
+
+### Home pinned dashboard
+Pin a page containing a value and progress row, enable native shortcuts, and open the Add-ons pill from Home. Confirm the dashboard appears even without a declared home action and shows current local values with correct progress. No page actions or settings edits are available there. Disable the package, unpin it, change its revision or enter safe mode; visible dashboard must close and stale shortcuts must not expose data. Verify layout on phone and tablet, scrolling, back dismissal and no continued refresh after closing.

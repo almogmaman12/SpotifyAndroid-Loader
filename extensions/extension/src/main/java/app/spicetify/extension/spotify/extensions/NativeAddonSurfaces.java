@@ -38,7 +38,7 @@ public final class NativeAddonSurfaces {
         return out;
     }
     public static boolean available(Context context,String surface){
-        try{return !choices(context,surface).isEmpty();}catch(Throwable e){return false;}
+        try{return !choices(context,surface).isEmpty()||"home".equals(surface)&&app.spicetify.extension.spotify.settings.HomePinnedPages.available(context);}catch(Throwable e){return false;}
     }
     public static boolean isMenuItem(String[] item){return item!=null&&item.length>=1&&MENU_ID.equals(item[0]);}
     public static String nowPlayingTarget(){
@@ -52,14 +52,18 @@ public final class NativeAddonSurfaces {
                 if(activity==null||activity.isFinishing()||activity.isDestroyed())return;
                 List<Choice> actions=AddonAction.validTarget(surface,target)?choices(activity,surface):new ArrayList<>();
                 boolean includeShuffle=shuffle&&"nowPlaying".equals(surface)&&Extensions.isOn(activity,Extensions.SHUFFLE_PLUS);
+                boolean includePages="home".equals(surface)&&app.spicetify.extension.spotify.settings.HomePinnedPages.available(activity);
+                if(actions.isEmpty()&&includePages){app.spicetify.extension.spotify.settings.HomePinnedPages.show(activity);return;}
                 if(actions.isEmpty()&&!includeShuffle){Toast.makeText(activity,"No active add-on actions",Toast.LENGTH_SHORT).show();return;}
                 List<String> labels=new ArrayList<>();
                 if(includeShuffle)labels.add("Shuffle+");
+                if(includePages)labels.add("Pinned add-on dashboard");
                 for(Choice choice:actions)labels.add(choice.entry.addon.name+" · "+choice.action.label);
                 new AlertDialog.Builder(activity).setTitle("nowPlaying".equals(surface)?"Now Playing actions":"Add-on actions")
                     .setItems(labels.toArray(new String[0]),(d,w)->{
                         if(includeShuffle&&w==0){if(Extensions.isOn(activity,Extensions.SHUFFLE_PLUS))ShufflePlus.shuffleWhatsPlaying(activity);return;}
-                        Choice choice=actions.get(w-(includeShuffle?1:0));
+                        if(includePages&&w==0){app.spicetify.extension.spotify.settings.HomePinnedPages.show(activity);return;}
+                        Choice choice=actions.get(w-(includeShuffle||includePages?1:0));
                         AddonRuntime.surfaceAction(activity,choice.entry,choice.action,target,ok->{
                             if(!ok&&!activity.isFinishing()&&!activity.isDestroyed())Toast.makeText(activity,"Action unavailable or runtime busy",Toast.LENGTH_SHORT).show();
                         });
