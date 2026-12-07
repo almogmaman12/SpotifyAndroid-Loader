@@ -20,6 +20,7 @@ export function validateScenario(raw,pkg){
     if(pkg.api>=7&&has("ui.pages"))allowed.push("pageAction");
     if(pkg.api>=9&&has("events.playback"))allowed.push("mediaChanged");
     if(pkg.api>=11&&has("ui.actions"))allowed.push("surfaceAction");
+    if(pkg.api>=13&&has("native.state")&&has("events.nativeState"))allowed.push("nativeStateChanged");
     const pages=(pkg.pages||[]).flatMap(p=>p.rows).filter(r=>r.type==="action");
     const events=s.events.map(e=>{
         if(!plain(e)||Object.keys(e).some(k=>!fields.has(k))||!allowed.includes(e.event))fail("unknown event or field");

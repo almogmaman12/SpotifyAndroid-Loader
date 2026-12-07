@@ -69,6 +69,7 @@ public final class ScriptDispatcher {
                     if (!current.getAsBoolean()) break;
                     if (!store.isCurrent(entry)) continue;
                     if("startup".equals(event)&&hasStarted(entry))continue;
+                    if("nativeStateChanged".equals(event)&&(entry.addon.api<13||!entry.addon.permissions.contains("events.nativeState")||!entry.addon.permissions.contains("native.state")))continue;
                     long now=android.os.SystemClock.elapsedRealtime();
                     if(!explicit&&RuntimeBudget.exhausted(batch,now)){
                         if(resumeAt==null)resumeAt=identity(entry);

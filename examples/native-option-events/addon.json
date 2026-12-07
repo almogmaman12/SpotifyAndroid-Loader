@@ -1,0 +1,14 @@
+{
+  "api": 13,
+  "runtime": "javascript-v13",
+  "id": "native-option-events-test",
+  "name": "Native Option Events Test",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "native.state",
+    "events.nativeState",
+    "logs.write"
+  ],
+  "script": "Spotify.Events.on('nativeStateChanged',()=>{const s=Spotify.Player.nativeState();Spotify.Logs.info(s?JSON.stringify(s).slice(0,240):'Unavailable');});\n"
+}

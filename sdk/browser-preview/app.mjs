@@ -1,14 +1,14 @@
 const $=id=>document.getElementById(id);
 let pkg=null,storage={},index=0,worker=null,deadline=null,epoch=0;
 const status=s=>$("status").textContent=s;
-const controls=()=>{for(const id of ["track","startup","timer"])$(id).disabled=!pkg||!!worker||(id!=="track"&&pkg.api<5)||(id==="timer"&&!pkg?.permissions.includes("events.timer"));};
+const controls=()=>{for(const id of ["track","startup","timer","nativeStateChanged"])$(id).disabled=!pkg||!!worker||(id!=="track"&&pkg.api<5)||(id==="timer"&&!pkg?.permissions.includes("events.timer"))||(id==="nativeStateChanged"&&(pkg?.api<13||!pkg?.permissions.includes("events.nativeState")||!pkg?.permissions.includes("native.state")));};
 function stop(){epoch++;if(worker)worker.terminate();worker=null;clearTimeout(deadline);controls();}
 function reset(){stop();pkg=null;storage={};index=0;$("page").replaceChildren();$("output").textContent="No event executed.";controls();status("No package loaded.");}
 function parse(){
     const raw=$("manifest").value;
     if(new TextEncoder().encode(raw).length>32768)throw Error("Maximum package size: 32 KiB");
     const p=JSON.parse(raw);
-    if(!Number.isInteger(p.api)||p.api<1||p.api>12||p.runtime!=="javascript-v"+p.api||typeof p.script!=="string"||!p.script.trim()||p.script.length>16000||typeof p.name!=="string"||p.name.length>80||!Array.isArray(p.permissions)||!p.permissions.includes("player.read"))throw Error("Invalid JavaScript package. Use SDK validator for full validation.");
+    if(!Number.isInteger(p.api)||p.api<1||p.api>13||p.runtime!=="javascript-v"+p.api||typeof p.script!=="string"||!p.script.trim()||p.script.length>16000||typeof p.name!=="string"||p.name.length>80||!Array.isArray(p.permissions)||!p.permissions.includes("player.read"))throw Error("Invalid JavaScript package. Use SDK validator for full validation.");
     if(p.pages!==undefined&&(!Array.isArray(p.pages)||p.pages.length>3||p.pages.some(x=>!x||typeof x.title!=="string"||!Array.isArray(x.rows)||x.rows.length>8)))throw Error("Invalid page structure");
     if(p.actions!==undefined&&(!Array.isArray(p.actions)||p.actions.length>4||p.actions.some(x=>!x||typeof x.key!=="string"||typeof x.label!=="string"||!["track","artist","playlist","home","nowPlaying"].includes(x.surface))))throw Error("Invalid surface action");
     if(p.settings!==undefined&&(!Array.isArray(p.settings)||p.settings.length>8))throw Error("Invalid settings");
@@ -56,7 +56,7 @@ function fixture(event,key){
         const action=pkg.actions.find(a=>a.key===key);if(!action)throw Error("Undeclared action");
         track.surface=action.surface;track.targetUri=action.surface==="home"?"":action.surface==="artist"?"spotify:artist:0000000000000000000001":action.surface==="playlist"?track.contextUri:uri;
     }
-    if(pkg.api>=12&&pkg.permissions.includes("native.state"))track.nativeState={source:"spotifyContextPlayer",positionMs:12000,durationMs:180000,playing:true,paused:false,buffering:false,shuffle:true,repeatContext:null,repeatTrack:false};
+    if(pkg.api>=12&&pkg.permissions.includes("native.state"))track.nativeState={source:"spotifyContextPlayer",positionMs:12000,durationMs:180000,playing:event!=="nativeStateChanged",paused:event==="nativeStateChanged",buffering:false,shuffle:true,repeatContext:null,repeatTrack:false};
     if(pkg.api>=12&&pkg.permissions.includes("native.queue")&&event==="pageAction")track.nativeQueue={source:"spotifyContextPlayer",current:uri,revision:"1",next:["spotify:track:0000000000000000000002"],previous:[],nextCount:1,previousCount:0,truncated:false};
     if(pkg.permissions.includes("timeline.read"))track.timeline={positionMs:12000,durationMs:180000,state:"playing",local:true,actions:["pause","resume","previous","seek"],source:"androidMediaSession"};
     if(pkg.permissions.includes("volume.read"))track.volume={current:5,min:0,max:15,fixed:false,scope:"androidMedia"};
@@ -110,6 +110,7 @@ $("trust").addEventListener("change",()=>{if(!$("trust").checked)reset();});
 $("track").addEventListener("click",()=>run("state"));
 $("startup").addEventListener("click",()=>run("startup"));
 $("timer").addEventListener("click",()=>run("timer"));
+$("nativeStateChanged").addEventListener("click",()=>run("nativeStateChanged"));
 
 
 // User-selected file only. No directory access, uploads, background execution or device connection.

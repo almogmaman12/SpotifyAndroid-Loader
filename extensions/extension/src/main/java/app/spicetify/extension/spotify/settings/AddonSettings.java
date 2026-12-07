@@ -1038,6 +1038,7 @@ final class AddonSettings {
             case "library.tracks":return "Read up to 512 playable Liked Songs.";
             case "volume.read":return "Read this Android device’s media volume.";
             case "native.queue":return "Read a bounded Spotify core queue snapshot only on explicit custom-page actions; no editing.";
+            case "events.nativeState":return "Observe best-effort native playback option changes on the same track; no polling or write access.";
             case "native.state":return "Read the observed Spotify core playback position, duration and playback options; missing values remain unknown.";
             case "ui.actions":return "Offer declared user-tapped actions on supported Spotify surfaces. No automatic native commands.";
             case "ui.theme":return "Offer static color palettes for explicit user selection; cannot change themes from JavaScript.";

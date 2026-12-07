@@ -38,6 +38,9 @@ public final class AddonRuntime {
     private static long lastToast = -3000;
     private static long lastSkip = -30000;
     private static long lastTransport=-30000;
+    private static NativePlayerSnapshot lastNativeSnapshot;
+    private static PageActionState lastNativeIdentity;
+    private static long lastNativeEvent=-1000;
     private static final MediaSessionWatch MEDIA_WATCH=new MediaSessionWatch();
     private AddonRuntime() {}
 
@@ -49,6 +52,7 @@ public final class AddonRuntime {
             PlayerBridge.removeStateListener(LISTENER);
             active = new ArrayList<>();
             lastTrack = null; lastContext=null;lastUid=null;
+            lastNativeSnapshot=null;lastNativeIdentity=null;
             cachedPlaylist=null; cachedScan=null; cachedPlaylistUri=null;
             cachedLibrary=null;extendedLibrary=null;likedTracks=null;
             context = app;
@@ -501,7 +505,35 @@ public final class AddonRuntime {
             });
         }catch(Exception e){Log.w("SpotifyAndroid","Media-session event dispatch failed",e);}
     }
+    /** Read-only state events from the existing stream, no polling or command dispatch. */
+    private static void nativeOptions(Esperanto.PlayerState state){
+        PageActionState identity=PageActionState.capture(state);
+        boolean changed=identity!=null&&state.trackUid!=null&&!state.trackUid.isEmpty()
+            &&lastNativeIdentity!=null&&lastNativeIdentity.matches(state)
+            &&NativePlayerSnapshot.optionsChanged(lastNativeSnapshot,state.nativeSnapshot);
+        lastNativeIdentity=identity;
+        lastNativeSnapshot=identity==null?null:state.nativeSnapshot;
+        if(!changed||context==null||!InstalledPatches.extensions())return;
+        long now=SystemClock.elapsedRealtime();
+        if(now-lastNativeEvent<1000)return;
+        try{
+            AddonStore store=new AddonStore(context);
+            List<AddonStore.Entry> entries=new ArrayList<>();
+            for(AddonStore.Entry entry:active)if(entry.addon.api>=13&&entry.addon.permissions.contains("events.nativeState")
+                &&entry.addon.permissions.contains("native.state")&&store.isCurrent(entry))entries.add(entry);
+            if(entries.isEmpty())return;
+            JSONObject event=eventTrack(state,"nativeStateChanged",false,false);
+            long ticket=generation;NativePlayerSnapshot snapshot=state.nativeSnapshot;
+            lastNativeEvent=now;
+            ScriptDispatcher.dispatch(context,entries,event,()->{
+                Esperanto.PlayerState latest=PlayerBridge.lastState();
+                return ticket==generation&&InstalledPatches.extensions()&&identity.matches(latest)
+                    &&NativePlayerSnapshot.sameOptions(snapshot,latest.nativeSnapshot);
+            });
+        }catch(Exception e){Log.w("SpotifyAndroid","Native state event unavailable",e);}
+    }
     private static void onState(Esperanto.PlayerState state) {
+        nativeOptions(state);
         watchMedia(state);
         String uri = state.trackUri;
         if (uri == null || state.advertisement || state.episode || !uri.startsWith("spotify:track:")) {

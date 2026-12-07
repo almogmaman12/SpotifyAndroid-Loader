@@ -49,6 +49,20 @@ final class NativePlayerSnapshot {
             default:r.skip();
         }
     }
+    /** Only known-to-known boolean transitions; no inference from absent protobuf fields. */
+    static boolean optionsChanged(NativePlayerSnapshot a,NativePlayerSnapshot b){
+        return a!=null&&b!=null&&(changed(a.playing,b.playing)||changed(a.paused,b.paused)
+            ||changed(a.buffering,b.buffering)||changed(a.shuffle,b.shuffle)
+            ||changed(a.repeatContext,b.repeatContext)||changed(a.repeatTrack,b.repeatTrack));
+    }
+    private static boolean changed(Boolean a,Boolean b){return a!=null&&b!=null&&!a.equals(b);}
+    /** Exact option equality for cancelling superseded outputs; position changes are irrelevant. */
+    static boolean sameOptions(NativePlayerSnapshot a,NativePlayerSnapshot b){
+        return a==b||a!=null&&b!=null&&java.util.Objects.equals(a.playing,b.playing)
+            &&java.util.Objects.equals(a.paused,b.paused)&&java.util.Objects.equals(a.buffering,b.buffering)
+            &&java.util.Objects.equals(a.shuffle,b.shuffle)&&java.util.Objects.equals(a.repeatContext,b.repeatContext)
+            &&java.util.Objects.equals(a.repeatTrack,b.repeatTrack);
+    }
     private static Object nullable(Object v){return v==null?JSONObject.NULL:v;}
     JSONObject json()throws JSONException{
         if(position==null&&duration==null&&playing==null&&paused==null&&buffering==null&&shuffle==null&&repeatContext==null&&repeatTrack==null)return null;

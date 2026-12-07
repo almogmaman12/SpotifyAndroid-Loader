@@ -11,7 +11,7 @@ const part=(value,start,end)=>{
     if(i<0||j<0)throw Error("Type anchor missing: "+start);return value.slice(i,j);
 };
 function generate(api,manifest){
-    if(!Number.isInteger(api)||api<1||api>12)throw Error("API must be an integer 1–12");
+    if(!Number.isInteger(api)||api<1||api>13)throw Error("API must be an integer 1–13");
     const has=scope=>!manifest||manifest.permissions.includes(scope);
     const track=["readonly uri: string"];
     if(api>=2)track.push("readonly name?: string","readonly artist?: string","readonly album?: string","readonly artistUris?: readonly string[]");
@@ -26,6 +26,7 @@ function generate(api,manifest){
     if(api>=4)events.push("contextChanged");if(api>=5){events.push("startup");if(has("events.timer"))events.push("timer");}
     if(api>=6)events.push("occurrenceChanged");if(api>=7&&has("ui.pages"))events.push("pageAction");if(api>=9&&has("events.playback")){if(has("timeline.read"))events.push("playbackChanged");if(has("queue.read"))events.push("queueChanged");}
     if(api>=11&&has("ui.actions"))events.push("surfaceAction");
+    if(api>=13&&has("events.nativeState")&&has("native.state"))events.push("nativeStateChanged");
     const player=["currentTrack(): SpotifyTrack"];
     if(api>=3)player.push("skipNext(): void");
     if(api>=4)player.push("state(): { readonly track: SpotifyTrack; readonly contextUri: string | null }","playContext(uri: string): void");
