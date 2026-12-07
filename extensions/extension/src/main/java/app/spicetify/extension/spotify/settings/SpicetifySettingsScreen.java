@@ -46,6 +46,7 @@ public final class SpicetifySettingsScreen extends ContextThemeWrapper {
     private boolean root;
     private View restartBar;
     private Runnable pageBack;
+    private Runnable releaseBackCallback;
 
     public static void open(Activity activity) {
         open(activity, null);
@@ -58,6 +59,9 @@ public final class SpicetifySettingsScreen extends ContextThemeWrapper {
         track(activity.getApplication());
         SpicetifySettingsScreen screen = new SpicetifySettingsScreen(activity, page);
         screen.dialog.show();
+        if (PAGE_ADDONS.equals(page) && android.os.Build.VERSION.SDK_INT >= 33) {
+            screen.releaseBackCallback = PredictiveBack.bind(screen.dialog, screen::requestBack);
+        }
         shown.add(screen);
     }
 
@@ -66,6 +70,8 @@ public final class SpicetifySettingsScreen extends ContextThemeWrapper {
         this.activity = activity;
         this.page = page;
         dialog = new Dialog(this, android.R.style.Theme_Material_NoActionBar) {
+            // Legacy path for older Android and hosts not using predictive Back.
+            @android.annotation.SuppressLint("GestureBackNavigation")
             @Override public void onBackPressed() {
                 if (!runPageBack()) super.onBackPressed();
             }
@@ -103,9 +109,13 @@ public final class SpicetifySettingsScreen extends ContextThemeWrapper {
         // The Marketplace's list scrolls on its own.
         dialog.setContentView(SpotifyStyle.screen(dialog, title, content, restartBar,
                 !PAGE_MARKETPLACE.equals(page) && !PAGE_EXTENSIONS.equals(page),
-                () -> { if (!runPageBack()) dialog.cancel(); }));
+                this::requestBack));
         refreshRestartBar();
         dialog.setOnDismissListener(closed -> {
+            if (releaseBackCallback != null) {
+                releaseBackCallback.run();
+                releaseBackCallback = null;
+            }
             shown.remove(this);
             // The page below shows again; refresh it as the activity did when it resumed.
             for (SpicetifySettingsScreen below : shown) below.refresh();
@@ -148,6 +158,20 @@ public final class SpicetifySettingsScreen extends ContextThemeWrapper {
     }
 
     void setPageBack(Runnable action) { pageBack = action; }
+
+    private void requestBack() {
+        if (!runPageBack()) dialog.cancel();
+    }
+
+    @android.annotation.TargetApi(33)
+    private static final class PredictiveBack {
+        static Runnable bind(Dialog dialog, Runnable action) {
+            android.window.OnBackInvokedDispatcher dispatcher = dialog.getOnBackInvokedDispatcher();
+            android.window.OnBackInvokedCallback callback = action::run;
+            dispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback);
+            return () -> dispatcher.unregisterOnBackInvokedCallback(callback);
+        }
+    }
 
     private boolean runPageBack() {
         Runnable action = pageBack;
