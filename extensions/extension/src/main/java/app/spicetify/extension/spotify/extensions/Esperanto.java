@@ -29,6 +29,8 @@ final class Esperanto {
     private static final String BASE62_ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
     private static final int FILTER_ALBUM = 0;
     private static final int FILTER_PLAYLIST = 2;
+    private static final int FILTER_ARTIST = 1;
+    private static final int ENTITY_ARTIST = 3;
     private static final int ENTITY_ALBUM = 2;
     private static final int ENTITY_PLAYLIST = 4;
     private static final int LINK_TYPE_TRACK = 4;
@@ -281,11 +283,15 @@ final class Esperanto {
      */
     static byte[] yourLibraryAll() { return yourLibraryPage(Integer.MAX_VALUE); }
 
-    static byte[] yourLibraryPage(int limit) {
+    static byte[] yourLibraryPage(int limit) { return yourLibraryPage(0,limit,false); }
+
+    static byte[] yourLibraryPage(int offset,int limit,boolean artists) {
         Wire.Writer filters = new Wire.Writer();
-        filters.bytes(1, packedVarints(FILTER_PLAYLIST, FILTER_ALBUM));
+        filters.bytes(1, artists?packedVarints(FILTER_PLAYLIST,FILTER_ALBUM,FILTER_ARTIST):packedVarints(FILTER_PLAYLIST,FILTER_ALBUM));
         Wire.Writer header = new Wire.Writer();
+        if(offset>0)header.varint(11,offset);
         header.varint(12, limit);
+        if(artists)header.bool(18,true);
         header.message(14, filters);
         header.bool(17, true);
         header.bool(25, true);
@@ -409,7 +415,7 @@ final class Esperanto {
         /** Its name and cover in Your Library, for the Home pins picker, or null without one. */
         String name;
         String image;
-        boolean album;
+        boolean album, artist;
         /** A playlist's song count from Your Library, or -1 without one, as for albums and Liked Songs. */
         int trackCount = -1;
     }
@@ -417,6 +423,7 @@ final class Esperanto {
     /** A {@code YourLibraryResponse}: whether it's still loading, and Liked Songs, then each playlist and album once. */
     static final class Library {
         boolean loading;
+        int total=-1, remaining=-1, rows;
         List<LibrarySource> sources = new ArrayList<>();
     }
 
@@ -426,7 +433,9 @@ final class Esperanto {
      * lists their playlists. Liked Songs comes first, once, under {@link #LIKED_SONGS}. A status other
      * than 200 throws with the core's error.
      */
-    static Library parseYourLibrary(byte[] yourLibraryResponse) throws IOException {
+    static Library parseYourLibrary(byte[] yourLibraryResponse) throws IOException { return parseYourLibrary(yourLibraryResponse,false); }
+
+    static Library parseYourLibrary(byte[] yourLibraryResponse,boolean artists) throws IOException {
         Library library = new Library();
         Map<String, LibrarySource> found = new LinkedHashMap<>();
         int statusCode = 0;
@@ -435,11 +444,12 @@ final class Esperanto {
         while (response.next()) {
             switch (response.field()) {
                 case 1:
-                    library.loading = readIsLoading(response.message());
+                    readLibraryHeader(response.message(),library);
                     break;
                 case 2:
                 case 3:
-                    readLibraryEntity(response.message(), found);
+                    library.rows++;
+                    readLibraryEntity(response.message(), found,artists);
                     break;
                 case 98:
                     statusCode = (int) response.varint();
@@ -459,20 +469,19 @@ final class Esperanto {
         return library;
     }
 
-    private static boolean readIsLoading(Wire.Reader header) throws IOException {
-        boolean loading = false;
-        while (header.next()) {
-            if (header.field() == 12) {
-                loading = header.varint() != 0;
-            } else {
-                header.skip();
+    private static void readLibraryHeader(Wire.Reader header,Library library)throws IOException{
+        while(header.next()){
+            switch(header.field()){
+                case 9:library.remaining=(int)header.varint();break;
+                case 12:library.loading=header.varint()!=0;break;
+                case 17:library.total=(int)header.varint();break;
+                default:header.skip();
             }
         }
-        return loading;
     }
 
     /** The case comes from the tag, never the content: a member can be an empty message. */
-    private static void readLibraryEntity(Wire.Reader entity, Map<String, LibrarySource> found) throws IOException {
+    private static void readLibraryEntity(Wire.Reader entity, Map<String, LibrarySource> found,boolean artists) throws IOException {
         LibrarySource source = new LibrarySource();
         int kind = 0;
         while (entity.next()) {
@@ -484,6 +493,9 @@ final class Esperanto {
                     kind = ENTITY_ALBUM;
                     entity.skip();
                     break;
+                case ENTITY_ARTIST:
+                    if(artists)kind=ENTITY_ARTIST;
+                    entity.skip();break;
                 case ENTITY_PLAYLIST:
                     kind = ENTITY_PLAYLIST;
                     source.trackCount = readTrackCount(entity.message());
@@ -494,6 +506,7 @@ final class Esperanto {
         }
         if (kind == 0 || source.uri == null || source.uri.isEmpty() || isLikedSongs(source.uri)) return;
         source.album = kind == ENTITY_ALBUM;
+        source.artist = kind == ENTITY_ARTIST;
         found.putIfAbsent(source.uri, source);
     }
 
