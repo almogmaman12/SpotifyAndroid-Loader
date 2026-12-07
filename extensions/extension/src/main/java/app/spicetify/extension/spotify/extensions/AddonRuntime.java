@@ -202,7 +202,10 @@ public final class AddonRuntime {
         return state!=null&&!state.advertisement&&!state.episode&&uri.equals(state.trackUri);
     }
 
+    private static boolean nativeWriteBusy;
+    private static long lastNativeWrite=-3000;
     public static void requestTransport(Context app,AddonStore.Entry entry,String uri,String uid,String command,java.util.function.BooleanSupplier current){
+        if(NativeWriteRequest.scope(command)!=null){requestNativeWrite(app,entry,uri,uid,command,current);return;}
         PlayerBridge.post(()->{
             try{
                 if(!current.getAsBoolean()||!InstalledPatches.extensions()||!entry.addon.permissions.contains("player.transport")||!new AddonStore(app).isCurrent(entry))return;
@@ -213,6 +216,32 @@ public final class AddonRuntime {
             }catch(Exception e){Log.w("SpotifyAndroid","Transport request refused",e);}
         });
     }
+    private static void requestNativeWrite(Context app,AddonStore.Entry entry,String uri,String uid,String command,java.util.function.BooleanSupplier current){
+        PlayerBridge.post(()->{
+            try{
+                String scope=NativeWriteRequest.scope(command);
+                if(scope==null||entry.addon.api<14||!entry.addon.permissions.contains("ui.pages")||!entry.addon.permissions.contains(scope)
+                    ||!current.getAsBoolean()||!InstalledPatches.extensions()||!new AddonStore(app).isCurrent(entry))return;
+                Esperanto.PlayerState state=PlayerBridge.lastState();long now=SystemClock.elapsedRealtime();
+                if(state==null||state.advertisement||state.episode||uid.isEmpty()||!uid.equals(bounded(state.trackUid))
+                    ||!uri.equals(state.trackUri)||nativeWriteBusy||now-lastNativeWrite<3000||!MediaSessionBridge.local(app,uri))return;
+                NativeWriteRequest request=NativeWriteRequest.build(command);
+                if(!current.getAsBoolean())return;
+                nativeWriteBusy=true;lastNativeWrite=now;
+                try{
+                    PlayerBridge.callBounded(Esperanto.CONTEXT_PLAYER,request.method,request.body,new PlayerBridge.Result(){
+                        public void done(byte[] body){
+                            nativeWriteBusy=false;
+                            try{if(Esperanto.parseResult(body)!=Esperanto.OK)Log.w("SpotifyAndroid","Native request refused by Spotify");}
+                            catch(Exception e){Log.w("SpotifyAndroid","Native request response unavailable",e);}
+                        }
+                        public void failed(String reason){nativeWriteBusy=false;Log.w("SpotifyAndroid","Native request failed or timed out");}
+                    });
+                }catch(RuntimeException e){nativeWriteBusy=false;throw e;}
+            }catch(Exception e){Log.w("SpotifyAndroid","Native write request rejected",e);}
+        });
+    }
+
     private static void attachSession(Context app,List<AddonStore.Entry> scripts,JSONObject track){
         boolean timeline=scripts.stream().anyMatch(e->e.addon.api>=8&&e.addon.permissions.contains("timeline.read"));
         boolean queue=scripts.stream().anyMatch(e->e.addon.api>=8&&e.addon.permissions.contains("queue.read"));

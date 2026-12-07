@@ -1,0 +1,71 @@
+{
+  "api": 14,
+  "runtime": "javascript-v14",
+  "id": "native-write-test",
+  "name": "Native Write Test",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "ui.pages",
+    "native.options.write",
+    "native.queue.add"
+  ],
+  "pages": [
+    {
+      "title": "Native options",
+      "rows": [
+        {
+          "type": "info",
+          "label": "Explicit local requests",
+          "text": "Each action requests one change. Spotify may refuse. Check the actual player after each tap."
+        },
+        {
+          "type": "action",
+          "key": "shuffleOn",
+          "label": "Request shuffle on"
+        },
+        {
+          "type": "action",
+          "key": "shuffleOff",
+          "label": "Request shuffle off"
+        },
+        {
+          "type": "action",
+          "key": "repeatTrackOn",
+          "label": "Request repeat track on"
+        },
+        {
+          "type": "action",
+          "key": "repeatTrackOff",
+          "label": "Request repeat track off"
+        },
+        {
+          "type": "action",
+          "key": "repeatContextOn",
+          "label": "Request repeat context on"
+        },
+        {
+          "type": "action",
+          "key": "repeatContextOff",
+          "label": "Request repeat context off"
+        }
+      ]
+    },
+    {
+      "title": "Native queue append",
+      "rows": [
+        {
+          "type": "info",
+          "label": "Queue test",
+          "text": "Adds the current track once to the local queue if Spotify accepts. Remove it using the normal Spotify UI after testing."
+        },
+        {
+          "type": "action",
+          "key": "addCurrent",
+          "label": "Request add current track to queue"
+        }
+      ]
+    }
+  ],
+  "script": "Spotify.Events.on('pageAction',t=>{\n  if(t.actionKey==='shuffleOn')Spotify.Player.setShuffle(true);\n  else if(t.actionKey==='shuffleOff')Spotify.Player.setShuffle(false);\n  else if(t.actionKey==='repeatTrackOn')Spotify.Player.setRepeatTrack(true);\n  else if(t.actionKey==='repeatTrackOff')Spotify.Player.setRepeatTrack(false);\n  else if(t.actionKey==='repeatContextOn')Spotify.Player.setRepeatContext(true);\n  else if(t.actionKey==='repeatContextOff')Spotify.Player.setRepeatContext(false);\n  else if(t.actionKey==='addCurrent')Spotify.Queue.add(t.uri);\n});\n"
+}

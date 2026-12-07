@@ -1,0 +1,21 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {runInNewContext} from "node:vm";
+import {validate} from "./validate-addon.mjs";
+import {mockProgram} from "./mock-program.mjs";
+const p=validate(readFileSync("examples/native-write/addon.json","utf8"));
+const uri="spotify:track:0000000000000000000001",event={uri,event:"pageAction",trackChanged:false};
+const run=(pkg,e)=>JSON.parse(runInNewContext(mockProgram(pkg,e,{}),{}, {timeout:1000}));
+test("native writes are explicit, scoped, and bounded requests only",()=>{
+    assert.deepEqual(run(p,{...event,actionKey:"shuffleOff"}).commands,[["transport","shuffle:false"]]);
+    assert.deepEqual(run(p,{...event,actionKey:"repeatContextOn"}).commands,[["transport","repeatContext:true"]]);
+    assert.deepEqual(run(p,{...event,actionKey:"addCurrent"}).commands,[["transport","queueAdd:"+uri]]);
+    assert.deepEqual(run(p,{...event,event:"state",actionKey:"addCurrent"}).commands,[]);
+    assert.throws(()=>run({...p,permissions:p.permissions.filter(x=>x!=="native.queue.add")},{...event,actionKey:"addCurrent"}));
+    assert.throws(()=>run({...p,script:"Spotify.Player.setShuffle(true);"},{...event,event:"state"}),/Explicit page action/);
+    assert.throws(()=>run({...p,script:"Spotify.Queue.add('spotify:album:0000000000000000000001');"},event),/Invalid native request/);
+    assert.throws(()=>run({...p,script:"Spotify.Player.setShuffle(true);Spotify.Queue.add('"+uri+"');"},event),/One native command/);
+    assert.throws(()=>validate(JSON.stringify({...p,api:13,runtime:"javascript-v13"})));
+    assert.throws(()=>validate(JSON.stringify({...p,permissions:p.permissions.filter(x=>x!=="ui.pages")})));
+});

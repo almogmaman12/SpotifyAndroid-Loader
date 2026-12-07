@@ -171,6 +171,12 @@ public final class PlayerBridge {
         send("POST", "sp://esperanto/" + service + "/" + method, body, result);
     }
 
+    /** Bounded single request; no retry on timeout because a write may already have happened. */
+    static void callBounded(String service,String method,byte[] body,Result result){
+        Call call=send("POST","sp://esperanto/"+service+"/"+method,body,result);
+        if(call!=null)postDelayed(()->call.fail("native request timeout"),5000);
+    }
+
     /** A plain cosmos GET, such as {@code sp://auth/v2/token?renew=0}. */
     static void get(String uri, Result result) {
         send("GET", uri, new byte[0], result);

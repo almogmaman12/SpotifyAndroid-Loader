@@ -2,12 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {targetTypes,manifestTypes} from "./target-types.mjs";
 test("each API exposes only its versioned methods and namespaces",()=>{
-    for(let api=1;api<=13;api++){
+    for(let api=1;api<=14;api++){
         const types=targetTypes(api);
-        for(const [feature,min] of [["readonly Storage:",2],["skipNext()",3],["readonly Playlists:",4],["page(offset",5],["readonly Library:",5],["extended()",6],["readonly Volume:",6],['"pageAction"',7],["timeline()",8],["readonly Queue:",8],['"queueChanged"',9],['"surfaceAction"',11],["nativeState()",12],["nativeSnapshot()",12],['"nativeStateChanged"',13]])
+        for(const [feature,min] of [["readonly Storage:",2],["skipNext()",3],["readonly Playlists:",4],["page(offset",5],["readonly Library:",5],["extended()",6],["readonly Volume:",6],['"pageAction"',7],["timeline()",8],["readonly Queue:",8],['"queueChanged"',9],['"surfaceAction"',11],["nativeState()",12],["nativeSnapshot()",12],['"nativeStateChanged"',13],["setShuffle(",14],["add(uri:",14]])
             assert.equal(types.includes(feature),api>=min,feature+" at API "+api);
     }
-    assert.throws(()=>targetTypes(14));assert.throws(()=>targetTypes(0));assert.throws(()=>targetTypes(2.5));
+    assert.throws(()=>targetTypes(15));assert.throws(()=>targetTypes(0));assert.throws(()=>targetTypes(2.5));
 });
 
 const packageFor=(permissions,extra={})=>JSON.stringify({api:11,runtime:"javascript-v11",id:"scope-test",name:"Scope Test",version:1,permissions:["player.read",...permissions],script:"void 0;",...extra});
@@ -30,4 +30,13 @@ test("native state event requires its separate API 13 scope",()=>{
     assert.match(build(["native.state","events.nativeState"]),/"nativeStateChanged"/);
     assert.throws(()=>build(["events.nativeState"]));
     assert.throws(()=>manifestTypes(packageFor(["native.state","events.nativeState"],{api:12,runtime:"javascript-v12"})));
+});
+
+test("API 14 write scopes are distinct and require ui.pages",()=>{
+    const build=permissions=>manifestTypes(packageFor(permissions,{api:14,runtime:"javascript-v14"})).split("declare const Spotify:")[1];
+    assert.match(build(["ui.pages","native.options.write"]),/"setShuffle"/);
+    assert.doesNotMatch(build(["ui.pages","native.options.write"]),/"add"/);
+    assert.match(build(["ui.pages","native.queue.add"]),/"add"/);
+    assert.doesNotMatch(build(["ui.pages","native.queue.add"]),/"setShuffle"/);
+    assert.throws(()=>build(["native.queue.add"]));
 });

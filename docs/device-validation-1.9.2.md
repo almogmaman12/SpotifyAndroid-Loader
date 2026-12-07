@@ -77,3 +77,6 @@ Install the native-option-events development fixture from the candidate commit. 
 
 ### Runtime diagnostics
 Run several add-on actions, open Developer tools and inspect elapsed and host worker CPU timing. Review and copy the privacy-safe diagnostics report. Verify it contains no source URLs, song names, package names/IDs, scripts, logs or stored settings. Reset counters and confirm the aggregate report resets. Do not treat host CPU timing as isolated JavaScript CPU or memory use.
+
+### API 14 / bundle 1.9.7 native write requests
+Install the native-write development fixture from the exact tested candidate commit. Use a disposable local playback queue. Explicitly request shuffle on/off and each repeat flag on/off with at least three seconds between actions; verify the actual Spotify UI (not the action acknowledgement). Append the current track once and verify one new queue entry; remove it using Spotify's normal UI. Check that remote playback, missing/ambiguous session, stale occurrence, disabled add-on, revoked permission or safe mode do not send a request. Test Spotify refusal, timeout/no retry and the unchanged normal playback controls. Record PASS/FAIL/NOT AVAILABLE; the fixture and mock do not guarantee that the target accepts the commands.

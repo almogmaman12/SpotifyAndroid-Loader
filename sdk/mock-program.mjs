@@ -39,6 +39,17 @@ return `(function(){'use strict';
     if(api<6){delete sdk.Volume;if(sdk.Library){delete sdk.Library.extended;delete sdk.Library.likedSongs;}}
     if(api<8){delete sdk.Queue;for(const k of ["timeline","pause","resume","previous","seek"])delete sdk.Player[k];}
     if(api>=12){sdk.Player.nativeState=guard("native.state",()=>track.nativeState||null);sdk.Queue.nativeSnapshot=guard("native.queue",()=>track.nativeQueue||null);}
+    if(api>=14){
+        const request=(key,v)=>{
+            if(sample.event!=="pageAction")throw Error("Explicit page action required");
+            if(key==="queueAdd"?typeof v!=="string"||!/^spotify:track:[A-Za-z0-9]{22}$/.test(v):typeof v!=="boolean")throw Error("Invalid native request");
+            commands.push(["transport",key+":"+v]);
+        };
+        sdk.Player.setShuffle=guard("native.options.write",v=>request("shuffle",v));
+        sdk.Player.setRepeatContext=guard("native.options.write",v=>request("repeatContext",v));
+        sdk.Player.setRepeatTrack=guard("native.options.write",v=>request("repeatTrack",v));
+        sdk.Queue.add=guard("native.queue.add",v=>request("queueAdd",v));
+    }
     const Spotify=freeze(sdk);
     (function(Spotify){'use strict';\n${p.script}\n})(Spotify);
     for(const [e,fn] of listeners)if(e==='trackChanged'?sample.trackChanged!==false:e==='contextChanged'?track.contextChanged===true:e==='occurrenceChanged'?track.occurrenceChanged===true:e==='playbackChanged'?sample.event==='mediaChanged'&&track.playbackChanged===true:e==='queueChanged'?sample.event==='mediaChanged'&&track.queueChanged===true:e===sample.event)fn(track);

@@ -77,6 +77,9 @@ internal val esperantoFieldNumbers = mapOf(
     "Lcom/spotify/player/esperanto/proto/EsContextPlayerOptions\$ContextPlayerOptionOverrides;" to
         mapOf("SHUFFLING_CONTEXT" to 1),
     "Lcom/spotify/player/esperanto/proto/EsOptional\$OptionalBoolean;" to mapOf("VALUE" to 1),
+    "Lcom/spotify/player/esperanto/proto/EsSetOptions\$SetOptionsRequest;" to mapOf("REPEATING_TRACK" to 1, "REPEATING_CONTEXT" to 2, "SHUFFLING_CONTEXT" to 3, "OPTIONS" to 4),
+    "Lcom/spotify/player/esperanto/proto/EsAddToQueueRequest\$AddToQueueRequest;" to mapOf("TRACK" to 1, "OPTIONS" to 2),
+    "Lcom/spotify/player/esperanto/proto/EsCommandOptions\$CommandOptions;" to mapOf("ONLY_FOR_LOCAL_DEVICE" to 2),
     "Lspotify/playlist/esperanto/proto/PlaylistGetRequest;" to mapOf("URI" to 1, "QUERY" to 2, "POLICY" to 3),
     "Lspotify/playlist/esperanto/proto/PlaylistQuery;" to
         mapOf("BOOL_PREDICATES" to 1, "RANGE" to 4, "SHOW_UNAVAILABLE" to 8),

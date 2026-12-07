@@ -11,7 +11,7 @@ const part=(value,start,end)=>{
     if(i<0||j<0)throw Error("Type anchor missing: "+start);return value.slice(i,j);
 };
 function generate(api,manifest){
-    if(!Number.isInteger(api)||api<1||api>13)throw Error("API must be an integer 1–13");
+    if(!Number.isInteger(api)||api<1||api>14)throw Error("API must be an integer 1–14");
     const has=scope=>!manifest||manifest.permissions.includes(scope);
     const track=["readonly uri: string"];
     if(api>=2)track.push("readonly name?: string","readonly artist?: string","readonly album?: string","readonly artistUris?: readonly string[]");
@@ -31,7 +31,8 @@ function generate(api,manifest){
     if(api>=3)player.push("skipNext(): void");
     if(api>=4)player.push("state(): { readonly track: SpotifyTrack; readonly contextUri: string | null }","playContext(uri: string): void");
     if(api>=8)player.push(part(line("Player"),"timeline():","; nativeState():").trim());
-    if(api>=12)player.push(part(line("Player"),"nativeState():"," };").trim());
+    if(api>=12)player.push(part(line("Player"),"nativeState():","; setShuffle(").trim());
+    if(api>=14)player.push(part(line("Player"),"setShuffle("," };").trim());
     const members=["readonly Events: { on(event: "+events.map(JSON.stringify).join(" | ")+", handler: (track: SpotifyTrack) => void): void };","readonly Player: { "+player.join("; ")+" };",line("Notifications")];
     if(api>=2)members.push(line("Storage"),line("Logs"));
     if(api>=3)members.push(line("Settings"));
@@ -46,7 +47,7 @@ function generate(api,manifest){
         members.push(declaration);
     }
     if(api>=6)members.push(line("Volume"));
-    if(api>=8)members.push(api>=12?line("Queue"):part(line("Queue"),"readonly Queue:","; nativeSnapshot():")+" };");
+    if(api>=8)members.push(api>=14?line("Queue"):api>=12?part(line("Queue"),"readonly Queue:","; add(")+" };":part(line("Queue"),"readonly Queue:","; nativeSnapshot():")+" };");
     const header="// Generated for javascript-v"+api+". Permissions remain separately enforced at runtime.\ninterface SpotifyTrack { "+track.join("; ")+"; }\n";
     const body=members.join("\n    ");
     if(!manifest)return header+"declare const Spotify: {\n    "+body+"\n};\n";
@@ -61,6 +62,7 @@ function generate(api,manifest){
     if(api>=8&&has("timeline.read"))methods.push("timeline");
     if(api>=8&&has("player.transport"))methods.push("pause","resume","previous","seek");
     if(api>=12&&has("native.state"))methods.push("nativeState");
+    if(api>=14&&has("native.options.write"))methods.push("setShuffle","setRepeatContext","setRepeatTrack");
     pick("Player",methods);
     if(has("notifications.show"))pick("Notifications",["toast"]);
     if(api>=2&&has("storage.local"))pick("Storage",["get","set","remove"]);
@@ -74,7 +76,7 @@ function generate(api,manifest){
         pick("Library",library);
     }
     if(api>=6)pick("Volume",[...(has("volume.read")?["get"]:[]),...(has("volume.write")?["set"]:[])]);
-    if(api>=8)pick("Queue",[...(has("queue.read")?["snapshot"]:[]),...(api>=12&&has("native.queue")?["nativeSnapshot"]:[])]);
+    if(api>=8)pick("Queue",[...(has("queue.read")?["snapshot"]:[]),...(api>=12&&has("native.queue")?["nativeSnapshot"]:[]),...(api>=14&&has("native.queue.add")?["add"]:[])]);
     return "// Manifest-scoped capabilities; re-generate after changing API or permissions.\n"+header+"interface SpotifyCapabilityTypes {\n    "+body+"\n}\ndeclare const Spotify: {\n    "+visible.join("\n    ")+"\n};\n";
 }
 export function targetTypes(api){return generate(api,null);}

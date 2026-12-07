@@ -91,6 +91,11 @@ final class MediaSessionBridge {
         return out;
     }
     private static String bounded(CharSequence s){if(s==null)return "";String t=s.toString();return t.substring(0,Math.min(t.length(),160));}
+    static boolean local(Context app,String uri){
+        MediaController c=find(app,uri);if(c==null)return false;
+        MediaController.PlaybackInfo info=c.getPlaybackInfo();
+        return info!=null&&info.getPlaybackType()==MediaController.PlaybackInfo.PLAYBACK_TYPE_LOCAL&&matches(uri,c.getMetadata());
+    }
     static boolean transport(Context app,String uri,String command){
         MediaController c=find(app,uri);if(c==null)return false;
         MediaMetadata m=c.getMetadata();PlaybackState s=c.getPlaybackState();MediaController.PlaybackInfo info=c.getPlaybackInfo();
