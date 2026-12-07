@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>API reference | SpotifyAndroid Loader</title><link rel="stylesheet" href="site.css"></head>
+<body><header><nav><a href="index.html">Home</a><a href="#versions">Versions</a><a href="#permissions">Permissions</a><a href="#example">Example</a></nav><p class="eyebrow">DEVELOPER DOCUMENTATION</p><h1>Build a native add-on.</h1><p class="intro">Versioned JavaScript APIs with explicit permissions and bounded execution. API 6–9 are development previews, not fully device-validated capabilities.</p></header>
+<main><section id="versions"><h2>API versions</h2><div class="tablewrap"><table><thead><tr><th>API</th><th>Capabilities</th></tr></thead><tbody>
+<tr><td>1</td><td>Track-change notification rules or JavaScript.</td></tr>
+<tr><td>2</td><td>Local string storage, logs and optional notifications.</td></tr>
+<tr><td>3</td><td>Settings and skip-next requests.</td></tr>
+<tr><td>4</td><td>Playlist snapshot, context events, play-context requests and static native pages.</td></tr>
+<tr><td>5</td><td>Bounded playlist scan and page reads, library snapshot, startup and opt-in one-minute timer.</td></tr>
+<tr><td>6</td><td>Extended library, Liked Songs, repeated occurrence events and local Android media volume.</td></tr>
+<tr><td>7</td><td>Dynamic page values, progress and user-tapped actions.</td></tr>
+<tr><td>8</td><td>Matched media-session timeline, published queue and explicit local transport requests.</td></tr>
+<tr><td>9</td><td>Same-repository dependencies, observed playback and queue change events.</td></tr>
+</tbody></table></div><p>Use the lowest API version that supports your features. The complete method signatures and event types are in the <a href="https://github.com/almogmaman12/SpotifyAndroid-Loader/blob/main/sdk/index.d.ts">TypeScript declarations</a>. Session capabilities may return null. No queue editing, synchronized lyrics, or exact shuffle/repeat APIs are claimed.</p></section>
+<section id="permissions"><h2>Permission reference</h2><div class="tablewrap"><table><thead><tr><th>Scope</th><th>Minimum API</th><th>Access</th></tr></thead><tbody>
+<tr><td>player.read</td><td>1</td><td>Required track metadata.</td></tr>
+<tr><td>notifications.show</td><td>1</td><td>Bounded local toast notifications; required in API 1.</td></tr>
+<tr><td>storage.local</td><td>2</td><td>Own package string storage: 32 keys, 8 KiB encoded JSON, 512 characters per value.</td></tr>
+<tr><td>logs.write</td><td>2</td><td>Local diagnostic messages.</td></tr>
+<tr><td>player.skip</td><td>3</td><td>Rate-limited skip-next request on a state event.</td></tr>
+<tr><td>player.play</td><td>4</td><td>Validated playlist or album context request.</td></tr>
+<tr><td>playlist.read</td><td>4</td><td>Bounded current playlist snapshot; API 5 adds paging.</td></tr>
+<tr><td>library.read</td><td>5</td><td>Bounded library snapshot; API 6 adds extended library.</td></tr>
+<tr><td>events.timer</td><td>5</td><td>Best-effort timer while active.</td></tr>
+<tr><td>library.tracks</td><td>6</td><td>Bounded saved-track snapshot.</td></tr>
+<tr><td>volume.read</td><td>6</td><td>Android media volume.</td></tr>
+<tr><td>volume.write</td><td>6</td><td>Rate-limited local media-volume request.</td></tr>
+<tr><td>ui.pages</td><td>7</td><td>Dynamic native pages and explicit action events.</td></tr>
+<tr><td>timeline.read</td><td>8</td><td>Matching Android media-session timeline.</td></tr>
+<tr><td>queue.read</td><td>8</td><td>Matching session's published queue, up to 64 entries.</td></tr>
+<tr><td>player.transport</td><td>8</td><td>Requires ui.pages. Pause, resume, previous or seek only on explicit user action, if supported by the local session.</td></tr>
+<tr><td>events.playback</td><td>9</td><td>Requires timeline.read or queue.read. Observed state or published queue changes; coalesced, best effort.</td></tr>
+</tbody></table></div></section>
+<section id="example"><h2>Example: local counter</h2><pre>{
+  "api": 2,
+  "runtime": "javascript-v2",
+  "id": "counter",
+  "name": "Counter",
+  "version": 1,
+  "permissions": ["player.read", "storage.local", "logs.write"],
+  "script": "Spotify.Events.on('trackChanged', () =&gt; { const n = Number(Spotify.Storage.get('count') || '0') + 1; Spotify.Storage.set('count', String(n)); Spotify.Logs.info(String(n)); });"
+}</pre><p>Use the <a href="https://github.com/almogmaman12/SpotifyAndroid-Loader/blob/main/sdk/README.md">SDK guide</a> to scaffold, validate and preview your package. The Android evaluator remains authoritative. All installs and updates require explicit review, and installed packages start disabled.</p><h3>Runtime limits and migration</h3><p>Use bounded synchronous callbacks. Each event has a fresh isolate; only validated output crosses the native boundary. There is no network or unrestricted native access. Events can be dropped when the worker is busy. Never assume an action was executed just because the script requested it. Keep IDs and package paths stable, increment versions, review changed permissions and test older package data before release.</p><p><a href="https://github.com/almogmaman12/SpotifyAndroid-Loader/blob/main/docs/submissions.md">Submit a package</a> · <a href="https://github.com/almogmaman12/SpotifyAndroid-Loader/blob/main/docs/device-validation-1.9.2.md">Device test plan</a></p></section>
+</main><footer>Unofficial community project. API preview and device validation status are tracked in the repository.</footer></body></html>

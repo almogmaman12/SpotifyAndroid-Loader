@@ -104,7 +104,7 @@ This is the project's living roadmap. All development is on `main`; use small, r
 - [ ] JavaScript console with real-time local logs/errors and filtering; no unrestricted eval into Spotify. **In progress:** native attached-view log console with per-add-on and search filters; no remote console or eval.
 - [ ] Add-on profiler for execution duration, memory/resource usage where measurable, failures and dropped events. **In progress:** local per-package elapsed timing, failure counts and busy-worker drop counter; memory/CPU sampling pending.
 - [ ] Add-on templates and scaffolding CLI with example manifests, validation and tests. **In progress:** counter/notifier/library templates, basic validation and Node regression tests added.
-- [ ] API documentation website with complete reference, migration guide, permissions and examples.
+- [ ] API documentation website with complete reference, migration guide, permissions and examples. **In progress:** static API 1–9 version/permission reference, example and migration notes, links to detailed SDK; deployment and exhaustive method documentation pending.
 - [ ] Browser-based emulator for supported add-on APIs, fixtures and native UI approximations; clearly distinguish simulated from device behavior. **In progress:** loopback-only browser preview, trusted local scripts, mock events, local storage and native page approximations; full parity and device validation remain outstanding.
 - [ ] Developer test harness with deterministic event replay and sandbox/output validation. **In progress:** explicit trusted-local-only Node simulation; Android sandbox equivalence and output validation remain outstanding.
 
@@ -150,7 +150,7 @@ Add-on signing and unattended discovery/installation have been retired. The sign
 
 ## 0.13 — project and release infrastructure
 
-- [ ] Public project website with real screenshots, installation guide, changelog and roadmap. **In progress:** static responsive documentation website source in docs/index.html; no deployment or fabricated screenshots.
+- [ ] Public project website with real screenshots, installation guide, changelog and roadmap. **In progress:** static responsive homepage, API/permission reference, allowlisted site build and manual GitHub Pages workflow; deployment requires repository Pages configuration and a successful workflow run. No fabricated screenshots.
 - [ ] Dedicated add-on repository separate from the loader; plan migration without breaking current source URLs or trust.
 - [ ] Automated marketplace submission checks: schema, package hashes, permissions, compatibility, size limits, review and provenance. **In progress:** production-only paths, exact version/hash-bound device attestation, required permission justifications and license metadata, SDK native settings validation, CI release gate. Human review and actual device evidence still required.
 - [ ] Stable, beta and developer release channels with explicit opt-in and separate manifests; stable users never receive beta builds implicitly. **In progress:** explicit beta/developer publication and monotonic stable promotion of the identical tested beta asset with maintainer validation evidence; legacy preview URLs preserved. Workflows not yet dispatched.

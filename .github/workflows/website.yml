@@ -1,0 +1,36 @@
+name: Deploy project website
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: project-website
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'almogmaman12/SpotifyAndroid-Loader' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/configure-pages@v5
+      - name: Validate and build allowlisted public pages
+        run: |
+          python3 scripts/test-build-site.py
+          python3 scripts/build-site.py
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy static website
+        id: deployment
+        uses: actions/deploy-pages@v4
