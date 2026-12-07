@@ -64,12 +64,13 @@ public final class AddonPackage {
                 throw new JSONException("Invalid permission");
         }
         if (!scopes.contains("player.read") || (api == 1 && (scopes.size() != 2 || !scopes.contains("notifications.show"))) ||
-                !java.util.Arrays.asList("player.read", "notifications.show", "storage.local", "logs.write", "player.skip", "player.play", "playlist.read", "library.read", "events.timer", "library.tracks", "volume.read", "volume.write", "ui.pages", "timeline.read", "queue.read", "player.transport", "events.playback", "ui.theme", "ui.actions", "native.state").containsAll(scopes) ||
+                !java.util.Arrays.asList("player.read", "notifications.show", "storage.local", "logs.write", "player.skip", "player.play", "playlist.read", "library.read", "events.timer", "library.tracks", "volume.read", "volume.write", "ui.pages", "timeline.read", "queue.read", "player.transport", "events.playback", "ui.theme", "ui.actions", "native.state", "native.queue").containsAll(scopes) ||
                 (api < 3 && scopes.contains("player.skip")) || (api < 4 && (scopes.contains("player.play") || scopes.contains("playlist.read"))) ||
                 (api < 5 && (scopes.contains("library.read") || scopes.contains("events.timer"))) ||
                 (api < 6 && (scopes.contains("library.tracks") || scopes.contains("volume.read") || scopes.contains("volume.write"))) || (api<7 && scopes.contains("ui.pages")) || (api<8 && (scopes.contains("timeline.read")||scopes.contains("queue.read")||scopes.contains("player.transport"))) || (scopes.contains("player.transport")&&!scopes.contains("ui.pages")) || (scopes.contains("events.playback")&&(api<9||!scopes.contains("timeline.read")&&!scopes.contains("queue.read"))))
             throw new JSONException("Invalid permissions for API " + api);
-        if(api<12&&scopes.contains("native.state"))throw new JSONException("Native state requires API 12");
+        if(api<12&&(scopes.contains("native.state")||scopes.contains("native.queue")))throw new JSONException("Native state requires API 12");
+        if(scopes.contains("native.queue")&&!scopes.contains("ui.pages"))throw new JSONException("Native queue requires ui.pages");
         if(scopes.contains("ui.theme")!=(api>=10&&obj.has("themes")))throw new JSONException("Theme contributions require API 10 and ui.theme");
         java.util.List<AddonTheme> themes=api>=10&&obj.has("themes")?AddonTheme.parse(obj.getJSONArray("themes")):java.util.Collections.emptyList();
         if(scopes.contains("ui.actions")!=(api>=11&&obj.has("actions")))throw new JSONException("Surface actions require API 11 and ui.actions");

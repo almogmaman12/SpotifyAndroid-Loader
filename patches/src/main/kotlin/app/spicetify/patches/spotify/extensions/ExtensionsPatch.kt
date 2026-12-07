@@ -60,6 +60,7 @@ internal val esperantoFieldNumbers = mapOf(
         mapOf("CONTEXT_URI" to 2, "TRACK" to 7, "POSITION_AS_OF_TIMESTAMP" to 11, "DURATION" to 12, "IS_PLAYING" to 13, "IS_PAUSED" to 14, "IS_BUFFERING" to 15, "OPTIONS" to 17),
     "Lcom/spotify/player/esperanto/proto/EsContextPlayerOptions\$ContextPlayerOptions;" to
         mapOf("SHUFFLING_CONTEXT" to 1, "REPEATING_CONTEXT" to 2, "REPEATING_TRACK" to 3),
+    "Lcom/spotify/player/esperanto/proto/EsQueue\$Queue;" to mapOf("QUEUE_REVISION" to 1, "TRACK" to 2, "NEXT_TRACKS" to 3, "PREV_TRACKS" to 4),
     "Lcom/spotify/player/esperanto/proto/EsProvidedTrack\$ProvidedTrack;" to mapOf("CONTEXT_TRACK" to 1),
     "Lcom/spotify/player/esperanto/proto/EsContextTrack\$ContextTrack;" to mapOf("URI" to 1, "UID" to 2, "METADATA" to 3),
     "Lcom/spotify/player/esperanto/proto/EsGetStateRequest\$GetStateRequest;" to

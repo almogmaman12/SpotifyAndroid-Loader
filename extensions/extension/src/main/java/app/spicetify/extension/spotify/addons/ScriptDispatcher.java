@@ -90,6 +90,7 @@ public final class ScriptDispatcher {
                         if(entry.addon.api<9||!entry.addon.permissions.contains("events.playback")||!entry.addon.permissions.contains("timeline.read"))input.remove("playbackChanged");
                         if(entry.addon.api<9||!entry.addon.permissions.contains("events.playback")||!entry.addon.permissions.contains("queue.read"))input.remove("queueChanged");
                         if(entry.addon.api<12||!entry.addon.permissions.contains("native.state"))input.remove("nativeState");
+                        if(entry.addon.api<12||!entry.addon.permissions.contains("native.queue")||!"pageAction".equals(event))input.remove("nativeQueue");
                         if(entry.addon.api<8||!entry.addon.permissions.contains("timeline.read"))input.remove("timeline");
                         if(entry.addon.api<8||!entry.addon.permissions.contains("queue.read"))input.remove("queue");
                         boolean surface=entry.addon.api>=11&&entry.addon.permissions.contains("ui.actions")&&"surfaceAction".equals(event);

@@ -177,11 +177,17 @@ public final class PlayerBridge {
     }
 
     /** Status 200 gives {@code done}, anything else {@code failed}; either runs on the bridge thread. */
-    private static void send(String action, String uri, byte[] body, Result result) {
+    /** GetQueue is a stream; take exactly the first answer and cancel on timeout. */
+    static void readQueue(Result result){
+        Call call=send("SUB","sp://esperanto/"+Esperanto.CONTEXT_PLAYER+"/GetQueue",new byte[0],result);
+        if(call!=null)postDelayed(()->call.fail("queue snapshot timeout"),2500);
+    }
+
+    private static Call send(String action, String uri, byte[] body, Result result) {
         CosmosRouter current = router;
         if (current == null || destroyed(current)) {
             post(() -> result.failed(NOT_CONNECTED));
-            return;
+            return null;
         }
         Call call = new Call(current, result);
         LIVE.add(call);
@@ -191,6 +197,7 @@ public final class PlayerBridge {
             // A router destroyed since the check above refuses to send.
             call.fail(destroyed(current) ? NOT_CONNECTED : String.valueOf(e));
         }
+        return call;
     }
 
     /** Adds {@code listener}. The first one opens the {@code GetState} stream, as does the next one after it failed. */

@@ -14,6 +14,7 @@ return `(function(){'use strict';
     if(api>=7&&has("ui.pages"))copy("actionKey");
     if(api>=11&&has("ui.actions")&&sample.event==="surfaceAction")copy("actionKey","surface","targetUri");
     if(api>=12&&has("native.state"))copy("nativeState");
+    if(api>=12&&has("native.queue")&&sample.event==="pageAction")copy("nativeQueue");
     if(api>=8){if(has("timeline.read"))copy("timeline");if(has("queue.read"))copy("queue");}
     if(api>=9&&has("events.playback")){if(has("timeline.read"))copy("playbackChanged");if(has("queue.read"))copy("queueChanged");}
     const freeze=o=>{if(o&&typeof o==="object"){Object.values(o).forEach(freeze);Object.freeze(o);}return o;};freeze(track);
@@ -28,7 +29,7 @@ return `(function(){'use strict';
         Notifications:Object.freeze({toast:guard('notifications.show',s=>{if(typeof s!=='string'||s.length>120)throw Error('Invalid toast');toast=s})}),
         Settings:Object.freeze({get:k=>pkg.settings?.find(x=>x.key===k)?.default??null}),
         Library:{snapshot:guard('library.read',()=>track.library||null),extended:guard('library.read',()=>track.extendedLibrary||null),likedSongs:guard('library.tracks',()=>track.likedTracks||null)},
-        Queue:Object.freeze({snapshot:guard('queue.read',()=>track.queue||null)}),
+        Queue:{snapshot:guard('queue.read',()=>track.queue||null)},
         Playlists:{current:guard('playlist.read',()=>track.playlist||null),page:guard('playlist.read',(offset=0,limit=32)=>{if(!Number.isInteger(offset)||offset<0||!Number.isInteger(limit)||limit<1||limit>64)throw Error('Invalid page');const p=track.playlistScan;if(!p||offset>=p.tracks.length)return null;return freeze({offset,tracks:p.tracks.slice(offset,offset+limit),total:p.total,complete:p.complete});})},
         Volume:Object.freeze({get:guard('volume.read',()=>track.volume||null),set:guard('volume.write',v=>{if(!Number.isInteger(v)||v<0||v>1000)throw Error('Invalid volume');commands.push(['volume',v]);})})
     };
@@ -37,7 +38,7 @@ return `(function(){'use strict';
     if(api<5)delete sdk.Library;if(api===4)delete sdk.Playlists.page;
     if(api<6){delete sdk.Volume;if(sdk.Library){delete sdk.Library.extended;delete sdk.Library.likedSongs;}}
     if(api<8){delete sdk.Queue;for(const k of ["timeline","pause","resume","previous","seek"])delete sdk.Player[k];}
-    if(api>=12)sdk.Player.nativeState=guard("native.state",()=>track.nativeState||null);
+    if(api>=12){sdk.Player.nativeState=guard("native.state",()=>track.nativeState||null);sdk.Queue.nativeSnapshot=guard("native.queue",()=>track.nativeQueue||null);}
     const Spotify=freeze(sdk);
     (function(Spotify){'use strict';\n${p.script}\n})(Spotify);
     for(const [e,fn] of listeners)if(e==='trackChanged'?sample.trackChanged!==false:e==='contextChanged'?track.contextChanged:e==='occurrenceChanged'?track.occurrenceChanged:e==='playbackChanged'?track.playbackChanged:e==='queueChanged'?track.queueChanged:e===sample.event)fn(track);
