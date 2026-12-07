@@ -1,6 +1,6 @@
 package app.spicetify.extension.spotify.addons;
 import android.content.Context;
-import androidx.test.core.app.ApplicationProvider;
+import org.robolectric.RuntimeEnvironment;
 import org.json.*;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -25,7 +25,7 @@ public class InstalledDraftSessionTest {
         assertFalse(InstalledDraftSession.eligible(AddonPackage.parse(notify.toString())));
     }
     @Test public void temporaryValuesAndGenerationNeverModifyInstalledStorage()throws Exception{
-        Context context=ApplicationProvider.getApplicationContext();
+        Context context=RuntimeEnvironment.getApplication();
         AddonStore store=new AddonStore(context);AddonPackage installed=AddonPackage.parse(raw().toString());
         store.remove(installed.id);store.setSafeMode(false);
         store.install(installed,"https://raw.githubusercontent.com/owner/repo/"+"a".repeat(40)+"/addon.json");
