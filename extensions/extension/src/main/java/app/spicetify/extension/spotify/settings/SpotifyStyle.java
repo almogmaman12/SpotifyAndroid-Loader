@@ -77,7 +77,7 @@ final class SpotifyStyle {
     }
 
     /**
-     * A full-screen page in the dialog's window; its back button closes the dialog like Back does.
+     * A full-screen page in the dialog's window; the header uses the same Back action as the dialog.
      * Content that scrolls on its own, such as a list, fills the page instead of scrolling in it.
      */
     static View screen(Dialog dialog, String title, View content, View footer, boolean scrolls, Runnable onBack) {

@@ -71,6 +71,11 @@ public class AddonWorkspaceTest {
             assertTrue(manager.isShowing());
             assertNotNull(text(root,"Your add-ons"));
             assertNull(text(root,"Review row"));
+            description(root,"Active pages. Open pinned pages and quick controls").performClick();
+            assertNotNull(text(root,"Add-on dashboard"));
+            assertNotNull(text(root,"No active pages"));
+            manager.onBackPressed();
+            assertNotNull(text(root,"Your add-ons"));
         }
     }
     @Test public void browseAndSettingsAreDirectDestinationsAndUpdatesStayManual(){

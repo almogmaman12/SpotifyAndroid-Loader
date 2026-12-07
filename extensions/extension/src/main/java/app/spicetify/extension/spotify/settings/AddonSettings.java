@@ -38,6 +38,7 @@ final class AddonSettings {
         AddonUi.chip(stats,active+" active",active>0);
         overview.addView(stats);
         if(entries.isEmpty())AddonUi.primary(overview,"Explore marketplace",v->marketplace(screen,content,store));
+        else AddonUi.actionRow(overview,"Active pages","Open pinned pages and quick controls",v->dashboard(screen,content,store));
         if(store.safeMode())AddonUi.infoRow(overview,"Safe mode is on","All add-on execution is paused.");
         if(!store.recoveryNotice().isEmpty()){AddonUi.infoRow(overview,"Recovery notice",store.recoveryNotice());AddonUi.actionRow(overview,"Dismiss notice","Keep current safety settings",v->{store.clearRecoveryNotice();build(screen,content);});}
         showPinnedPages(screen,content,store);
