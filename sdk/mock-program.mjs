@@ -65,6 +65,7 @@ return `(function(){'use strict';
         commands.push(["transport","playlistAdd:"+p+":"+u]);
     });
     if(api>=17)sdk.Network={response:guard("network.get",()=>sample.event==="pageAction"&&pkg.resources?.some(r=>r.action===sample.actionKey)&&typeof sample.networkResponse==="string"?sample.networkResponse:null)};
+    if(api>=18)sdk.Lists={page:guard("native.pages.read",()=>sample.event==="pageAction"&&pkg.pageReads?.some(r=>r.action===sample.actionKey&&r.source===sample.nativeListPage?.source)?freeze(sample.nativeListPage):null)};
     const Spotify=freeze(sdk);
     (function(Spotify){'use strict';\n${p.script}\n})(Spotify);
     for(const [e,fn] of listeners)if(e==='trackChanged'?sample.trackChanged!==false:e==='contextChanged'?track.contextChanged===true:e==='occurrenceChanged'?track.occurrenceChanged===true:e==='playbackChanged'?sample.event==='mediaChanged'&&track.playbackChanged===true:e==='queueChanged'?sample.event==='mediaChanged'&&track.queueChanged===true:e===sample.event)fn(track);

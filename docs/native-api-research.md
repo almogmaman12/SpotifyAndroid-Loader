@@ -50,3 +50,6 @@ Instruction-aligned call-site inspection found `Lp/ow7;->L` calling `spotify.pla
 
 ### Shared list-context menu evidence
 Reinspection of the uploaded base APK shows `Lp/viz;->run` reads `PlayerState.contextUri()` at code-unit 109, constructs `Lp/cle0;` at 115 and calls `Lp/mve0;->a(Lp/cle0;)` at 142. Other callers construct the same list context using selected URI strings. This supports recognizing album URIs in the already patched shared provider, but does not establish that a particular album screen uses that provider. API 17 adds only URI-gated album actions; device verification is required before claiming album-screen placement.
+
+### API 18 range reader
+Reuses the already verified PlaylistDataService/Get range and YourLibraryService/All skip/length request fields rather than deriving pages from the bounded background cache. PlaylistGetResponse status 1, data 2, data item 1, URI 18, total 4 and loading 6; YourLibrary response header 1, entity 2, separately pinned entity 3, status 98, header remaining 9, loading 12 and total 17. EntityInfo name 2, URI 3 and entity kind tags are existing verified constants. The new parser retains one output slot per returned row, rejects separate pinned entities and missing successful status, and does not infer a global occurrence or edit identity. Device verification is required for range completeness and order.

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>API reference | SpotifyAndroid Loader</title><link rel="stylesheet" href="site.css"></head>
-<body><header><nav><a href="index.html">Home</a><a href="#versions">Versions</a><a href="#permissions">Permissions</a><a href="#example">Example</a></nav><p class="eyebrow">DEVELOPER DOCUMENTATION</p><h1>Build a native add-on.</h1><p class="intro">Versioned JavaScript APIs with explicit permissions and bounded execution. API 6–17 are development previews, not fully device-validated capabilities.</p></header>
+<body><header><nav><a href="index.html">Home</a><a href="#versions">Versions</a><a href="#permissions">Permissions</a><a href="#example">Example</a></nav><p class="eyebrow">DEVELOPER DOCUMENTATION</p><h1>Build a native add-on.</h1><p class="intro">Versioned JavaScript APIs with explicit permissions and bounded execution. API 6–18 are development previews, not fully device-validated capabilities.</p></header>
 <main><section id="versions"><h2>API versions</h2><div class="tablewrap"><table><thead><tr><th>API</th><th>Capabilities</th></tr></thead><tbody>
 <tr><td>1</td><td>Track-change notification rules or JavaScript.</td></tr>
 <tr><td>2</td><td>Local string storage, logs and optional notifications.</td></tr>
@@ -19,6 +19,7 @@
 <tr><td>15</td><td>Conservative single-item queue removal and move requests with a reviewed revision, fresh validation and preservation of untouched native entries.</td></tr>
 <tr><td>16</td><td>Explicit single-track append request to the current owned editable playlist; fresh positive permission evidence required.</td></tr>
 <tr><td>17</td><td>Explicit static public HTTPS resource reads bound to confirmed page actions; album-context actions on the existing shared list provider.</td></tr>
+<tr><td>18</td><td>Fresh bounded native playlist, library and Liked Songs ranges on declared page actions.</td></tr>
 </tbody></table></div><p>Use the lowest API version that supports your features. The complete method signatures and event types are in the <a href="https://github.com/almogmaman12/SpotifyAndroid-Loader/blob/main/sdk/index.d.ts">TypeScript declarations</a>. Session capabilities may return null. Queue edits are restricted to complete bounded snapshots and valid ordinary-track occurrences. Synchronized lyrics are not implemented. Spotify can refuse native requests; device tests remain mandatory.</p></section>
 <section id="permissions"><h2>Permission reference</h2><div class="tablewrap"><table><thead><tr><th>Scope</th><th>Minimum API</th><th>Access</th></tr></thead><tbody>
 <tr><td>player.read</td><td>1</td><td>Required track metadata.</td></tr>
@@ -45,6 +46,7 @@
 <tr><td>native.queue.edit</td><td>15</td><td>Request removing or moving one reviewed upcoming item; requires native.queue, ui.pages and matching local playback.</td></tr>
 <tr><td>playlist.add</td><td>16</td><td>Request appending one track to the current owned editable playlist; requires playlist.read and ui.pages.</td></tr>
 <tr><td>network.get</td><td>17</td><td>Read an exact manifest-declared public HTTPS resource after explicit confirmation; requires ui.pages and no playback write scopes.</td></tr>
+<tr><td>native.pages.read</td><td>18</td><td>Read a fresh range using a declared page action and nonnegative integer offset setting; requires the matching playlist.read, library.read or library.tracks scope and ui.pages.</td></tr>
 <tr><td>ui.actions</td><td>11</td><td>Offer explicit user-tapped actions on supported native surfaces. No automatic playback commands.</td></tr>
 <tr><td>ui.theme</td><td>10</td><td>Offer a static palette for explicit personal theme selection. Requires the Theme colors patch to apply.</td></tr>
 <tr><td>events.playback</td><td>9</td><td>Requires timeline.read or queue.read. Observed state or published queue changes; coalesced, best effort.</td></tr>

@@ -4,7 +4,7 @@ This is the project's living roadmap. All development is on `main`; use small, r
 
 **Last reviewed:** 2026-12-07  
 **Published and device-tested baseline:** Loader 0.8 / bundle 1.8.0 (first API 5 preview).  
-**Current work:** bundle 1.9.10 / API 17 development, with manual-only updates, native UI, developer preview, marketplace schema 3, recovery, permissions and dependencies. Latest verified device baseline remains 0.8.
+**Current work:** bundle 1.9.11 / API 18 development, with manual-only updates, native UI, developer preview, marketplace schema 3, recovery, permissions and dependencies. Latest verified device baseline remains 0.8.
 **Release gates:** [Check workflow](../../actions/workflows/check.yml) · [Publish preview](../../actions/workflows/release.yml) · [Releases](../../releases).
 
 ## Ground rules
@@ -227,3 +227,5 @@ For every task, record its implementation commit, automated test result and devi
 **Album-context action preview:** API 17 accepts album declarations and routes ordinary album URIs through the existing shared list menu provider without changing Shuffle+. Static DEX evidence shows the provider is reached with the player context URI; native album-screen placement is not proven. SDK, preview fixture and source/target isolation tests added.
 
 **Home dashboard:** existing Add-ons pill can open a host-owned read-only panel of active user-pinned page cards and value/progress rows, even without Home action declarations. Visible refresh only, bounded to 12 cards, closes on stale revision, unpin or safe mode. No arbitrary Home feed injection or playback/network action from dashboard. Device layout/lifecycle verification pending.
+
+**API 18 fresh native ranges:** explicit playlist, library and Liked Songs page reads beyond the old cached scan caps using existing verified range-query fields. Preserves duplicate/unknown rows and null unknown totals, refuses ambiguous pinned rows and inconsistent responses, enforces source scopes and rechecks offset/context/revision. SDK, preview/replay and parser regressions added. Real range semantics, large-list and duplicate-row behavior still require device testing; no unfiltered playlist row identities or exact duplicate playback position claimed.

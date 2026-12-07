@@ -1,0 +1,113 @@
+{
+  "api": 18,
+  "runtime": "javascript-v18",
+  "id": "native-page-test",
+  "name": "Native Page Test",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "ui.pages",
+    "storage.local",
+    "playlist.read",
+    "library.read",
+    "library.tracks",
+    "native.pages.read"
+  ],
+  "settings": [
+    {
+      "key": "offset",
+      "label": "Zero-based offset",
+      "type": "number",
+      "min": 0,
+      "max": 10000,
+      "default": 512
+    }
+  ],
+  "pageReads": [
+    {
+      "action": "playlist",
+      "source": "playlist",
+      "offsetKey": "offset",
+      "limit": 32
+    },
+    {
+      "action": "library",
+      "source": "library",
+      "offsetKey": "offset",
+      "limit": 32
+    },
+    {
+      "action": "liked",
+      "source": "likedSongs",
+      "offsetKey": "offset",
+      "limit": 32
+    }
+  ],
+  "pages": [
+    {
+      "title": "Request range",
+      "rows": [
+        {
+          "type": "setting",
+          "key": "offset"
+        },
+        {
+          "type": "action",
+          "key": "playlist",
+          "label": "Read current playlist range"
+        },
+        {
+          "type": "action",
+          "key": "library",
+          "label": "Read library range"
+        },
+        {
+          "type": "action",
+          "key": "liked",
+          "label": "Read Liked Songs range"
+        },
+        {
+          "type": "value",
+          "key": "status",
+          "label": "Status"
+        }
+      ]
+    },
+    {
+      "title": "Range result",
+      "rows": [
+        {
+          "type": "value",
+          "key": "source",
+          "label": "Source"
+        },
+        {
+          "type": "value",
+          "key": "offsetRead",
+          "label": "Offset"
+        },
+        {
+          "type": "value",
+          "key": "count",
+          "label": "Returned slots"
+        },
+        {
+          "type": "value",
+          "key": "total",
+          "label": "Reported total"
+        },
+        {
+          "type": "value",
+          "key": "next",
+          "label": "Next offset"
+        },
+        {
+          "type": "value",
+          "key": "first",
+          "label": "First slot"
+        }
+      ]
+    }
+  ],
+  "script": "Spotify.Events.on('pageAction',t=>{\n  const page=Spotify.Lists.page();\n  for(const k of ['source','offsetRead','total','next','first','count'])Spotify.Storage.remove(k);\n  if(!page){Spotify.Storage.set('status','Unavailable: retry or select a supported source.');return;}\n  Spotify.Storage.set('source',page.source);\n  Spotify.Storage.set('offsetRead',String(page.offset));\n  Spotify.Storage.set('total',page.total===null?'Unknown':String(page.total));\n  Spotify.Storage.set('next',page.nextOffset===null?'Not established':String(page.nextOffset));\n  Spotify.Storage.set('first',page.items[0]?.uri||'Unknown or empty');\n  Spotify.Storage.set('count',String(page.items.length));\n  Spotify.Storage.set('status','Fresh range received; order is source-specific, not shuffled queue order.');\n});\n"
+}

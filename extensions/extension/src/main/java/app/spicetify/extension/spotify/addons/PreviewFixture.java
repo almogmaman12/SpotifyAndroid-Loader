@@ -51,6 +51,11 @@ public final class PreviewFixture {
         if(addon.api>=12&&addon.permissions.contains("native.state"))t.put("nativeState",new JSONObject().put("source","spotifyContextPlayer").put("positionMs",12000).put("durationMs",180000).put("playing",!event.equals("nativeStateChanged")).put("paused",event.equals("nativeStateChanged")).put("buffering",false).put("shuffle",true).put("repeatContext",JSONObject.NULL).put("repeatTrack",false));
         if(addon.api>=12&&addon.permissions.contains("native.queue")&&event.startsWith("pageAction:"))t.put("nativeQueue",new JSONObject().put("source","spotifyContextPlayer").put("current",uri).put("revision","1").put("next",new JSONArray().put("spotify:track:0000000000000000000002")).put("previous",new JSONArray()).put("nextCount",1).put("previousCount",0).put("truncated",false));
         if(addon.api>=17&&addon.permissions.contains("network.get")&&event.startsWith("pageAction:")&&NetworkResource.forAction(addon,event.substring("pageAction:".length()))!=null)t.put("networkResponse","{\"preview\":true}");
+        if(addon.api>=18&&event.startsWith("pageAction:")){
+            NativePageRead read=NativePageRead.forAction(addon,event.substring("pageAction:".length()));
+            if(read!=null){int offset=read.offset(settings(addon));String kind=read.source.equals("library")?"album":"track";
+                t.put("nativeListPage",new JSONObject().put("source",read.source).put("uri",read.source.equals("playlist")?context:JSONObject.NULL).put("offset",offset).put("limit",read.limit).put("total",offset+1).put("nextOffset",JSONObject.NULL).put("items",new JSONArray().put(new JSONObject().put("uri","spotify:"+kind+":0000000000000000000001").put("kind",kind).put("name",JSONObject.NULL))));}
+        }
         // Unavailable native data remains absent: don't fake playlist/library shapes or availability.
         return t;
     }

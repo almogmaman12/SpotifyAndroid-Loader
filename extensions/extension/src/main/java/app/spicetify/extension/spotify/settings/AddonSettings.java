@@ -1130,6 +1130,7 @@ final class AddonSettings {
             case "volume.read":return "Read this Android device’s media volume.";
             case "native.queue":return "Read a bounded Spotify core queue snapshot only on explicit custom-page actions; no editing.";
             case "native.options.write":return "Request shuffle or repeat changes during an explicit custom-page action on local playback; Spotify can refuse.";
+            case "native.pages.read":return "Read a fresh bounded page of an explicitly declared playlist or library source on a custom-page action, including offsets beyond cached scans.";
             case "network.get":return "Fetch explicitly declared public HTTPS resources after confirmation of each page action; no arbitrary URLs or credentials.";
             case "playlist.add":return "Request adding one track to your currently playing, owned, editable playlist after an explicit custom-page action. Spotify can refuse.";
             case "native.queue.edit":return "Request removing or moving one reviewed upcoming track with a matching fresh queue revision; requires native.queue and explicit local page actions.";
@@ -1230,6 +1231,7 @@ final class AddonSettings {
                     LinearLayout scopes=AddonUi.card(content);
                     for(String scope:new java.util.TreeSet<>(addon.permissions))
                         AddonUi.infoRow(scopes,scope,(reviewed!=null&&!reviewed.addon.permissions.contains(scope)?"NEW PERMISSION · ":"")+permissionDescription(scope));
+                    for(app.spicetify.extension.spotify.addons.NativePageRead read:addon.pageReads)AddonUi.infoRow(scopes,"Native page · "+read.action,read.source+" · offset setting "+read.offsetKey+" · limit "+read.limit);
                     for(app.spicetify.extension.spotify.addons.NetworkResource resource:addon.resources)AddonUi.infoRow(scopes,"HTTPS resource · "+resource.action,resource.url);
                     AddonUi.label(content,"Package details");
                     LinearLayout details=AddonUi.card(content);

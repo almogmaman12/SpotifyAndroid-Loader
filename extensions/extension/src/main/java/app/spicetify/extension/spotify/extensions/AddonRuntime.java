@@ -140,11 +140,52 @@ public final class AddonRuntime {
                     &&new AddonStore(app).isCurrent(entry)&&identity.matches(PlayerBridge.lastState());
                 JSONObject event=eventTrack(state,"pageAction",false,false).put("actionKey",key);
                 attachSession(app,java.util.Collections.singletonList(entry),event);
-                if(entry.addon.api>=12&&entry.addon.permissions.contains("native.queue")){
+                app.spicetify.extension.spotify.addons.NativePageRead read=app.spicetify.extension.spotify.addons.NativePageRead.forAction(entry.addon,key);
+                if(read!=null){requestListPage(app,entry,state,event,current,report,read);}
+                else if(entry.addon.api>=12&&entry.addon.permissions.contains("native.queue")){
                     requestNativeQueue(app,entry,state,event,current,report);
                 }else report.accept(current.getAsBoolean()&&ScriptDispatcher.dispatch(app,java.util.Collections.singletonList(entry),event,current));
             }catch(Exception e){Log.w("SpotifyAndroid","Page action rejected",e);report.accept(false);}
         });
+    }
+
+    private static boolean listPageBusy;
+    private static long lastListPage=-3000;
+    private static void requestListPage(Context app,AddonStore.Entry entry,Esperanto.PlayerState state,JSONObject event,
+        java.util.function.BooleanSupplier current,java.util.function.Consumer<Boolean> report,app.spicetify.extension.spotify.addons.NativePageRead read)throws Exception{
+        int offset=read.offset(new AddonStore(app).settings(entry));
+        String uri="likedSongs".equals(read.source)?Esperanto.LIKED_SONGS:state.contextUri;
+        boolean library="library".equals(read.source);
+        java.util.function.BooleanSupplier still=()->{
+            try{return current.getAsBoolean()&&offset==read.offset(new AddonStore(app).settings(entry));}
+            catch(Exception e){return false;}
+        };
+        Runnable dispatch=()->{
+            try{report.accept(still.getAsBoolean()&&ScriptDispatcher.dispatch(app,java.util.Collections.singletonList(entry),event,still));}
+            catch(RuntimeException e){report.accept(false);}
+        };
+        long now=SystemClock.elapsedRealtime();
+        if(listPageBusy||now-lastListPage<3000||!still.getAsBoolean()||
+            (!library&&(uri==null||!uri.matches("spotify:playlist:[A-Za-z0-9]{22}")||"playlist".equals(read.source)&&Esperanto.isLikedSongs(uri)))){
+            dispatch.run();return;
+        }
+        listPageBusy=true;lastListPage=now;
+        try{
+            byte[] request=library?Esperanto.yourLibraryPage(offset,read.limit,true):Esperanto.playlistGet(uri,offset,read.limit);
+            PlayerBridge.callBounded(library?Esperanto.YOUR_LIBRARY:Esperanto.PLAYLIST,library?"All":"Get",request,new PlayerBridge.Result(){
+                public void done(byte[] body){
+                    listPageBusy=false;
+                    try{
+                        if(still.getAsBoolean()){
+                            JSONObject page=NativeListPage.parse(body,read.source,"playlist".equals(read.source)?uri:null,offset,read.limit);
+                            if(page!=null)event.put("nativeListPage",page);
+                        }
+                    }catch(Exception e){Log.w("SpotifyAndroid","Native list page unavailable");}
+                    dispatch.run();
+                }
+                public void failed(String reason){listPageBusy=false;dispatch.run();}
+            });
+        }catch(RuntimeException e){listPageBusy=false;throw e;}
     }
 
     private static void requestNativeQueue(Context app,AddonStore.Entry entry,Esperanto.PlayerState state,JSONObject event,

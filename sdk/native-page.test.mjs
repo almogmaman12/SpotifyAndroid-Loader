@@ -1,0 +1,27 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {runInNewContext} from "node:vm";
+import {validate} from "./validate-addon.mjs";
+import {mockProgram} from "./mock-program.mjs";
+import {manifestTypes} from "./target-types.mjs";
+import {validateScenario} from "./replay-scenario.mjs";
+const p=validate(readFileSync("examples/native-page/addon.json","utf8")),uri="spotify:track:0000000000000000000001",playlist="spotify:playlist:0000000000000000000001";
+const event={uri,contextUri:playlist,event:"pageAction",actionKey:"playlist",trackChanged:false,nativeListPage:{source:"playlist",uri:playlist,offset:512,limit:32,total:600,nextOffset:544,items:Array.from({length:32},(_,i)=>i===1?null:{uri,kind:"track",name:null})}};
+const run=(pkg,e)=>JSON.parse(runInNewContext(mockProgram(pkg,e,{}),{}, {timeout:1000}));
+test("fresh page fixture has explicit scoped sources and preserves slots",()=>{
+    const out=run(p,event);
+    assert.equal(out.storage.offsetRead,"512");assert.equal(out.storage.count,"32");assert.equal(out.storage.next,"544");
+    assert.equal(out.storage.first,uri);assert.deepEqual(out.commands,[]);
+    assert.match(run(p,{...event,actionKey:"library"}).storage.status,/Unavailable/);
+    assert.deepEqual(run(p,{...event,event:"state"}).storage,{});
+    assert.throws(()=>run({...p,permissions:p.permissions.filter(x=>x!=="native.pages.read")},event));
+    assert.match(manifestTypes(JSON.stringify(p)).split("declare const Spotify:")[1],/readonly Lists/);
+    assert.throws(()=>validate(JSON.stringify({...p,api:17,runtime:"javascript-v17"})));
+    for(const scope of ["ui.pages","playlist.read","library.read","library.tracks","native.pages.read"])assert.throws(()=>validate(JSON.stringify({...p,permissions:p.permissions.filter(x=>x!==scope)})));
+    assert.throws(()=>validate(JSON.stringify({...p,pageReads:[{...p.pageReads[0],limit:65}]})));
+    assert.throws(()=>validate(JSON.stringify({...p,pageReads:[{...p.pageReads[0],offsetKey:"missing"}]})));
+    assert.throws(()=>validate(JSON.stringify({...p,pageReads:[p.pageReads[0],p.pageReads[0]]})));
+    assert.equal(validateScenario(JSON.stringify({events:[event]}),p).events[0].nativeListPage.offset,512);
+    assert.throws(()=>validateScenario(JSON.stringify({events:[{...event,actionKey:"library"}]}),p));
+});

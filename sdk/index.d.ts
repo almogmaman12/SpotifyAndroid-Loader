@@ -1,4 +1,4 @@
-/** API 17 (javascript-v17); static themes are manifest-only; API 1 supports only uri, Events, Player and Notifications. */
+/** API 18 (javascript-v18); static themes are manifest-only; API 1 supports only uri, Events, Player and Notifications. */
 interface SpotifyTrack { readonly uri: string; readonly name?: string; readonly artist?: string; readonly album?: string; readonly artistUris?: readonly string[]; readonly contextUri?: string; readonly trackUid?: string; readonly occurrenceChanged?: boolean; readonly actionKey?: string; readonly surface?: 'track' | 'artist' | 'playlist' | 'home' | 'nowPlaying' | 'album'; readonly targetUri?: string; readonly event?: string; readonly trackChanged?: boolean; readonly contextChanged?: boolean; readonly playbackChanged?: boolean; readonly queueChanged?: boolean; }
 declare const Spotify: {
     readonly Events: { on(event: "trackChanged" | "contextChanged" | "startup" | "timer" | "occurrenceChanged" | "pageAction" | "playbackChanged" | "queueChanged" | "surfaceAction" | "nativeStateChanged", handler: (track: SpotifyTrack) => void): void };
@@ -12,4 +12,5 @@ declare const Spotify: {
     readonly Settings: { get(key: string): string | boolean | number | null };
     readonly Logs: { info(message: string): void };
     readonly Network: { response(): string | null };
+    readonly Lists: { page(): {readonly source:"playlist"|"library"|"likedSongs"; readonly uri:string|null; readonly offset:number; readonly limit:number; readonly total:number|null; readonly nextOffset:number|null; readonly items:readonly ({readonly uri:string;readonly kind:"track"|"album"|"artist"|"playlist";readonly name:string|null}|null)[]}|null };
 };

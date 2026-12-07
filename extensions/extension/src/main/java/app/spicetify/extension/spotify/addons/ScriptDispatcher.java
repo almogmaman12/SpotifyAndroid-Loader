@@ -105,6 +105,7 @@ public final class ScriptDispatcher {
                         if(entry.addon.api<6||!entry.addon.permissions.contains("library.tracks"))input.remove("likedTracks");
                         if(entry.addon.api<6||!entry.addon.permissions.contains("volume.read"))input.remove("volume");
                         if("timer".equals(track.optString("event")) && !entry.addon.permissions.contains("events.timer"))continue;
+                        if(entry.addon.api<18||!entry.addon.permissions.contains("native.pages.read")||!"pageAction".equals(event)||NativePageRead.forAction(entry.addon,track.optString("actionKey"))==null)input.remove("nativeListPage");
                         input.remove("networkResponse");
                         if("pageAction".equals(event)&&entry.addon.api>=17&&entry.addon.permissions.contains("network.get")){
                             NetworkResource resource=NetworkResource.forAction(entry.addon,track.optString("actionKey"));

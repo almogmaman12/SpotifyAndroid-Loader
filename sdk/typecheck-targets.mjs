@@ -22,7 +22,8 @@ const cases=[
     [14,"Spotify.Player.setShuffle(true); Spotify.Player.setRepeatTrack(false); Spotify.Queue.add('spotify:track:0000000000000000000001');","Spotify.Queue.remove(0,'1','x');"],
     [15,"Spotify.Queue.remove(0,'1','spotify:track:0000000000000000000001'); Spotify.Queue.move(0,1,'1','spotify:track:0000000000000000000001');","Spotify.Playlists.addTrack('p','t');"],
     [16,"Spotify.Playlists.addTrack('spotify:playlist:0000000000000000000001','spotify:track:0000000000000000000002');","Spotify.Network.response();"],
-    [17,"Spotify.Network.response()?.slice(0,20);","Spotify.Network.fetch('https://example.org');"]
+    [17,"Spotify.Network.response()?.slice(0,20);","Spotify.Lists.page();"],
+    [18,"Spotify.Lists.page()?.items[0]?.uri;","Spotify.Lists.page(500,64);"]
 ];
 try{
     for(const [api,valid,invalid] of cases){
@@ -50,5 +51,5 @@ try{
         if(result.error)throw result.error;
         if(result.status!==0)throw Error("Manifest type check failed for case "+i+"\n"+result.stdout+result.stderr);
     }
-    console.log("All seventeen API targets and manifest-scoped type-check fixtures passed.");
+    console.log("All eighteen API targets and manifest-scoped type-check fixtures passed.");
 }finally{rmSync(dir,{recursive:true,force:true});}
