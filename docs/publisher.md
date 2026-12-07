@@ -16,3 +16,14 @@ Pinning the official repository key makes unsigned packages from that repository
 
 ## Official public key (2026-12-07)
 Repository: `almogmaman12/SpotifyAndroid-Loader`. RSA 3072-bit SPKI public key: [publisher-public.txt](../publisher-public.txt). SHA-256 fingerprint: `c93a81bfecd037642c589118c429d1736b4e117c70fe5c16a23058dcd07c074c`. The owner supplied this public key; compare it against the fingerprint printed by the owner's local setup script before pinning. The private key remains outside this repository. Actual signed-package publication and device OTA verification are pending.
+
+## Windows line-ending troubleshooting
+The verifier signs exact repository bytes. A local CRLF checkout can verify on the PC while failing on Android after Git normalizes it to LF. The signing tool rejects CR/CRLF and BOM. For an unchanged package, restore the exact committed bytes before signing (from the repository root):
+
+```powershell
+node -e "const fs=require('fs');const cp=require('child_process');const p='examples/signed-ota/addon.json';fs.writeFileSync(p,cp.execFileSync('git',['show','HEAD:'+p]))"
+node sdk/sign-package.mjs almogmaman12/SpotifyAndroid-Loader examples/signed-ota/addon.json "$HOME\.spotifyandroid-publisher\publisher-private.pem"
+node sdk/verify-package.mjs almogmaman12/SpotifyAndroid-Loader examples/signed-ota/addon.json "$HOME\.spotifyandroid-publisher\publisher-public.txt"
+```
+
+For a modified package, save UTF-8 without BOM and LF endings, stage it, and ensure `git hash-object --no-filters <path>` equals `git rev-parse :<path>` before signing. Keep exact-byte validation on Android; never relax signature enforcement to accept mismatched content.
