@@ -42,6 +42,14 @@ public final class HomeChips {
         }
     }
 
+    /** One additional host-owned action launcher, using the same verified chip model. */
+    public static List<?> addonChips(List<?> chips,Object pill){
+        try{
+            if(chips.size()<2||!NativeAddonSurfaces.available(Extensions.appContext(),"home"))return chips;
+            List<Object> copy=new ArrayList<>(chips);copy.add(1,pill);return copy;
+        }catch(Throwable e){return chips;}
+    }
+
     /**
      * Hook B, on the main thread: true for the pill once its chooser is posted, so Home drops the
      * tap. A pill left on Home after Random is turned off still answers, since a tap Home took would
@@ -49,6 +57,9 @@ public final class HomeChips {
      */
     public static boolean onTap(String id) {
         try {
+            if(NativeAddonSurfaces.HOME_ID.equals(id)){
+                NativeAddonSurfaces.open("home","",false);return true;
+            }
             if (!PILL_ID.equals(id)) return false;
             new Handler(Looper.getMainLooper()).post(HomeChips::choose);
             return true;

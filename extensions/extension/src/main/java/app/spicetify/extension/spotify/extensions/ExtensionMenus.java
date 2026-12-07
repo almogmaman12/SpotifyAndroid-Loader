@@ -35,12 +35,15 @@ public final class ExtensionMenus {
         List<String[]> items = new ArrayList<>();
         try {
             Context context = Extensions.appContext();
-            if (context == null || !Extensions.isOn(context, Extensions.TRASH_BIN)) return items;
+            if(context==null)return items;
+            boolean trash=Extensions.isOn(context,Extensions.TRASH_BIN),actions=NativeAddonSurfaces.available(context,"track");
+            if(!trash&&!actions)return items;
             String uri = link(collectionTrack, TRACK_METADATA);
-            if (uri != null) {
+            if (uri != null&&trash) {
                 items.add(new String[] {TRASH_SONG,
                         TrashBin.isSongTrashed(uri) ? "Take song out of trash" : "Throw song to trash"});
             }
+            if(actions&&app.spicetify.extension.spotify.addons.AddonAction.validTarget("track",uri))items.add(new String[]{NativeAddonSurfaces.MENU_ID,"Add-on actions"});
             return items;
         } catch (Throwable e) {
             Log.w("Spicetify", "Couldn't list the track menu items", e);
@@ -53,12 +56,15 @@ public final class ExtensionMenus {
         List<String[]> items = new ArrayList<>();
         try {
             Context context = Extensions.appContext();
-            if (context == null || !Extensions.isOn(context, Extensions.TRASH_BIN)) return items;
+            if(context==null)return items;
+            boolean trash=Extensions.isOn(context,Extensions.TRASH_BIN),actions=NativeAddonSurfaces.available(context,"artist");
+            if(!trash&&!actions)return items;
             String uri = link(collectionArtist, ARTIST_METADATA);
-            if (uri != null) {
+            if (uri != null&&trash) {
                 items.add(new String[] {TRASH_ARTIST,
                         TrashBin.isArtistTrashed(uri) ? "Take artist out of trash" : "Throw artist to trash"});
             }
+            if(actions&&app.spicetify.extension.spotify.addons.AddonAction.validTarget("artist",uri))items.add(new String[]{NativeAddonSurfaces.MENU_ID,"Add-on actions"});
             return items;
         } catch (Throwable e) {
             Log.w("Spicetify", "Couldn't list the artist menu items", e);
@@ -70,6 +76,7 @@ public final class ExtensionMenus {
     public static void onTrackItem(String id, Object collectionTrack) {
         try {
             Context context = Extensions.appContext();
+            if(context!=null&&NativeAddonSurfaces.MENU_ID.equals(id)){NativeAddonSurfaces.open("track",link(collectionTrack,TRACK_METADATA),false);return;}
             if (context == null || !TRASH_SONG.equals(id)) return;
             String uri = link(collectionTrack, TRACK_METADATA);
             if (uri != null) TrashBin.setSong(context, uri, !TrashBin.isSongTrashed(uri));
@@ -82,6 +89,7 @@ public final class ExtensionMenus {
     public static void onArtistItem(String id, Object collectionArtist) {
         try {
             Context context = Extensions.appContext();
+            if(context!=null&&NativeAddonSurfaces.MENU_ID.equals(id)){NativeAddonSurfaces.open("artist",link(collectionArtist,ARTIST_METADATA),false);return;}
             if (context == null || !TRASH_ARTIST.equals(id)) return;
             String uri = link(collectionArtist, ARTIST_METADATA);
             if (uri != null) TrashBin.setArtist(context, uri, !TrashBin.isArtistTrashed(uri));
@@ -106,6 +114,11 @@ public final class ExtensionMenus {
         }
     }
 
+    public static String[] addonPlaylistItem(String uri){
+        try{return app.spicetify.extension.spotify.addons.AddonAction.validTarget("playlist",uri)&&NativeAddonSurfaces.available(Extensions.appContext(),"playlist")?new String[]{NativeAddonSurfaces.MENU_ID,"Add-on actions"}:null;}
+        catch(Throwable e){return null;}
+    }
+
     /**
      * A tap on playlist menu item {@code id}: {@code shuffle_playlist} has Shuffle+ play the list
      * {@code uri}, even with nothing playing, and any other id does nothing.
@@ -113,6 +126,7 @@ public final class ExtensionMenus {
     public static void onPlaylistItem(String id, Object uri) {
         try {
             Context context = Extensions.appContext();
+            if(context!=null&&NativeAddonSurfaces.MENU_ID.equals(id)&&uri instanceof String){NativeAddonSurfaces.open("playlist",(String)uri,false);return;}
             if (context == null || !SHUFFLE_PLAYLIST.equals(id) || !(uri instanceof String)) return;
             ShufflePlus.shuffle(context, (String) uri);
         } catch (Throwable e) {

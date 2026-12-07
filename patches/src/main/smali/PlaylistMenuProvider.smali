@@ -7,9 +7,19 @@
 # flag use_suspend_item_provider is on. Either way this gives the item ExtensionMenus.playlistItem
 # describes, built by MenuBridge.item with Encore's shuffle icon, or null, which the menu skips.
 
+.field private final addon:Z
+
 .method public constructor <init>()V
+    .locals 1
+    const/4 v0, 0x0
+    invoke-direct {p0, v0}, Lapp/spicetify/extension/spotify/extensions/nativebridge/PlaylistMenuProvider;-><init>(Z)V
+    return-void
+.end method
+
+.method public constructor <init>(Z)V
     .locals 0
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+    iput-boolean p1, p0, Lapp/spicetify/extension/spotify/extensions/nativebridge/PlaylistMenuProvider;->addon:Z
     return-void
 .end method
 
@@ -22,6 +32,10 @@
     invoke-direct {v0, p0}, Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V
     new-instance v1, Lapp/spicetify/extension/spotify/extensions/nativebridge/PlaylistMenuProvider;
     invoke-direct {v1}, Lapp/spicetify/extension/spotify/extensions/nativebridge/PlaylistMenuProvider;-><init>()V
+    invoke-virtual {v0, v1}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+    new-instance v1, Lapp/spicetify/extension/spotify/extensions/nativebridge/PlaylistMenuProvider;
+    const/4 v2, 0x1
+    invoke-direct {v1, v2}, Lapp/spicetify/extension/spotify/extensions/nativebridge/PlaylistMenuProvider;-><init>(Z)V
     invoke-virtual {v0, v1}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
     return-object v0
     :try_end
@@ -39,7 +53,7 @@
 # providers answer "no item" with new Lp/mft;(null, 27). The second argument is the data pool, unused.
 .method public final a(Lp/t4l0;Lp/y6s;)Lp/wj40;
     .locals 3
-    invoke-static {p1}, Lapp/spicetify/extension/spotify/extensions/nativebridge/PlaylistMenuProvider;->item(Lp/t4l0;)Lp/ygn;
+    invoke-direct {p0, p1}, Lapp/spicetify/extension/spotify/extensions/nativebridge/PlaylistMenuProvider;->item(Lp/t4l0;)Lp/ygn;
     move-result-object v0
     new-instance v1, Lp/mft;
     const/16 v2, 0x1b
@@ -50,22 +64,30 @@
 # The suspend form: returns the item, or null, at once, never Lp/ubo;->a (COROUTINE_SUSPENDED).
 .method public final b(Lp/t4l0;Lp/k7s;Lp/dnn;)Ljava/lang/Object;
     .locals 1
-    invoke-static {p1}, Lapp/spicetify/extension/spotify/extensions/nativebridge/PlaylistMenuProvider;->item(Lp/t4l0;)Lp/ygn;
+    invoke-direct {p0, p1}, Lapp/spicetify/extension/spotify/extensions/nativebridge/PlaylistMenuProvider;->item(Lp/t4l0;)Lp/ygn;
     move-result-object v0
     return-object v0
 .end method
 
 # The item for the list whose uri is t4l0.a, which is Lp/cle0;->a, the uri the menu was opened for.
 # Null when there is none or anything throws.
-.method private static item(Lp/t4l0;)Lp/ygn;
+.method private item(Lp/t4l0;)Lp/ygn;
     .locals 4
     :try_start
-    iget-object v0, p0, Lp/t4l0;->a:Ljava/lang/String;
+    iget-object v0, p1, Lp/t4l0;->a:Ljava/lang/String;
+    iget-boolean v2, p0, Lapp/spicetify/extension/spotify/extensions/nativebridge/PlaylistMenuProvider;->addon:Z
+    if-eqz v2, :shuffle
+    invoke-static {v0}, Lapp/spicetify/extension/spotify/extensions/ExtensionMenus;->addonPlaylistItem(Ljava/lang/String;)[Ljava/lang/String;
+    move-result-object v1
+    sget-object v3, Lp/k6z;->c:Lp/k6z;
+    goto :build
+    :shuffle
     invoke-static {v0}, Lapp/spicetify/extension/spotify/extensions/ExtensionMenus;->playlistItem(Ljava/lang/String;)[Ljava/lang/String;
     move-result-object v1
+    sget-object v3, Lp/gbz;->c:Lp/gbz;
+    :build
     if-eqz v1, :none
     const/4 v2, 0x2
-    sget-object v3, Lp/gbz;->c:Lp/gbz;
     invoke-static {v1, v0, v2, v3}, Lapp/spicetify/extension/spotify/extensions/nativebridge/MenuBridge;->item([Ljava/lang/String;Ljava/lang/Object;ILp/ldz;)Lp/ygn;
     move-result-object v0
     return-object v0

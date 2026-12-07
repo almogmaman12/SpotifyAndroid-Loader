@@ -1,0 +1,37 @@
+package app.spicetify.extension.spotify.extensions;
+import android.content.Context;
+import app.spicetify.extension.spotify.addons.*;
+import app.spicetify.extension.spotify.settings.InstalledPatches;
+import org.json.*;
+import org.junit.*;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.*;
+import static org.junit.Assert.*;
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk=35,manifest=Config.NONE,shadows=NativeAddonSurfacesTest.WithExtensions.class)
+public class NativeAddonSurfacesTest{
+    @Implements(value=InstalledPatches.class,isInAndroidSdk=false)
+    public static class WithExtensions{@Implementation public static boolean extensions(){return true;}}
+    private Context c;
+    @Before public void init(){
+        c=RuntimeEnvironment.getApplication();c.getSharedPreferences("spotify_android_addons_v1",Context.MODE_PRIVATE).edit().clear().commit();
+        NativeAddonSurfaces.setEnabled(c,false);Extensions.setAppContext(c);
+    }
+    @After public void cleanup(){NativeAddonSurfaces.setEnabled(c,false);}
+    @Test public void nativeActionsAppearOnlyWhenOptedInAndCurrent()throws Exception{
+        String source="https://raw.githubusercontent.com/owner/repo/"+"a".repeat(40)+"/addon.json";
+        JSONObject pkg=new JSONObject().put("api",11).put("runtime","javascript-v11").put("id","test").put("name","Test").put("version",1).put("script","void 0;")
+            .put("permissions",new JSONArray().put("player.read").put("ui.actions"))
+            .put("actions",new JSONArray().put(new JSONObject().put("key","home").put("label","Open").put("surface","home")).put(new JSONObject().put("key","playlist").put("label","Save").put("surface","playlist")));
+        AddonStore store=new AddonStore(c);store.install(AddonPackage.parse(pkg.toString()),source);store.setEnabled("test",true);
+        assertFalse(NativeAddonSurfaces.available(c,"home"));
+        NativeAddonSurfaces.setEnabled(c,true);assertTrue(NativeAddonSurfaces.available(c,"home"));
+        assertEquals(java.util.Arrays.asList("All","Add-ons","Music"),HomeChips.addonChips(java.util.Arrays.asList("All","Music"),"Add-ons"));
+        assertNotNull(ExtensionMenus.addonPlaylistItem("spotify:playlist:"+"a".repeat(22)));
+        assertNull(ExtensionMenus.addonPlaylistItem("spotify:album:"+"a".repeat(22)));
+        store.setSafeMode(true);assertFalse(NativeAddonSurfaces.available(c,"home"));
+        store.setSafeMode(false);store.setEnabled("test",false);assertFalse(NativeAddonSurfaces.available(c,"home"));
+    }
+}

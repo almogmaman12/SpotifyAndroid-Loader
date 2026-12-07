@@ -83,11 +83,11 @@ This is the project's living roadmap. All development is on `main`; use small, r
 ## 0.9 — UI extension framework (first API 7 preview in development)
 
 - [x] Declarative native add-on pages and toggle/text/number/slider/select/color settings.
-- [ ] Now Playing custom buttons and actions with placement limits.
-- [ ] Song, album and playlist context menu integration.
+- [ ] Now Playing custom buttons and actions with placement limits. **In progress:** API 11 action chooser on the existing verified shuffle-button long-press hook, normal taps and Shuffle+ retained; no new dedicated player button.
+- [ ] Song, album and playlist context menu integration. **In progress:** one opt-in Add-on actions entry on verified track, artist and playlist menu hooks; selected URI validation, bounded declared actions and current-revision checks; album hook and real-device verification outstanding.
 - [ ] Custom bottom sheets with bounded interactive controls. **In progress:** host-rendered bottom quick panel for active `ui.pages` contributions with bounded rows/actions, full page link and lifecycle cleanup; device validation pending.
 - [ ] Custom navigation pages inside Spotify, with consistent back navigation and lifecycle. **In progress:** active add-on dashboard inside the existing manager, live eligibility checks, source-bound persistent page pins and quick panels; no new Spotify Home ABI hooks.
-- [ ] Home screen widgets for statistics, shortcuts and recommendations.
+- [ ] Home screen widgets for statistics, shortcuts and recommendations. **In progress:** one opt-in Add-ons pill in the existing verified Home filter row opens declared actions; actual rich Home widget model remains unverified.
 - [ ] Dynamic native UI updates while pages are open; validated data bindings and event handling, no arbitrary Android view or HTML execution. **In progress:** API 7 native value/progress rows and explicit page actions, with bounded local storage bindings and attached-view refresh; device validation pending.
 - [ ] Add-on theme presets compatible with Spotify themes; preview, reset and safe fallback. **In progress:** API 10 static validated dark palettes, host preview and explicit personal-theme import using existing Theme colors engine; user-owned selection is independent of add-on activation, reset via Theme settings. Device validation pending.
 - [ ] UI permission scopes, collision handling, stable IDs, accessibility and phone/tablet layouts.

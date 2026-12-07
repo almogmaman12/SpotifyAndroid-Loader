@@ -23,11 +23,12 @@ public final class NowPlayingShuffle {
                 public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
                     super.onInitializeAccessibilityNodeInfo(host, info);
                     try {
-                        boolean on = Extensions.isOn(host.getContext(), Extensions.SHUFFLE_PLUS);
+                        boolean actions=NativeAddonSurfaces.nowPlayingTarget()!=null&&NativeAddonSurfaces.available(host.getContext(),"nowPlaying");
+                        boolean on = actions||Extensions.isOn(host.getContext(), Extensions.SHUFFLE_PLUS);
                         info.setLongClickable(on);
                         if (on) {
                             info.addAction(new AccessibilityNodeInfo.AccessibilityAction(
-                                    AccessibilityNodeInfo.ACTION_LONG_CLICK, "Shuffle+"));
+                                    AccessibilityNodeInfo.ACTION_LONG_CLICK, actions?"Now Playing actions":"Shuffle+"));
                         } else {
                             info.removeAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_LONG_CLICK);
                         }
@@ -47,7 +48,12 @@ public final class NowPlayingShuffle {
      */
     private static boolean onLongPress(View button) {
         try {
-            if (!Extensions.isOn(button.getContext(), Extensions.SHUFFLE_PLUS)) return false;
+            String target=NativeAddonSurfaces.nowPlayingTarget();
+            boolean shuffle=Extensions.isOn(button.getContext(),Extensions.SHUFFLE_PLUS);
+            if(target!=null&&NativeAddonSurfaces.available(button.getContext(),"nowPlaying")){
+                NativeAddonSurfaces.open("nowPlaying",target,shuffle);return true;
+            }
+            if (!shuffle) return false;
             ShufflePlus.shuffleWhatsPlaying(button.getContext());
             return true;
         } catch (Throwable e) {

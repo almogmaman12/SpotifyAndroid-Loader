@@ -11,7 +11,7 @@
 # h custom feed, i create-feed chip). The pill's id is its key and its facet. Home iterates d, so it
 # can't be null. e to g may be, as Lp/out1;->h leaves them for a plain feed, and h and i are false.
 .method public static chips(Ljava/util/List;)Ljava/util/List;
-    .locals 10
+    .locals 11
     :try_start
     sget-object v1, Lapp/spicetify/extension/spotify/extensions/HomeChips;->PILL_ID:Ljava/lang/String;
     sget-object v2, Lapp/spicetify/extension/spotify/extensions/HomeChips;->PILL_TITLE:Ljava/lang/String;
@@ -26,6 +26,21 @@
     new-instance v0, Lp/fg30;
     invoke-direct/range {v0 .. v9}, Lp/fg30;-><init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lp/eg30;Ljava/lang/String;Lp/dg30;ZZ)V
     invoke-static {p0, v0}, Lapp/spicetify/extension/spotify/extensions/HomeChips;->chips(Ljava/util/List;Ljava/lang/Object;)Ljava/util/List;
+    move-result-object v10
+
+    sget-object v1, Lapp/spicetify/extension/spotify/extensions/NativeAddonSurfaces;->HOME_ID:Ljava/lang/String;
+    sget-object v2, Lapp/spicetify/extension/spotify/extensions/NativeAddonSurfaces;->HOME_TITLE:Ljava/lang/String;
+    move-object v3, v1
+    invoke-static {}, Ljava/util/Collections;->emptyList()Ljava/util/List;
+    move-result-object v4
+    const/4 v5, 0x0
+    const/4 v6, 0x0
+    const/4 v7, 0x0
+    const/4 v8, 0x0
+    const/4 v9, 0x0
+    new-instance v0, Lp/fg30;
+    invoke-direct/range {v0 .. v9}, Lp/fg30;-><init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lp/eg30;Ljava/lang/String;Lp/dg30;ZZ)V
+    invoke-static {v10, v0}, Lapp/spicetify/extension/spotify/extensions/HomeChips;->addonChips(Ljava/util/List;Ljava/lang/Object;)Ljava/util/List;
     move-result-object v0
     return-object v0
     :try_end

@@ -25,7 +25,7 @@
 
 # p2 is MenuAction's menu: 0 for the track menu, 1 for the artist menu.
 .method private static append(Ljava/util/List;Ljava/lang/Object;I)Ljava/util/List;
-    .locals 4
+    .locals 5
     :try_start
     if-nez p2, :artist_items
     invoke-static {p1}, Lapp/spicetify/extension/spotify/extensions/ExtensionMenus;->trackItems(Ljava/lang/Object;)Ljava/util/List;
@@ -52,7 +52,16 @@
     invoke-interface {v2}, Ljava/util/Iterator;->next()Ljava/lang/Object;
     move-result-object v1
     check-cast v1, [Ljava/lang/String;
-    invoke-static {v1, p1, p2, v3}, Lapp/spicetify/extension/spotify/extensions/nativebridge/MenuBridge;->item([Ljava/lang/String;Ljava/lang/Object;ILp/ldz;)Lp/ygn;
+    invoke-static {v1}, Lapp/spicetify/extension/spotify/extensions/NativeAddonSurfaces;->isMenuItem([Ljava/lang/String;)Z
+    move-result v4
+    if-eqz v4, :trash_icon
+    # The non-destructive Spicetify settings icon is already verified by SettingsBridge.
+    sget-object v4, Lp/k6z;->c:Lp/k6z;
+    goto :make_item
+    :trash_icon
+    move-object v4, v3
+    :make_item
+    invoke-static {v1, p1, p2, v4}, Lapp/spicetify/extension/spotify/extensions/nativebridge/MenuBridge;->item([Ljava/lang/String;Ljava/lang/Object;ILp/ldz;)Lp/ygn;
     move-result-object v1
     invoke-virtual {v0, v1}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
     goto :next_item
