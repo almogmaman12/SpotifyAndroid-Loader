@@ -221,24 +221,41 @@ public final class AddonRuntime {
             try{
                 String scope=NativeWriteRequest.scope(command);
                 if(scope==null||entry.addon.api<14||!entry.addon.permissions.contains("ui.pages")||!entry.addon.permissions.contains(scope)
+                    ||("native.queue.edit".equals(scope)&&(entry.addon.api<15||!entry.addon.permissions.contains("native.queue")))
                     ||!current.getAsBoolean()||!InstalledPatches.extensions()||!new AddonStore(app).isCurrent(entry))return;
                 Esperanto.PlayerState state=PlayerBridge.lastState();long now=SystemClock.elapsedRealtime();
                 if(state==null||state.advertisement||state.episode||uid.isEmpty()||!uid.equals(bounded(state.trackUid))
                     ||!uri.equals(state.trackUri)||nativeWriteBusy||now-lastNativeWrite<3000||!MediaSessionBridge.local(app,uri))return;
-                NativeWriteRequest request=NativeWriteRequest.build(command);
                 if(!current.getAsBoolean())return;
                 nativeWriteBusy=true;lastNativeWrite=now;
                 try{
-                    PlayerBridge.callBounded(Esperanto.CONTEXT_PLAYER,request.method,request.body,new PlayerBridge.Result(){
-                        public void done(byte[] body){
-                            nativeWriteBusy=false;
-                            try{if(Esperanto.parseResult(body)!=Esperanto.OK)Log.w("SpotifyAndroid","Native request refused by Spotify");}
-                            catch(Exception e){Log.w("SpotifyAndroid","Native request response unavailable",e);}
-                        }
-                        public void failed(String reason){nativeWriteBusy=false;Log.w("SpotifyAndroid","Native request failed or timed out");}
-                    });
+                    if("native.queue.edit".equals(scope)){
+                        String rawUid=state.trackUid;
+                        PlayerBridge.readQueue(new PlayerBridge.Result(){
+                            public void done(byte[] body){
+                                try{
+                                    if(!current.getAsBoolean()||!MediaSessionBridge.local(app,uri)){nativeWriteBusy=false;return;}
+                                    NativeWriteRequest request=NativeQueueEdit.build(body,uri,rawUid,command);
+                                    if(request==null||!current.getAsBoolean()){nativeWriteBusy=false;return;}
+                                    sendNativeWrite(request);
+                                }catch(Exception e){nativeWriteBusy=false;Log.w("SpotifyAndroid","Queue edit rejected",e);}
+                            }
+                            public void failed(String reason){nativeWriteBusy=false;Log.w("SpotifyAndroid","Fresh queue unavailable");}
+                        });
+                    }else sendNativeWrite(NativeWriteRequest.build(command));
                 }catch(RuntimeException e){nativeWriteBusy=false;throw e;}
             }catch(Exception e){Log.w("SpotifyAndroid","Native write request rejected",e);}
+        });
+    }
+
+    private static void sendNativeWrite(NativeWriteRequest request){
+        PlayerBridge.callBounded(Esperanto.CONTEXT_PLAYER,request.method,request.body,new PlayerBridge.Result(){
+            public void done(byte[] body){
+                nativeWriteBusy=false;
+                try{if(Esperanto.parseResult(body)!=Esperanto.OK)Log.w("SpotifyAndroid","Native request refused by Spotify");}
+                catch(Exception e){Log.w("SpotifyAndroid","Native request response unavailable",e);}
+            }
+            public void failed(String reason){nativeWriteBusy=false;Log.w("SpotifyAndroid","Native request failed or timed out");}
         });
     }
 

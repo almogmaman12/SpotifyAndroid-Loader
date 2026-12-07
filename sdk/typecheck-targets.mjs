@@ -19,7 +19,8 @@ const cases=[
     [11,"Spotify.Events.on('surfaceAction',t=>Spotify.Logs.info(t.targetUri||''));","Spotify.Player.nativeState();"],
     [12,"Spotify.Player.nativeState()?.shuffle; Spotify.Queue.nativeSnapshot()?.next;","Spotify.Events.on('nativeStateChanged',()=>{});"],
     [13,"Spotify.Events.on('nativeStateChanged',()=>{Spotify.Player.nativeState()?.shuffle;});","Spotify.Player.setShuffle(true);"],
-    [14,"Spotify.Player.setShuffle(true); Spotify.Player.setRepeatTrack(false); Spotify.Queue.add('spotify:track:0000000000000000000001');","Spotify.Queue.remove('x');"]
+    [14,"Spotify.Player.setShuffle(true); Spotify.Player.setRepeatTrack(false); Spotify.Queue.add('spotify:track:0000000000000000000001');","Spotify.Queue.remove(0,'1','x');"],
+    [15,"Spotify.Queue.remove(0,'1','spotify:track:0000000000000000000001'); Spotify.Queue.move(0,1,'1','spotify:track:0000000000000000000001');","Spotify.Queue.remove(0,1,'x');"]
 ];
 try{
     for(const [api,valid,invalid] of cases){
@@ -47,5 +48,5 @@ try{
         if(result.error)throw result.error;
         if(result.status!==0)throw Error("Manifest type check failed for case "+i+"\n"+result.stdout+result.stderr);
     }
-    console.log("All fourteen API targets and manifest-scoped type-check fixtures passed.");
+    console.log("All fifteen API targets and manifest-scoped type-check fixtures passed.");
 }finally{rmSync(dir,{recursive:true,force:true});}

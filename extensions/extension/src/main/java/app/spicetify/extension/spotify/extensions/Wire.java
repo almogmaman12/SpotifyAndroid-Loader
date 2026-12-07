@@ -87,6 +87,7 @@ final class Wire {
                 return false;
             }
             long tag = readVarint();
+            if(tag<=0||(tag>>>3)>0x1fffffffL||(tag>>>3)==0)throw new IOException("Invalid protobuf tag");
             field = (int) (tag >>> 3);
             type = (int) (tag & 0x7);
             return true;
@@ -109,7 +110,9 @@ final class Wire {
         }
 
         byte[] bytes() throws IOException {
-            int length = (int) readVarint();
+            long encodedLength=readVarint();
+            if(encodedLength<0||encodedLength>Integer.MAX_VALUE)throw new IOException("Invalid protobuf length");
+            int length=(int)encodedLength;
             require(length);
             byte[] value = new byte[length];
             System.arraycopy(data, pos, value, 0, length);
@@ -149,6 +152,7 @@ final class Wire {
             while (true) {
                 require(1);
                 int b = data[pos++] & 0xFF;
+                if(shift==63&&(b&0xfe)!=0)throw new IOException("Malformed varint");
                 result |= (long) (b & 0x7F) << shift;
                 if ((b & 0x80) == 0) {
                     return result;

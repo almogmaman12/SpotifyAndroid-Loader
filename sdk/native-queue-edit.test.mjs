@@ -1,0 +1,22 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {runInNewContext} from "node:vm";
+import {validate} from "./validate-addon.mjs";
+import {mockProgram} from "./mock-program.mjs";
+const p=validate(readFileSync("examples/native-queue-edit/addon.json","utf8"));
+const uri="spotify:track:0000000000000000000001",revision="9007199254740993",event={uri,event:"pageAction",trackChanged:false,nativeQueue:{revision,next:[uri,uri],truncated:false}};
+const run=(pkg,e,storage={})=>JSON.parse(runInNewContext(mockProgram(pkg,e,storage),{}, {timeout:1000}));
+test("queue editing uses reviewed revision and index without numeric precision loss",()=>{
+    const inspected=run(p,{...event,actionKey:"inspect"});
+    assert.equal(inspected.storage.revision,revision);
+    assert.deepEqual(run(p,{...event,actionKey:"removeFirst"},inspected.storage).commands,[["transport","queueRemove:"+revision+":0:"+uri]]);
+    assert.deepEqual(run(p,{...event,actionKey:"moveFirst"},inspected.storage).commands,[["transport","queueMove:"+revision+":0:1:"+uri]]);
+    assert.deepEqual(run(p,{...event,actionKey:"removeFirst"}).commands,[]);
+    assert.throws(()=>run({...p,script:"Spotify.Queue.move(0,0,'1','"+uri+"');"},event),/Invalid queue edit/);
+    assert.throws(()=>run({...p,script:"Spotify.Queue.remove(0,1,'"+uri+"');"},event),/Invalid queue edit/);
+    assert.throws(()=>run({...p,script:"Spotify.Queue.remove(64,'1','"+uri+"');"},event),/Invalid queue edit/);
+    assert.throws(()=>run({...p,script:"Spotify.Queue.remove(0,'1','"+uri+"');"},{...event,event:"timer"}),/Explicit page action/);
+    assert.throws(()=>validate(JSON.stringify({...p,api:14,runtime:"javascript-v14"})));
+    assert.throws(()=>validate(JSON.stringify({...p,permissions:p.permissions.filter(x=>x!=="native.queue")})));
+});

@@ -54,12 +54,15 @@ final class ScriptResult {
             volume=(Integer)v;
         }
         if(addon.api>=6&&!obj.has("volume"))throw new JSONException("Missing volume result");
-        String transport=addon.api>=8?text(obj,"transport",addon.api>=14?64:24):"";
+        String transport=addon.api>=8?text(obj,"transport",addon.api>=15?100:addon.api>=14?64:24):"";
         if(!transport.isEmpty()){
             boolean allowed=addon.permissions.contains("player.transport")&&transport.matches("pause|resume|previous|seek:[0-9]{1,9}");
             if(addon.api>=14&&addon.permissions.contains("ui.pages")){
                 allowed|=addon.permissions.contains("native.options.write")&&transport.matches("(shuffle|repeatContext|repeatTrack):(true|false)");
                 allowed|=addon.permissions.contains("native.queue.add")&&transport.matches("queueAdd:spotify:track:[A-Za-z0-9]{22}");
+            }
+            if(addon.api>=15&&addon.permissions.contains("native.queue.edit")&&addon.permissions.contains("native.queue")&&addon.permissions.contains("ui.pages")){
+                allowed|=transport.matches("queueRemove:(0|[1-9][0-9]{0,18}):(0|[1-5]?[0-9]|6[0-3]):spotify:track:[A-Za-z0-9]{22}")||transport.matches("queueMove:(0|[1-9][0-9]{0,18}):(0|[1-5]?[0-9]|6[0-3]):(0|[1-5]?[0-9]|6[0-3]):spotify:track:[A-Za-z0-9]{22}");
             }
             if(!allowed||skip||!play.isEmpty()||volume!=null)throw new JSONException("Invalid transport command");
         }

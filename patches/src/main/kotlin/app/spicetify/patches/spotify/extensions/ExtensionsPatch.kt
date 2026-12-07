@@ -61,7 +61,7 @@ internal val esperantoFieldNumbers = mapOf(
     "Lcom/spotify/player/esperanto/proto/EsContextPlayerOptions\$ContextPlayerOptions;" to
         mapOf("SHUFFLING_CONTEXT" to 1, "REPEATING_CONTEXT" to 2, "REPEATING_TRACK" to 3),
     "Lcom/spotify/player/esperanto/proto/EsQueue\$Queue;" to mapOf("QUEUE_REVISION" to 1, "TRACK" to 2, "NEXT_TRACKS" to 3, "PREV_TRACKS" to 4),
-    "Lcom/spotify/player/esperanto/proto/EsProvidedTrack\$ProvidedTrack;" to mapOf("CONTEXT_TRACK" to 1),
+    "Lcom/spotify/player/esperanto/proto/EsProvidedTrack\$ProvidedTrack;" to mapOf("CONTEXT_TRACK" to 1, "REMOVED" to 2, "BLOCKED" to 3),
     "Lcom/spotify/player/esperanto/proto/EsContextTrack\$ContextTrack;" to mapOf("URI" to 1, "UID" to 2, "METADATA" to 3),
     "Lcom/spotify/player/esperanto/proto/EsGetStateRequest\$GetStateRequest;" to
         mapOf("PREV_TRACKS_CAP" to 1, "NEXT_TRACKS_CAP" to 2),
@@ -79,6 +79,7 @@ internal val esperantoFieldNumbers = mapOf(
     "Lcom/spotify/player/esperanto/proto/EsOptional\$OptionalBoolean;" to mapOf("VALUE" to 1),
     "Lcom/spotify/player/esperanto/proto/EsSetOptions\$SetOptionsRequest;" to mapOf("REPEATING_TRACK" to 1, "REPEATING_CONTEXT" to 2, "SHUFFLING_CONTEXT" to 3, "OPTIONS" to 4),
     "Lcom/spotify/player/esperanto/proto/EsAddToQueueRequest\$AddToQueueRequest;" to mapOf("TRACK" to 1, "OPTIONS" to 2),
+    "Lcom/spotify/player/esperanto/proto/EsSetQueueRequest\$SetQueueRequest;" to mapOf("NEXT_TRACKS" to 1, "PREV_TRACKS" to 2, "QUEUE_REVISION" to 3, "OPTIONS" to 4),
     "Lcom/spotify/player/esperanto/proto/EsCommandOptions\$CommandOptions;" to mapOf("ONLY_FOR_LOCAL_DEVICE" to 2),
     "Lspotify/playlist/esperanto/proto/PlaylistGetRequest;" to mapOf("URI" to 1, "QUERY" to 2, "POLICY" to 3),
     "Lspotify/playlist/esperanto/proto/PlaylistQuery;" to

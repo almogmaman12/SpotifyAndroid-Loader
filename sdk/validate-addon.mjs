@@ -8,9 +8,9 @@ export function validate(raw){
     const p=parseStrictObject(raw);
     if(!p||typeof p!=="object"||Array.isArray(p))fail("Expected package object");
     const text=(v,max)=>typeof v==="string"&&v.trim().length>0&&v.length<=max&&!/\p{C}/u.test(v);
-    if(!Number.isInteger(p.api)||p.api<1||p.api>14||!(p.runtime==="javascript-v"+p.api||(p.api===1&&p.runtime==="rules-v1")))fail("Unsupported runtime");
+    if(!Number.isInteger(p.api)||p.api<1||p.api>15||!(p.runtime==="javascript-v"+p.api||(p.api===1&&p.runtime==="rules-v1")))fail("Unsupported runtime");
     if(typeof p.id!=="string"||!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(p.id||"")||!text(p.name,80)||!Number.isInteger(p.version)||p.version<1||p.version>2147483647)fail("Invalid identity/version");
-    const scopes={ "player.read":1,"notifications.show":1,"storage.local":2,"logs.write":2,"player.skip":3,"player.play":4,"playlist.read":4,"library.read":5,"events.timer":5,"library.tracks":6,"volume.read":6,"volume.write":6,"ui.pages":7,"timeline.read":8,"queue.read":8,"player.transport":8,"events.playback":9,"ui.theme":10,"ui.actions":11,"native.state":12,"native.queue":12,"events.nativeState":13,"native.options.write":14,"native.queue.add":14 };
+    const scopes={ "player.read":1,"notifications.show":1,"storage.local":2,"logs.write":2,"player.skip":3,"player.play":4,"playlist.read":4,"library.read":5,"events.timer":5,"library.tracks":6,"volume.read":6,"volume.write":6,"ui.pages":7,"timeline.read":8,"queue.read":8,"player.transport":8,"events.playback":9,"ui.theme":10,"ui.actions":11,"native.state":12,"native.queue":12,"events.nativeState":13,"native.options.write":14,"native.queue.add":14,"native.queue.edit":15 };
     if(!Array.isArray(p.permissions)||new Set(p.permissions).size!==p.permissions.length||!p.permissions.includes("player.read")||p.permissions.some(x=>typeof x!=="string"||!Object.hasOwn(scopes,x)||scopes[x]>p.api))fail("Invalid permissions");
     if(p.permissions.includes("events.playback")&&!p.permissions.some(x=>x==="timeline.read"||x==="queue.read"))fail("Playback events require timeline.read or queue.read");
     if(p.permissions.includes("player.transport")&&!p.permissions.includes("ui.pages"))fail("Transport requires ui.pages");
@@ -30,6 +30,7 @@ export function validate(raw){
     }
     if(p.permissions.includes("events.nativeState")&&!p.permissions.includes("native.state"))fail("Native state events require native.state");
     if((p.permissions.includes("native.options.write")||p.permissions.includes("native.queue.add"))&&!p.permissions.includes("ui.pages"))fail("Native write requests require ui.pages");
+    if(p.permissions.includes("native.queue.edit")&&(!p.permissions.includes("native.queue")||!p.permissions.includes("ui.pages")))fail("Queue editing requires native.queue and ui.pages");
     if(p.permissions.includes("native.queue")&&!p.permissions.includes("ui.pages"))fail("Native queue requires ui.pages");
     if(p.permissions.includes("ui.theme")!==(p.api>=10&&Object.hasOwn(p,"themes")))fail("Theme contributions require API 10 and ui.theme");
     if(p.permissions.includes("ui.actions")!==(p.api>=11&&Object.hasOwn(p,"actions")))fail("Surface actions require API 11 and ui.actions");

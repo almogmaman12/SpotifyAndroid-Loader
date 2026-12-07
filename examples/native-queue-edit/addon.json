@@ -1,0 +1,47 @@
+{
+  "api": 15,
+  "runtime": "javascript-v15",
+  "id": "native-queue-edit-test",
+  "name": "Native Queue Edit Test",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "ui.pages",
+    "storage.local",
+    "native.queue",
+    "native.queue.edit"
+  ],
+  "pages": [
+    {
+      "title": "Review and edit queue",
+      "rows": [
+        {
+          "type": "info",
+          "label": "Disposable queue only",
+          "text": "Inspect the first upcoming track and revision, then request one edit. If the queue changes, the request is refused. Verify the real queue afterward."
+        },
+        {
+          "type": "action",
+          "key": "inspect",
+          "label": "Inspect first upcoming track"
+        },
+        {
+          "type": "value",
+          "label": "Reviewed track",
+          "key": "review"
+        },
+        {
+          "type": "action",
+          "key": "removeFirst",
+          "label": "Request remove reviewed first track"
+        },
+        {
+          "type": "action",
+          "key": "moveFirst",
+          "label": "Request move reviewed first to second"
+        }
+      ]
+    }
+  ],
+  "script": "// Explicitly sample first, then request a mutation on the reviewed revision.\nSpotify.Events.on('pageAction',t=>{\n  if(t.actionKey==='inspect'){\n    const q=Spotify.Queue.nativeSnapshot();\n    if(!q||q.truncated||!q.next[0]){Spotify.Storage.set('review','Unavailable');Spotify.Storage.set('revision','');Spotify.Storage.set('first','');return;}\n    Spotify.Storage.set('revision',q.revision);\n    Spotify.Storage.set('first',q.next[0]);\n    Spotify.Storage.set('review',q.next[0]+' (revision '+q.revision+')');\n    Spotify.Storage.set('count',String(q.next.length));\n  }else if(t.actionKey==='removeFirst'||t.actionKey==='moveFirst'){\n    const rev=Spotify.Storage.get('revision'),uri=Spotify.Storage.get('first');\n    if(!rev||!uri)return;\n    if(t.actionKey==='removeFirst')Spotify.Queue.remove(0,rev,uri);\n    else if(Number(Spotify.Storage.get('count'))>=2)Spotify.Queue.move(0,1,rev,uri);\n    Spotify.Storage.set('review','Request submitted; verify actual queue and inspect again.');\n    Spotify.Storage.set('revision','');Spotify.Storage.set('first','');\n  }\n});\n"
+}

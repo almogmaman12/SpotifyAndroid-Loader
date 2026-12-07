@@ -4,16 +4,17 @@ package app.spicetify.extension.spotify.extensions;
 final class NativeWriteRequest {
     final String method;
     final byte[] body;
-    private NativeWriteRequest(String method,byte[] body){this.method=method;this.body=body;}
+    NativeWriteRequest(String method,byte[] body){this.method=method;this.body=body;}
     static String scope(String command){
         if(command==null)return null;
         if(command.matches("(shuffle|repeatContext|repeatTrack):(true|false)"))return "native.options.write";
         if(command.matches("queueAdd:spotify:track:[A-Za-z0-9]{22}"))return "native.queue.add";
+        if(NativeQueueEdit.validCommand(command))return "native.queue.edit";
         return null;
     }
     static NativeWriteRequest build(String command){
         String scope=scope(command);
-        if(scope==null)throw new IllegalArgumentException("Unsupported request");
+        if(scope==null||"native.queue.edit".equals(scope))throw new IllegalArgumentException("Unsupported request without fresh queue");
         Wire.Writer body=new Wire.Writer(),options=new Wire.Writer();
         // CommandOptions.only_for_local_device. Never set override_restrictions.
         options.bool(2,true);

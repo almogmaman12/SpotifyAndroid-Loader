@@ -50,6 +50,15 @@ return `(function(){'use strict';
         sdk.Player.setRepeatTrack=guard("native.options.write",v=>request("repeatTrack",v));
         sdk.Queue.add=guard("native.queue.add",v=>request("queueAdd",v));
     }
+    if(api>=15){
+        const edit=(key,rev,from,to,uri)=>{
+            if(sample.event!=="pageAction")throw Error("Explicit page action required");
+            if(typeof rev!=="string"||!/^(0|[1-9][0-9]{0,18})$/.test(rev)||!Number.isInteger(from)||from<0||from>63||typeof uri!=="string"||!/^spotify:track:[A-Za-z0-9]{22}$/.test(uri)||(key==="queueMove"&&(!Number.isInteger(to)||to<0||to>63||from===to)))throw Error("Invalid queue edit");
+            commands.push(["transport",key+":"+rev+":"+from+":"+(key==="queueMove"?to+":":"")+uri]);
+        };
+        sdk.Queue.remove=guard("native.queue.edit",(index,revision,uri)=>edit("queueRemove",revision,index,null,uri));
+        sdk.Queue.move=guard("native.queue.edit",(from,to,revision,uri)=>edit("queueMove",revision,from,to,uri));
+    }
     const Spotify=freeze(sdk);
     (function(Spotify){'use strict';\n${p.script}\n})(Spotify);
     for(const [e,fn] of listeners)if(e==='trackChanged'?sample.trackChanged!==false:e==='contextChanged'?track.contextChanged===true:e==='occurrenceChanged'?track.occurrenceChanged===true:e==='playbackChanged'?sample.event==='mediaChanged'&&track.playbackChanged===true:e==='queueChanged'?sample.event==='mediaChanged'&&track.queueChanged===true:e===sample.event)fn(track);
