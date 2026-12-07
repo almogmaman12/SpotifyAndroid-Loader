@@ -84,7 +84,17 @@ jobs:
             echo "Version already exists; bump gradle.properties before publishing another preview."
             exit 1
           fi
-          gh release create "$tag" "$bundle" --target "$GITHUB_SHA" --prerelease --title "SpotifyAndroid Loader $channel $version" --notes "Experimental $channel loader build. Spotify 9.2.4.2644 ARM64. Built from $GITHUB_SHA; Android device validation required. Patch bundle only."
+          cp validation-kit/manifest.json validation-manifest.json
+          cp validation-kit/results-template.json validation-results-template.json
+          gh release create "$tag" "$bundle" validation-manifest.json validation-results-template.json --target "$GITHUB_SHA" --prerelease --title "SpotifyAndroid Loader $channel $version" --notes "Experimental $channel loader build. Spotify 9.2.4.2644 ARM64. Built from $GITHUB_SHA; Android device validation required. Patch bundle and pending validation metadata only."
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          gh release download "$tag" --pattern "$(basename "$bundle")" --pattern validation-manifest.json --pattern validation-results-template.json --dir "$tmp"
+          cmp "$bundle" "$tmp/$(basename "$bundle")"
+          cmp validation-manifest.json "$tmp/validation-manifest.json"
+          cmp validation-results-template.json "$tmp/validation-results-template.json"
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "$GITHUB_SHA" || { echo "main changed after publication; recover manifest against immutable release"; exit 1; }
           export VERSION="$version" TAG="$tag" MANIFEST="$manifest" CHANNEL="$channel"
           python3 - <<'PY'
           import datetime, json, os

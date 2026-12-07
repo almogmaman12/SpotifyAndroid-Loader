@@ -7,7 +7,7 @@ on:
         required: true
         type: string
       evidence:
-        description: 'Real-device validation report or link; maintainer must verify the full release gate'
+        description: 'Short maintainer summary; completed report must exist at validation/<version>.json on main'
         required: true
         type: string
       confirm:
@@ -29,7 +29,9 @@ jobs:
         with:
           fetch-depth: 0
       - name: Verify promotion tests
-        run: python3 scripts/test-promote-stable.py
+        run: |
+          python3 scripts/test-promote-stable.py
+          node --test sdk/validation-report.test.mjs
       - name: Verify published beta and promote the identical artifact
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -52,9 +54,12 @@ jobs:
           matches=[a for a in r["assets"] if a["name"]==sys.argv[2] and a["size"]>0]
           assert len(matches)==1, "Missing beta artifact"
           PY
-          gh release download "$tag" --pattern "$artifact" --dir "$tmp"
+          gh release download "$tag" --pattern "$artifact" --pattern validation-manifest.json --dir "$tmp"
           digest="$(sha256sum "$tmp/$artifact" | cut -d' ' -f1)"
-          python3 scripts/promote-stable.py --version "$VERSION" --repo "$GITHUB_REPOSITORY" --evidence "$EVIDENCE" --sha256 "$digest"
+          source="$(git rev-parse "$tag^{commit}")"
+          test -f "validation/$VERSION.json"
+          node sdk/validation-report.mjs "$tmp/validation-manifest.json" "validation/$VERSION.json" "$tmp/$artifact" "$GITHUB_REPOSITORY" "$VERSION" "$source" > "$tmp/validated-report.json"
+          python3 scripts/promote-stable.py --version "$VERSION" --repo "$GITHUB_REPOSITORY" --evidence "$EVIDENCE" --sha256 "$digest" --validated-report "$tmp/validated-report.json"
           git fetch origin main
           test "$(git rev-parse origin/main)" = "$GITHUB_SHA" || { echo "main moved; repeat promotion"; exit 1; }
           git config user.name "github-actions[bot]"

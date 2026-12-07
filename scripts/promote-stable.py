@@ -37,11 +37,16 @@ def main():
     parser.add_argument("--repo",required=True)
     parser.add_argument("--evidence",required=True)
     parser.add_argument("--sha256",required=True)
+    parser.add_argument("--validated-report",type=Path,required=True,help="Output of the exact beta validation-report gate")
     args=parser.parse_args()
     beta=json.loads(Path("beta-bundle.json").read_text())
     path=Path("stable-bundle.json")
     current=json.loads(path.read_text()) if path.exists() else None
     manifest,record=promote(beta,current,args.version,args.repo,args.evidence,args.sha256)
+    verified=json.loads(args.validated_report.read_text())
+    if verified.get("version")!=args.version or verified.get("patchSha256")!=args.sha256 or not re.fullmatch(r"[0-9a-f]{40}",verified.get("sourceCommit","")) or not re.fullmatch(r"[0-9a-f]{64}",verified.get("reportSha256","")) or not re.fullmatch(r"[0-9a-f]{64}",verified.get("manifestSha256","")):
+        raise ValueError("Validated report does not match the beta artifact")
+    record["validated_device_report"]=verified
     path.write_text(json.dumps(manifest,indent=2)+"\n")
     Path("stable-validation.json").write_text(json.dumps(record,indent=2)+"\n")
 if __name__=="__main__":main()
