@@ -6,4 +6,6 @@
 
 # These are Windows script files and should use crlf
 *.bat           text eol=crlf
-
+# Sign exact repository bytes consistently on Windows and Unix.
+**/addon.json text eol=lf
+**/addon.json.sig.json text eol=lf

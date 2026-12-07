@@ -114,7 +114,7 @@ This is the project's living roadmap. All development is on `main`; use small, r
 
 ### Trust prerequisite (start immediately, before wider automatic OTA)
 - [x] RSA-SHA256 package signature support, public-key pinning, signing tooling and opt-in signed auto-install policy.
-- [ ] Establish official publisher key under the owner's control; never commit or transmit the private key. Encrypted backup and rotation/revocation procedure. **Prepared:** local signing/verification tools, unlisted signed OTA fixture, and [device test procedure](docs/publisher.md).
+- [ ] Establish official publisher key under the owner's control; never commit or transmit the private key. Encrypted backup and rotation/revocation procedure. **In progress:** owner supplied a valid RSA-3072 public key, now documented with its fingerprint; local signing/verification tools, unlisted signed OTA fixture and [device test procedure](docs/publisher.md) ready. Private-key backup, proof of signing, device pinning and OTA verification outstanding.
 - [ ] Publish signed production packages; independently distribute the public key and fingerprint.
 - [ ] Device-test valid, tampered, unsigned, wrong-key, path-changed and permission-escalating updates.
 - [ ] End-to-end signed automatic update and rollback test, including opt-out, disabled add-ons and safe mode. Do not treat existing unsigned installs as verified.

@@ -13,3 +13,6 @@ This creates a private RSA key in your home directory, outside the repository. N
 5. Repeat with a deliberately failing signed higher version, confirm rollback restores v2 disabled and automatic installation is off. Test tampered bytes, unsigned/wrong key, permission expansion, opt-out and safe mode; none may install automatically. Remove the fixture after testing. Do not publish it to the marketplace.
 
 Pinning the official repository key makes unsigned packages from that repository fail closed. Complete the unsigned development-fixture tests before pinning, or sign those fixtures too. Do not remove the key merely to bypass a failed signature.
+
+## Official public key (2026-12-07)
+Repository: `almogmaman12/SpotifyAndroid-Loader`. RSA 3072-bit SPKI public key: [publisher-public.txt](../publisher-public.txt). SHA-256 fingerprint: `c93a81bfecd037642c589118c429d1736b4e117c70fe5c16a23058dcd07c074c`. The owner supplied this public key; compare it against the fingerprint printed by the owner's local setup script before pinning. The private key remains outside this repository. Actual signed-package publication and device OTA verification are pending.
