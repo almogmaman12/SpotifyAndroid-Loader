@@ -28,6 +28,9 @@ public final class NativePageRead {
         return out;
     }
     public static NativePageRead forAction(AddonPackage addon,String action){for(NativePageRead r:addon.pageReads)if(r.action.equals(action))return r;return null;}
+    /** Library and Liked Songs are account collections, not a current-playback context. */
+    public boolean usesCurrentPlaylist(){return "playlist".equals(source);}
+
     public int offset(JSONObject settings)throws JSONException{
         Object value=settings.get(offsetKey);
         if(!(value instanceof Integer)||(Integer)value<0||(Integer)value>100000)throw new JSONException("Invalid page offset");

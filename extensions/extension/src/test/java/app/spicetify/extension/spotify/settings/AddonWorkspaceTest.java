@@ -3,6 +3,8 @@ package app.spicetify.extension.spotify.settings;
 import android.app.Activity;
 import android.app.Dialog;
 import android.app.AlertDialog;
+import android.os.Looper;
+import org.robolectric.Shadows;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -43,10 +45,43 @@ public class AddonWorkspaceTest {
             AlertDialog edit=(AlertDialog)ShadowDialog.getLatestDialog();
             EditText input=findEdit(edit.getWindow().getDecorView());assertNotNull(input);input.setText("3");
             edit.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            // AlertController delivers the click to a main-thread Handler.
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
             assertNotNull(text(root,"Review row"));assertNotNull(text(root,"Apply review"));
             assertNotNull(description(root,"Choose slot. 3"));
             assertEquals(3,store.settings(store.list().get(0)).getInt("slot"));
             assertEquals(1,countText(root,"Choose slot"));
+
+            View management=description(root,"Manage add-on. Permissions, manual updates and recovery");
+            assertNotNull(management);
+            View permissions=description(root,"Manage permissions. Review or revoke required capabilities");
+            assertNotNull(permissions);
+            assertFalse(permissions.isShown());
+            management.performClick();
+            assertTrue(permissions.isShown());
+            permissions.performClick();
+            View back=description(root,"Back to controls. Return to this add-on");
+            assertNotNull(back);back.performClick();
+            assertNotNull(description(root,"Choose slot. 3"));
+        }
+    }
+    @Test public void browseAndSettingsAreDirectDestinationsAndUpdatesStayManual(){
+        try(var controller=Robolectric.buildActivity(Activity.class).setup()){
+            Activity activity=controller.get();
+            SpicetifySettingsScreen.open(activity,SpicetifySettingsScreen.PAGE_ADDONS);
+            View root=ShadowDialog.getLatestDialog().getWindow().getDecorView();
+            assertNotNull(text(root,"Installed"));
+            View browse=text(root,"Browse");
+            assertNotNull(browse);browse.performClick();
+            assertNotNull(text(root,"Marketplace"));
+            assertNotNull(text(root,"Manual updates"));
+            assertNotNull(text(root,"Install from GitHub"));
+            View settings=text(root,"Settings");
+            assertNotNull(settings);settings.performClick();
+            assertNotNull(text(root,"Loader settings"));
+            assertNotNull(description(root,"Safe mode. Pause execution without deleting add-ons."));
+            assertNotNull(text(root,"Developer tools"));
+            assertNull(text(root,"Manual updates"));
         }
     }
     private static View text(View v,String value){

@@ -15,6 +15,18 @@ public class NativePageReadTest{
             .put("pages",new JSONArray().put(new JSONObject().put("title","Read").put("rows",new JSONArray().put(new JSONObject().put("type","action").put("key","sample").put("label","Read")))))
             .put("pageReads",new JSONArray().put(new JSONObject().put("action","sample").put("source","playlist").put("offsetKey","offset").put("limit",64)));
     }
+    @Test public void accountReadsDoNotRequireCurrentPlaylist()throws Exception{
+        assertTrue(NativePageRead.forAction(AddonPackage.parse(pkg().toString()),"sample").usesCurrentPlaylist());
+        String[] sources={"library","likedSongs"};
+        String[] scopes={"library.read","library.tracks"};
+        for(int i=0;i<sources.length;i++){
+            JSONObject account=pkg();
+            account.getJSONArray("permissions").put(scopes[i]);
+            account.getJSONArray("pageReads").getJSONObject(0).put("source",sources[i]);
+            assertFalse(NativePageRead.forAction(AddonPackage.parse(account.toString()),"sample").usesCurrentPlaylist());
+        }
+    }
+
     @Test public void declaredSourceAndIntegerSettingRequired()throws Exception{
         AddonPackage p=AddonPackage.parse(pkg().toString());
         NativePageRead read=NativePageRead.forAction(p,"sample");

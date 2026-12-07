@@ -145,13 +145,18 @@ public final class AddonRuntime {
                 }
                 Esperanto.PlayerState state=PlayerBridge.lastState();
                 PageActionState identity=PageActionState.capture(state);
-                if(identity==null){report.accept(false);return;}
+                NativePageRead read=NativePageRead.forAction(entry.addon,key);
+                boolean accountRead=read!=null&&!read.usesCurrentPlaylist();
+                if(identity==null&&!accountRead){report.accept(false);return;}
                 long ticket=generation;
                 java.util.function.BooleanSupplier current=()->ticket==generation&&InstalledPatches.extensions()
-                    &&new AddonStore(app).isCurrent(entry)&&identity.matches(PlayerBridge.lastState());
-                JSONObject event=eventTrack(state,"pageAction",false,false).put("actionKey",key);
-                attachSession(app,java.util.Collections.singletonList(entry),event);
-                NativePageRead read=NativePageRead.forAction(entry.addon,key);
+                    &&new AddonStore(app).isCurrent(entry)&&(accountRead||identity.matches(PlayerBridge.lastState()));
+                // Do not attach a stale track, queue, session or write target to an account-only action.
+                JSONObject event=(accountRead?new JSONObject().put("event","pageAction").put("uri","")
+                    .put("name","").put("artist","").put("album","").put("artistUris",new JSONArray())
+                    .put("trackChanged",false).put("contextChanged",false):eventTrack(state,"pageAction",false,false))
+                    .put("actionKey",key);
+                if(!accountRead)attachSession(app,java.util.Collections.singletonList(entry),event);
                 if(read!=null){requestListPage(app,entry,state,event,current,report,read);}
                 else if(entry.addon.api>=12&&entry.addon.permissions.contains("native.queue")){
                     requestNativeQueue(app,entry,state,event,current,report);
@@ -173,7 +178,7 @@ public final class AddonRuntime {
     private static void requestListPage(Context app,AddonStore.Entry entry,Esperanto.PlayerState state,JSONObject event,
         java.util.function.BooleanSupplier current,java.util.function.Consumer<Boolean> report,NativePageRead read)throws Exception{
         int offset=read.offset(new AddonStore(app).settings(entry));
-        String uri="likedSongs".equals(read.source)?Esperanto.LIKED_SONGS:state.contextUri;
+        String uri=read.usesCurrentPlaylist()?state.contextUri:"likedSongs".equals(read.source)?Esperanto.LIKED_SONGS:null;
         boolean library="library".equals(read.source);
         boolean editable="playlist".equals(read.source)&&entry.addon.api>=19&&entry.addon.permissions.contains("playlist.edit");
         java.util.function.BooleanSupplier still=()->{

@@ -28,12 +28,53 @@ final class AddonUi {
         box.setBackground(rounded(c,SpotifyStyle.elevated(),18));box.setPadding(dp(c,16),dp(c,12),dp(c,16),dp(c,12));
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(c,10);parent.addView(box,p);return box;
     }
+    static LinearLayout hero(LinearLayout parent,String title,String description){
+        Context c=parent.getContext();LinearLayout box=card(parent);
+        int surface=SpotifyStyle.elevated(),accent=SpotifyStyle.accent();
+        int tint=Color.rgb((Color.red(surface)*7+Color.red(accent))/8,(Color.green(surface)*7+Color.green(accent))/8,(Color.blue(surface)*7+Color.blue(accent))/8);
+        GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{tint,surface});
+        bg.setCornerRadius(dp(c,20));box.setBackground(bg);
+        box.setPadding(dp(c,18),dp(c,18),dp(c,18),dp(c,16));
+        TextView eyebrow=SpotifyStyle.text(c,"SPOTIFYANDROID LOADER",11,SpotifyStyle.SUBDUED,SpotifyStyle.Font.BOLD);
+        eyebrow.setLetterSpacing(.12f);box.addView(eyebrow);space(box,5);
+        box.addView(title(c,title,24));space(box,4);box.addView(body(c,description));space(box,12);
+        return box;
+    }
+    static void tabs(LinearLayout parent,String[] labels,String selected,java.util.function.IntConsumer select){
+        Context c=parent.getContext();LinearLayout row=line(c);
+        row.setBackground(rounded(c,SpotifyStyle.elevated(),22));row.setPadding(dp(c,4),dp(c,4),dp(c,4),dp(c,4));
+        for(int i=0;i<labels.length;i++){
+            boolean active=labels[i].equals(selected);int index=i;
+            Button tab=button(c,labels[i],active,v->select.accept(index));
+            tab.setMinWidth(0);tab.setMinimumWidth(0);tab.setTextSize(14);tab.setPadding(dp(c,4),0,dp(c,4),0);
+            tab.setMaxLines(2);
+            if(android.os.Build.VERSION.SDK_INT>=26)tab.setAutoSizeTextTypeUniformWithConfiguration(10,14,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+            tab.setSelected(active);
+            LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(c,48),1);
+            if(i>0)p.setMarginStart(dp(c,4));row.addView(tab,p);
+        }
+        parent.addView(row,new LinearLayout.LayoutParams(-1,-2));space(parent,18);
+    }
+    static LinearLayout disclosure(LinearLayout parent,String title,String summary){
+        Context c=parent.getContext();LinearLayout box=card(parent),details=SpotifyStyle.column(c);
+        details.setVisibility(View.GONE);
+        actionRow(box,title,summary,v->{
+            boolean expanded=details.getVisibility()!=View.VISIBLE;
+            details.setVisibility(expanded?View.VISIBLE:View.GONE);v.setSelected(expanded);
+            if(android.os.Build.VERSION.SDK_INT>=30)v.setStateDescription(expanded?"Expanded":"Collapsed");
+        });
+        View heading=box.getChildAt(0);
+        if(android.os.Build.VERSION.SDK_INT>=30)heading.setStateDescription("Collapsed");
+        box.addView(details,new LinearLayout.LayoutParams(-1,-2));return details;
+    }
     static TextView title(Context c,String value,int size){return SpotifyStyle.text(c,value,size,Color.WHITE,SpotifyStyle.Font.TITLE);}
     static TextView body(Context c,String value){return SpotifyStyle.text(c,value,14,SpotifyStyle.SUBDUED,SpotifyStyle.Font.REGULAR);}
     static void heading(LinearLayout parent,String title,String description){
         Context c=parent.getContext();
         TextView t=title(c,title,28);if(android.os.Build.VERSION.SDK_INT>=28)t.setAccessibilityHeading(true);
-        parent.addView(t);TextView d=body(c,description);d.setPadding(0,dp(c,5),0,dp(c,12));parent.addView(d);
+        parent.addView(t);
+        if(description.isEmpty()){space(parent,12);return;}
+        TextView d=body(c,description);d.setPadding(0,dp(c,5),0,dp(c,12));parent.addView(d);
     }
     static void label(LinearLayout parent,String value){
         Context c=parent.getContext();TextView t=SpotifyStyle.text(c,value,14,SpotifyStyle.SUBDUED,SpotifyStyle.Font.BOLD);
@@ -59,7 +100,7 @@ final class AddonUi {
         row.addView(labels(c,title,summary),new LinearLayout.LayoutParams(0,-2,1));
         TextView arrow=SpotifyStyle.text(c,"›",25,SpotifyStyle.SUBDUED,SpotifyStyle.Font.REGULAR);
         arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);row.addView(arrow);
-        row.setContentDescription(title+(summary==null?"":". "+summary));row.setOnClickListener(listener);parent.addView(row,new LinearLayout.LayoutParams(-1,-2));
+        row.setContentDescription(title+(summary==null||summary.isEmpty()?"":". "+summary));row.setOnClickListener(listener);row.setFocusable(true);parent.addView(row,new LinearLayout.LayoutParams(-1,-2));
     }
     static void infoRow(LinearLayout parent,String title,String summary){
         Context c=parent.getContext();LinearLayout box=labels(c,title,summary);

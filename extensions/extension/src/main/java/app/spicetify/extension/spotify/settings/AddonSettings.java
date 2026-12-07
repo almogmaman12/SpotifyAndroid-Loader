@@ -32,59 +32,68 @@ final class AddonSettings {
         page(screen,content,store,"Installed");
         java.util.List<AddonStore.Entry> entries=store.list();
         int active=0;for(AddonStore.Entry e:entries)if(store.isCurrent(e))active++;
-        LinearLayout overview=AddonUi.card(content);
-        AddonUi.infoRow(overview,"Your add-ons","Manage your Spotify experience · API "+AddonPackage.MAX_API);
-        AddonUi.infoRow(overview,"Installed developer session",app.spicetify.extension.spotify.addons.InstalledDraftSession.status(screen));
-        AddonUi.actionRow(overview,"Stop installed developer session","Discard temporary script and storage; return to the installed package",v->{app.spicetify.extension.spotify.addons.InstalledDraftSession.stop();build(screen,content);});
+        LinearLayout overview=AddonUi.hero(content,"Your add-ons","Install, run and configure packages in one place.");
         LinearLayout stats=AddonUi.line(screen);
         AddonUi.chip(stats,entries.size()+" installed",false);
         AddonUi.chip(stats,active+" active",active>0);
         overview.addView(stats);
-        AddonUi.primary(overview,"Explore marketplace",v->marketplace(screen,content,store));
-        AddonUi.actionRow(overview,"Install from GitHub","Review a commit-pinned package",v->install(screen,content,store));
+        if(entries.isEmpty())AddonUi.primary(overview,"Explore marketplace",v->marketplace(screen,content,store));
         if(store.safeMode())AddonUi.infoRow(overview,"Safe mode is on","All add-on execution is paused.");
         if(!store.recoveryNotice().isEmpty()){AddonUi.infoRow(overview,"Recovery notice",store.recoveryNotice());AddonUi.actionRow(overview,"Dismiss notice","Keep current safety settings",v->{store.clearRecoveryNotice();build(screen,content);});}
-        java.util.List<AddonStore.Entry> pageEntries=new java.util.ArrayList<>();
-        for(AddonStore.Entry entry:entries)if(store.isCurrent(entry)&&!entry.addon.pages.isEmpty())pageEntries.add(entry);
-        if(!pageEntries.isEmpty())AddonUi.primary(overview,"Open add-on controls",v->workspace(screen,content,store,pageEntries.get(0)));
         showPinnedPages(screen,content,store);
-        AddonUi.label(content,"Installed");
+        AddonUi.label(content,"Library");
         if(entries.isEmpty())AddonUi.empty(content,"Start with a clean library","Your installed add-ons will appear here. Browse the marketplace or install a package from GitHub.");
         for(AddonStore.Entry entry:entries){
-            String id=entry.addon.id;
             LinearLayout card=AddonUi.card(content);
-            AddonUi.toggleRow(card, entry.addon.name, "v" + entry.addon.version + " · " + AddonSource.publisher(entry.source) + (entry.error.isEmpty() ? "" : "\n"+entry.error),
-                    entry.enabled, (button, on) -> {
-                        if (!on) change(screen, content, () -> store.setEnabled(id, false));
-                        else if(!entry.blockedReason.isEmpty()){Toast.makeText(screen,entry.blockedReason,Toast.LENGTH_LONG).show();manage(screen,content,store,entry);}
-                        else new AlertDialog.Builder(screen).setTitle("Enable " + entry.addon.name)
-                                .setMessage("Grant these permissions? " + permissions(entry.addon) + (entry.addon.permissions.contains("player.play") ? "\nThis add-on can start another playlist or album." : "") + (entry.addon.permissions.contains("player.skip") ? "\nThis add-on can skip the currently playing song." : "") + "\n" + (entry.addon.script != null ? "Runs JavaScript in the Android sandbox, if supported." : "No JavaScript."))
-                                .setPositiveButton("Enable", (d, w) -> change(screen, content, () -> store.setEnabledReviewed(entry)))
-                                .setNegativeButton("Cancel", (d,w) -> build(screen, content))
-                                .setOnCancelListener(d -> build(screen, content)).show();
-                    });
+            AddonUi.toggleRow(card,entry.addon.name,"v"+entry.addon.version+" • "+AddonSource.publisher(entry.source)
+                    +(entry.error.isEmpty()?"":"\n"+entry.error),entry.enabled,(button,on)->
+                    toggleAddon(screen,store,entry,on,()->build(screen,content),()->workspace(screen,content,store,entry)));
             LinearLayout chips=AddonUi.line(screen);
             AddonUi.chip(chips,store.safeMode()?"Paused":!entry.blockedReason.isEmpty()?"Blocked":entry.enabled?"Enabled":"Disabled",store.isCurrent(entry));
             if(!entry.blockedReason.isEmpty())AddonUi.infoRow(card,"Cannot run",entry.blockedReason);
             card.addView(chips);
-            if(!entry.addon.pages.isEmpty()||!entry.addon.settings.isEmpty())AddonUi.primary(card,"Open controls",v->workspace(screen,content,store,entry));
-            AddonUi.actionRow(card,"Manage add-on","Permissions, updates and diagnostics",v->manage(screen,content,store,entry));
+            boolean hasControls=!entry.addon.pages.isEmpty()||!entry.addon.settings.isEmpty();
+            AddonUi.primary(card,hasControls?"Open controls":"Manage add-on",v->workspace(screen,content,store,entry));
         }
-        AddonUi.label(content,"Loader controls");
-        LinearLayout controls=AddonUi.card(content);
-        AddonUi.toggleRow(controls,"Native add-on shortcuts","Show a single action launcher on supported Spotify surfaces when a compatible add-on is active. Home may need to rebuild its filter row.",app.spicetify.extension.spotify.extensions.NativeAddonSurfaces.enabled(screen),(button,on)->change(screen,content,()->app.spicetify.extension.spotify.extensions.NativeAddonSurfaces.setEnabled(screen,on)));
-        AddonUi.toggleRow(controls,"Home dashboard tile","Add a native shortcut tile when the Home shortcut grid has free space. Requires the Home pins patch and pinned add-on pages.",app.spicetify.extension.spotify.extensions.NativeShortcutControls.homeEnabled(screen),(button,on)->change(screen,content,()->app.spicetify.extension.spotify.extensions.NativeShortcutControls.setHomeEnabled(screen,on)));
-        AddonUi.toggleRow(controls,"Dedicated player action button","Show a separate Add-ons button only in compatible playback rows with spare space; otherwise use the existing shuffle long press.",app.spicetify.extension.spotify.extensions.NativeShortcutControls.playerEnabled(screen),(button,on)->change(screen,content,()->app.spicetify.extension.spotify.extensions.NativeShortcutControls.setPlayerEnabled(screen,on)));
-        AddonUi.toggleRow(controls,"Safe mode","Pause execution without deleting add-ons.",store.safeMode(),(button,on)->change(screen,content,()->store.setSafeMode(on)));
-        AddonUi.actionRow(controls,"Disable all add-ons","Turn off every add-on and enter safe mode; retain packages and data.",v->new AlertDialog.Builder(screen)
+    }
+
+    private static void toggleAddon(SpicetifySettingsScreen screen,AddonStore store,AddonStore.Entry entry,boolean on,Runnable render,Runnable blocked){
+        if(!on){change(screen,render,()->store.setEnabled(entry.addon.id,false));return;}
+        if(!entry.blockedReason.isEmpty()){
+            Toast.makeText(screen,entry.blockedReason,Toast.LENGTH_LONG).show();blocked.run();return;
+        }
+        new AlertDialog.Builder(screen).setTitle("Enable "+entry.addon.name)
+                .setMessage("Grant these permissions? "+permissions(entry.addon)
+                        +(entry.addon.permissions.contains("player.play")?"\nThis add-on can start another playlist or album.":"")
+                        +(entry.addon.permissions.contains("player.skip")?"\nThis add-on can skip the currently playing song.":"")
+                        +"\n"+(entry.addon.script!=null?"Runs JavaScript in the Android sandbox, if supported.":"No JavaScript."))
+                .setPositiveButton("Enable",(d,w)->change(screen,render,()->store.setEnabledReviewed(entry)))
+                .setNegativeButton("Cancel",(d,w)->render.run())
+                .setOnCancelListener(d->render.run()).show();
+    }
+
+    private static void loaderSettings(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store){
+        page(screen,content,store,"Loader settings");
+        AddonUi.label(content,"Safety & recovery");
+        LinearLayout safety=AddonUi.card(content);
+        AddonUi.toggleRow(safety,"Safe mode","Pause execution without deleting add-ons.",store.safeMode(),(button,on)->change(screen,()->loaderSettings(screen,content,store),()->store.setSafeMode(on)));
+        AddonUi.actionRow(safety,"Disable all add-ons","Turn off every add-on and enter safe mode; retain packages and data.",v->new AlertDialog.Builder(screen)
                 .setTitle("Disable all add-ons?")
                 .setMessage("All add-ons will be turned off. Leave safe mode and enable them individually when ready.")
-                .setPositiveButton("Disable all",(d,w)->change(screen,content,store::disableAll))
+                .setPositiveButton("Disable all",(d,w)->change(screen,()->loaderSettings(screen,content,store),store::disableAll))
                 .setNegativeButton("Cancel",null).show());
-        AddonUi.actionRow(controls,"Refresh status","Reload the installed list",v->build(screen,content));
-        AddonUi.actionRow(controls,"Developer tools","Source inspection and local logs",v->developer(screen,content,store));
-        AddonUi.actionRow(controls,"Backup & recovery","Manage an app-private snapshot",v->backupPage(screen,content,store));
-        AddonUi.actionRow(controls,"Reload add-on runtime","Refresh active listeners",v->{AddonRuntime.reload(screen);Toast.makeText(screen,"Runtime reloaded",Toast.LENGTH_SHORT).show();});
+        AddonUi.actionRow(safety,"Backup & recovery","Manage an app-private snapshot",v->backupPage(screen,content,store));
+        AddonUi.label(content,"Spotify shortcuts");
+        LinearLayout controls=AddonUi.card(content);
+        AddonUi.toggleRow(controls,"Native add-on shortcuts","Show a launcher on supported Spotify screens.",app.spicetify.extension.spotify.extensions.NativeAddonSurfaces.enabled(screen),(button,on)->change(screen,()->loaderSettings(screen,content,store),()->app.spicetify.extension.spotify.extensions.NativeAddonSurfaces.setEnabled(screen,on)));
+        AddonUi.toggleRow(controls,"Home dashboard tile","Requires the Home pins patch and an available shortcut slot.",app.spicetify.extension.spotify.extensions.NativeShortcutControls.homeEnabled(screen),(button,on)->change(screen,()->loaderSettings(screen,content,store),()->app.spicetify.extension.spotify.extensions.NativeShortcutControls.setHomeEnabled(screen,on)));
+        AddonUi.toggleRow(controls,"Player action button","Where supported, show a dedicated button instead of relying on shuffle long-press.",app.spicetify.extension.spotify.extensions.NativeShortcutControls.playerEnabled(screen),(button,on)->change(screen,()->loaderSettings(screen,content,store),()->app.spicetify.extension.spotify.extensions.NativeShortcutControls.setPlayerEnabled(screen,on)));
+        AddonUi.label(content,"Developer");
+        LinearLayout tools=AddonUi.card(content);
+        AddonUi.actionRow(tools,"Developer tools","Source inspection and local logs",v->developer(screen,content,store));
+        AddonUi.actionRow(tools,"Reload add-on runtime","Refresh active listeners",v->{AddonRuntime.reload(screen);Toast.makeText(screen,"Runtime reloaded",Toast.LENGTH_SHORT).show();});
+        AddonUi.infoRow(tools,"Installed developer session",app.spicetify.extension.spotify.addons.InstalledDraftSession.status(screen));
+        AddonUi.actionRow(tools,"Stop installed developer session","Discard temporary script and storage",v->{app.spicetify.extension.spotify.addons.InstalledDraftSession.stop();loaderSettings(screen,content,store);});
     }
 
     private static void showPinnedPages(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store){
@@ -145,10 +154,9 @@ final class AddonSettings {
         bindVisible(list,refresh);refresh.run();
     }
 
-    private static void manage(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,AddonStore.Entry entry){
-        page(screen,content,store,entry.addon.name);
+    private static void management(SpicetifySettingsScreen screen,LinearLayout content,LinearLayout parent,AddonStore store,AddonStore.Entry entry){
         String id=entry.addon.id;
-        LinearLayout info=AddonUi.card(content);
+        LinearLayout info=parent;
         AddonUi.infoRow(info,"Version "+entry.addon.version,AddonSource.publisher(entry.source)+" · "+entry.addon.runtime);
         AddonUi.infoRow(info,"Permissions",permissions(entry.addon));
         if(!entry.blockedReason.isEmpty())AddonUi.infoRow(info,"Cannot run",entry.blockedReason);
@@ -156,8 +164,7 @@ final class AddonSettings {
         showDependencies(info,entry.addon,entry.source);
         if(!entry.addon.themes.isEmpty())AddonUi.actionRow(info,"Theme palettes","Preview and explicitly copy a palette to your personal theme",v->themePalettes(screen,content,store,entry));
         if(!entry.error.isEmpty())AddonUi.infoRow(info,"Last error",entry.error);
-        LinearLayout actions=AddonUi.card(content);
-            if(!entry.addon.pages.isEmpty()||!entry.addon.settings.isEmpty())AddonUi.primary(actions,"Open controls & settings",v->workspace(screen,content,store,entry));
+        LinearLayout actions=parent;
             if (entry.addon.script != null) AddonUi.actionRow(actions, "Diagnostics",
                     entry.runs + " successful events" + (entry.lastRun == 0 ? "" : " · last " + new java.util.Date(entry.lastRun)), v ->
                             new AlertDialog.Builder(screen).setTitle("Diagnostics")
@@ -204,7 +211,7 @@ final class AddonSettings {
                 }).show());
             else AddonUi.infoRow(card,"Preview only","Enable this add-on and use the Theme colors patch on Android 11 or newer to apply.");
         }
-        AddonUi.actionRow(content,"Back to add-on","Return to management",v->manage(screen,content,store,entry));
+        AddonUi.actionRow(content,"Back to add-on","Return to management",v->workspace(screen,content,store,entry));
     }
     private static void showDependencies(LinearLayout card,AddonPackage pkg,String source){
         for(app.spicetify.extension.spotify.addons.AddonDependency dep:pkg.dependencies)
@@ -213,6 +220,7 @@ final class AddonSettings {
     }
     private static void permissionPage(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,AddonStore.Entry entry){
         page(screen,content,store,entry.addon.name+" permissions");
+        AddonUi.actionRow(content,"Back to controls","Return to this add-on",v->workspace(screen,content,store,entry));
         AddonUi.infoRow(content,"Required capabilities","Revoking any requested capability disables this add-on immediately. Restoring permissions never enables it automatically.");
         LinearLayout card=AddonUi.card(content);
         for(String scope:new java.util.TreeSet<>(entry.addon.permissions)){
@@ -592,9 +600,16 @@ final class AddonSettings {
 
     /** One scrollable control surface per package; no navigation between page rows and settings. */
     private static void workspace(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,AddonStore.Entry entry){
-        page(screen,content,store,entry.addon.name);
+        page(screen,content,store,entry.addon.name,"Installed","");
         LinearLayout header=AddonUi.card(content);
-        AddonUi.actionRow(header,"Switch add-on",entry.addon.name,v->{
+        Runnable render=()->{
+            for(AddonStore.Entry fresh:store.list())if(fresh.addon.id.equals(entry.addon.id)){workspace(screen,content,store,fresh);return;}
+            build(screen,content);
+        };
+        AddonUi.toggleRow(header,"Enable add-on",entry.addon.name,entry.enabled,(button,on)->
+                toggleAddon(screen,store,entry,on,render,()->workspace(screen,content,store,entry)));
+        if(store.list().stream().filter(e->!e.addon.pages.isEmpty()||!e.addon.settings.isEmpty()).limit(2).count()>1)
+            AddonUi.actionRow(header,"Switch add-on",entry.addon.name,v->{
             java.util.List<AddonStore.Entry> choices=new java.util.ArrayList<>();
             for(AddonStore.Entry e:store.list())if(!e.addon.pages.isEmpty()||!e.addon.settings.isEmpty())choices.add(e);
             if(choices.isEmpty()){build(screen,content);return;}
@@ -611,9 +626,13 @@ final class AddonSettings {
         AddonUi.chip(badges,"v"+entry.addon.version,false);
         AddonUi.chip(badges,store.isCurrent(entry)?"Active":"Inactive",store.isCurrent(entry));
         header.addView(badges);
-        AddonUi.actionRow(header,"Manage add-on","Permissions, updates and recovery",v->manage(screen,content,store,entry));
-        if(!store.isCurrent(entry))AddonUi.infoRow(header,"Actions unavailable","Enable this add-on and turn off safe mode to run its actions.");
+        if(!entry.blockedReason.isEmpty())AddonUi.infoRow(header,"Cannot run",entry.blockedReason);
+        else if(!store.isCurrent(entry)&&!entry.addon.pages.isEmpty())AddonUi.infoRow(header,"Actions unavailable","Enable this add-on and turn off safe mode to run its actions.");
         developerSessionBanner(screen,content,entry);
+        if(!entry.addon.pages.isEmpty()||!entry.addon.settings.isEmpty()){
+            LinearLayout options=AddonUi.disclosure(content,"Manage add-on","Permissions, manual updates and recovery");
+            management(screen,content,options,store,entry);
+        }else management(screen,content,AddonUi.card(content),store,entry);
         java.util.Set<String> shownSettings=new java.util.HashSet<>();
         try{
             org.json.JSONObject data=store.settings(entry);
@@ -628,14 +647,17 @@ final class AddonSettings {
                 }
             }
             LinearLayout remaining=null;
+            String section=null;
             for(AddonSetting setting:entry.addon.settings)if(shownSettings.add(setting.key)){
                 if(remaining==null){AddonUi.label(content,"Settings");remaining=AddonUi.card(content);}
+                if(!setting.section.equals(section)&&!setting.section.isEmpty())AddonUi.label(remaining,setting.section);
+                section=setting.section;
                 workspaceSetting(screen,content,remaining,store,entry,setting,data.get(setting.key));
             }
         }catch(Exception e){AddonUi.infoRow(content,"Controls unavailable","The package changed. Open it again from Installed.");}
         if(store.isCurrent(entry)&&!entry.addon.pages.isEmpty()){
-            LinearLayout pins=AddonUi.card(content);PageShortcuts shortcuts=new PageShortcuts(screen);
-            AddonUi.label(pins,"Optional shortcuts");
+            LinearLayout pins=AddonUi.disclosure(content,"Page shortcuts","Pin specific pages to Installed");
+            PageShortcuts shortcuts=new PageShortcuts(screen);
             for(AddonPage model:entry.addon.pages){
                 boolean pinned=shortcuts.pinned(entry,model);
                 AddonUi.actionRow(pins,(pinned?"Unpin ":"Pin ")+model.title,"Shortcut on Installed",v->{
@@ -802,29 +824,6 @@ final class AddonSettings {
         if(view.isAttachedToWindow())handler.post(pulse);
     }
 
-    private static void addonSettings(SpicetifySettingsScreen screen, LinearLayout content, AddonStore store, AddonStore.Entry entry) {
-        page(screen,content,store,entry.addon.name+" settings");
-        LinearLayout form=AddonUi.card(content);
-        try{
-            org.json.JSONObject data=store.settings(entry);
-            String previousSection="";
-            for(AddonSetting setting:entry.addon.settings){
-                if(!setting.section.equals(previousSection) && !setting.section.isEmpty())
-                    AddonUi.label(form,setting.section);
-                previousSection=setting.section;
-                Object value=data.get(setting.key);
-                if("toggle".equals(setting.type))
-                    AddonUi.toggleRow(form,setting.label,"",Boolean.TRUE.equals(value),(button,on)->
-                            saveSetting(screen,content,store,entry,setting.key,on));
-                else AddonUi.actionRow(form,setting.label,String.valueOf(value),v->
-                            editSetting(screen,content,store,entry,setting,value));
-            }
-        }catch(Exception error){Toast.makeText(screen,error.getMessage(),Toast.LENGTH_LONG).show();build(screen,content);}
-    }
-
-    private static void editSetting(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,AddonStore.Entry entry,AddonSetting setting,Object value){
-        editSetting(screen,setting,value,next->saveSetting(screen,content,store,entry,setting.key,next));
-    }
     private static void editSetting(SpicetifySettingsScreen screen,AddonSetting setting,Object value,java.util.function.Consumer<Object> save){
         if("select".equals(setting.type)){
             new AlertDialog.Builder(screen).setTitle(setting.label)
@@ -894,53 +893,48 @@ final class AddonSettings {
                 }).show();
     }
 
-    private static void saveSetting(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,AddonStore.Entry entry,String key,Object value){
-        try{
-            store.setSetting(entry,key,value);
-            AddonRuntime.reload(screen);
-            for(AddonStore.Entry current:store.list())if(current.addon.id.equals(entry.addon.id)){
-                addonSettings(screen,content,store,current);return;
-            }
-        }catch(Exception error){Toast.makeText(screen,error.getMessage(),Toast.LENGTH_LONG).show();}
-        build(screen,content);
-    }
-
     private static void navigation(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,String selected){
-        android.widget.HorizontalScrollView scroll=new android.widget.HorizontalScrollView(screen);
-        scroll.setHorizontalScrollBarEnabled(false);scroll.setFillViewport(true);
-        LinearLayout row=AddonUi.line(screen);scroll.addView(row,new android.widget.HorizontalScrollView.LayoutParams(-2,-2));
-        for(String tab:new String[]{"Installed","Marketplace","Updates","Sources"}){
-            Button button=AddonUi.button(screen,tab,tab.equals(selected),v->{
-                switch(tab){
-                    case "Marketplace":marketplace(screen,content,store);break;
-                    case "Updates":updates(screen,content,store);break;
-                    case "Sources":sources(screen,content,store);break;
-                    default:build(screen,content);
-                }
-            });
-            button.setTextSize(13);button.setSelected(tab.equals(selected));
-            LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,SpotifyStyle.dp(screen,48));p.setMarginEnd(SpotifyStyle.dp(screen,6));row.addView(button,p);
-        }
-        content.addView(scroll,new LinearLayout.LayoutParams(-1,-2));AddonUi.space(content,16);
+        String[] tabs={"Installed","Browse","Settings"};
+        AddonUi.tabs(content,tabs,selected,index->{
+            switch(index){
+                case 1:marketplace(screen,content,store);break;
+                case 2:loaderSettings(screen,content,store);break;
+                default:build(screen,content);
+            }
+        });
     }
 
     private static void page(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,String title){
+        String selected; String description;
+        switch(title){
+            case "Marketplace": case "Browse add-ons": case "Updates": case "Catalog sources":
+            case "Developer profile":
+                selected="Browse";description="Discover packages and review updates on your terms.";break;
+            case "Loader settings": case "Backup & recovery": case "Developer tools":
+            case "Android sandbox preview": case "Live console": case "Import setup":
+                selected="Settings";description="Choose how the loader behaves on this device.";break;
+            case "Installed":
+                selected="Installed";description="";break;
+            default: selected="Installed";description="";break;
+        }
+        page(screen,content,store,title,selected,description);
+    }
+
+    private static void page(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,String title,String selected,String description){
         content.removeAllViews();
         int inset=AddonUi.dp(screen,16);content.setPadding(inset,AddonUi.dp(screen,8),inset,AddonUi.dp(screen,16));
         if(content.getParent() instanceof android.widget.ScrollView)((android.widget.ScrollView)content.getParent()).scrollTo(0,0);
-        String selected="Catalog sources".equals(title)?"Sources":
-                "Marketplace".equals(title)||"Browse add-ons".equals(title)?"Marketplace":"Updates".equals(title)?"Updates":"Installed";
         navigation(screen,content,store,selected);
-        String description="Installed".equals(title)?"Your extensions, in one place":
-                "Marketplace".equals(title)?"Discover packages from trusted sources":
-                "Updates".equals(title)?"Keep your add-ons current, on your terms":
-                "Catalog sources".equals(title)?"Manage catalog repositories":"SpotifyAndroid Loader";
         AddonUi.heading(content,title,description);
     }
 
     private static void marketplace(SpicetifySettingsScreen screen, LinearLayout content, AddonStore store) {
         page(screen,content,store,"Marketplace");
+        LinearLayout library=AddonUi.card(content);
+        AddonUi.actionRow(library,"Manual updates","Check selected packages and review before installing",v->updates(screen,content,store));
+        AddonUi.actionRow(library,"Install from GitHub","Review a commit-pinned package",v->install(screen,content,store));
         CatalogCache cache=new CatalogCache(screen);
+        AddonUi.label(content,"Catalogs");
         for(String source:new CatalogPreferences(screen).sources()){
             LinearLayout card=AddonUi.card(content);
             boolean official=source.equals(AddonCatalog.OFFICIAL);
@@ -949,12 +943,13 @@ final class AddonSettings {
             CatalogCache.Cached cached=cache.get(source);
             if(cached!=null)AddonUi.actionRow(card,"Browse saved catalog","Saved "+new java.util.Date(cached.savedAt)+" · may be outdated",v->showCachedCatalog(screen,content,store,cached));
         }
-        AddonUi.actionRow(content,"Manage sources","Add or remove catalog repositories",v->sources(screen,content,store));
-        AddonUi.actionRow(content,"Clear saved catalogs","Delete cached marketplace metadata",v->new AlertDialog.Builder(screen).setTitle("Clear saved catalogs?").setMessage("Installed add-ons and favorites remain unchanged.").setNegativeButton("Cancel",null).setPositiveButton("Clear",(d,w)->{cache.clear();marketplace(screen,content,store);}).show());
-        AddonUi.actionRow(content,"Clear browsing history","Remove local recently viewed add-ons",v->new AlertDialog.Builder(screen).setTitle("Clear browsing history?").setMessage("Favorites and installed add-ons remain unchanged.").setNegativeButton("Cancel",null).setPositiveButton("Clear",(d,w)->{
+        LinearLayout more=AddonUi.disclosure(content,"Marketplace preferences","Sources and browsing data");
+        AddonUi.actionRow(more,"Manage sources","Add or remove catalog repositories",v->sources(screen,content,store));
+        AddonUi.actionRow(more,"Clear saved catalogs","Delete cached marketplace metadata",v->new AlertDialog.Builder(screen).setTitle("Clear saved catalogs?").setMessage("Installed add-ons and favorites remain unchanged.").setNegativeButton("Cancel",null).setPositiveButton("Clear",(d,w)->{cache.clear();marketplace(screen,content,store);}).show());
+        AddonUi.actionRow(more,"Clear browsing history","Remove local recently viewed add-ons",v->new AlertDialog.Builder(screen).setTitle("Clear browsing history?").setMessage("Favorites and installed add-ons remain unchanged.").setNegativeButton("Cancel",null).setPositiveButton("Clear",(d,w)->{
             try{new MarketplacePreferences(screen).clearRecent();marketplace(screen,content,store);}catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();}
         }).show());
-        AddonUi.actionRow(content,"Clear local favorites","Remove saved marketplace shortcuts",v->new AlertDialog.Builder(screen).setTitle("Clear favorites?").setMessage("Installed add-ons will not change.").setNegativeButton("Cancel",null).setPositiveButton("Clear",(d,w)->{
+        AddonUi.actionRow(more,"Clear local favorites","Remove saved marketplace shortcuts",v->new AlertDialog.Builder(screen).setTitle("Clear favorites?").setMessage("Installed add-ons will not change.").setNegativeButton("Cancel",null).setPositiveButton("Clear",(d,w)->{
             try{new MarketplacePreferences(screen).clear();marketplace(screen,content,store);}catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();}
         }).show());
     }
@@ -1108,7 +1103,7 @@ final class AddonSettings {
         final AddonStore.Entry expected=installed;
         boolean eligible=installed==null || (item.version>installed.addon.version &&
                 AddonSource.publisher(item.url).equals(AddonSource.publisher(installed.source)) && AddonSource.path(item.url).equals(AddonSource.path(installed.source)));
-        page(screen,content,store,item.name);
+        page(screen,content,store,item.name,"Browse","");
         LinearLayout details=AddonUi.card(content);
         AddonUi.infoRow(details,item.name,item.description);
         AddonUi.infoRow(details,"Developer",item.developer+" · "+AddonSource.publisher(item.url));
@@ -1299,9 +1294,13 @@ final class AddonSettings {
     private interface Change { void run() throws Exception; }
 
     private static void change(SpicetifySettingsScreen screen, LinearLayout content, Change action) {
+        change(screen,()->build(screen,content),action);
+    }
+
+    private static void change(SpicetifySettingsScreen screen,Runnable render,Change action){
         try { action.run(); AddonRuntime.reload(screen); }
         catch (Exception error) { Toast.makeText(screen, error.getMessage(), Toast.LENGTH_LONG).show(); }
-        build(screen, content);
+        render.run();
     }
 
     private static void install(SpicetifySettingsScreen screen, LinearLayout content, AddonStore store) {
