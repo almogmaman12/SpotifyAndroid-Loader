@@ -11,7 +11,7 @@ const part=(value,start,end)=>{
     if(i<0||j<0)throw Error("Type anchor missing: "+start);return value.slice(i,j);
 };
 function generate(api,manifest){
-    if(!Number.isInteger(api)||api<1||api>15)throw Error("API must be an integer 1–15");
+    if(!Number.isInteger(api)||api<1||api>16)throw Error("API must be an integer 1–16");
     const has=scope=>!manifest||manifest.permissions.includes(scope);
     const track=["readonly uri: string"];
     if(api>=2)track.push("readonly name?: string","readonly artist?: string","readonly album?: string","readonly artistUris?: readonly string[]");
@@ -39,6 +39,7 @@ function generate(api,manifest){
     if(api>=4){
         let declaration=line("Playlists");
         if(api===4)declaration=part(declaration,"readonly Playlists:","; page(")+" };";
+        else if(api<16)declaration=part(declaration,"readonly Playlists:","; addTrack(")+" };";
         members.push(declaration);
     }
     if(api>=5){
@@ -68,7 +69,7 @@ function generate(api,manifest){
     if(api>=2&&has("storage.local"))pick("Storage",["get","set","remove"]);
     if(api>=2&&has("logs.write"))pick("Logs",["info"]);
     if(api>=3)pick("Settings",["get"]);
-    if(api>=4&&has("playlist.read"))pick("Playlists",api>=5?["current","page"]:["current"]);
+    if(api>=4&&has("playlist.read"))pick("Playlists",api>=5?["current","page",...(api>=16&&has("playlist.add")?["addTrack"]:[])]:["current"]);
     if(api>=5){
         const library=[];
         if(has("library.read")){library.push("snapshot");if(api>=6)library.push("extended");}

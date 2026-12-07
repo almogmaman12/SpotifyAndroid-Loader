@@ -1,0 +1,23 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {runInNewContext} from "node:vm";
+import {validate} from "./validate-addon.mjs";
+import {mockProgram} from "./mock-program.mjs";
+const p=validate(readFileSync("examples/playlist-append/addon.json","utf8"));
+const playlist="spotify:playlist:0000000000000000000001",track="spotify:track:0000000000000000000002",event={uri:track,contextUri:playlist,trackUid:"one",event:"pageAction",trackChanged:false};
+const run=(pkg,e,storage={})=>JSON.parse(runInNewContext(mockProgram(pkg,e,storage),{}, {timeout:1000}));
+test("playlist append fixture binds the reviewed current playlist and track",()=>{
+    const pkg={...p,settings:p.settings.map(s=>({...s,default:track}))};
+    const reviewed=run(pkg,{...event,actionKey:"review"});
+    assert.equal(reviewed.storage.playlist,playlist);assert.deepEqual(reviewed.commands,[]);
+    const appended=run(pkg,{...event,actionKey:"append"},reviewed.storage);
+    assert.deepEqual(appended.commands,[["transport","playlistAdd:"+playlist+":"+track]]);
+    assert.equal(appended.storage.playlist,undefined);
+    assert.deepEqual(run(pkg,{...event,actionKey:"append"},appended.storage).commands,[]);
+    assert.deepEqual(run(pkg,{...event,actionKey:"append",trackUid:"two"},reviewed.storage).commands,[]);
+    assert.throws(()=>run({...p,script:"Spotify.Playlists.addTrack('"+playlist+"','"+track+"');"},{...event,event:"timer"}),/Explicit page action/);
+    assert.throws(()=>run({...p,script:"Spotify.Playlists.addTrack('"+playlist+"','"+track+"');"},{...event,contextUri:"other"}),/Invalid playlist append/);
+    assert.throws(()=>validate(JSON.stringify({...p,api:15,runtime:"javascript-v15"})));
+    assert.throws(()=>validate(JSON.stringify({...p,permissions:p.permissions.filter(x=>x!=="playlist.read")})));
+});

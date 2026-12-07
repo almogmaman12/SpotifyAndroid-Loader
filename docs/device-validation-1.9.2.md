@@ -92,3 +92,6 @@ In Android sandbox preview, compare a trusted local draft with an installed same
 
 ### Queue Manager candidate
 On a disposable local queue, set upcoming source and destination slots, review, verify the shown URI/revision, then request one move or removal. Verify the actual result in Spotify. Confirm changing the selected slots or playback invalidates the review, repeating an action without review does nothing, and a stale queue revision is refused. Record the actual candidate package hash and device results before listing.
+
+### API 16 / bundle 1.9.9 playlist append
+Use a disposable owned playlist with a local playing track. Install the playlist-append fixture from the exact tested commit, enter a different valid track URI, review both URIs, then request one append. Confirm actual playlist count and placement and restore the disposable list through Spotify's normal UI. Verify refusal for other people's playlists, Liked Songs, missing capabilities, changed playback context, revoked permission, safe mode and a repeated action without review. If the metadata fields are not populated by this build, report NOT AVAILABLE; do not weaken permission checks to force a result. Record whether the `after=end` positioning and optional save-source omission are accepted.

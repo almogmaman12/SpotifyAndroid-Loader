@@ -2,12 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {targetTypes,manifestTypes} from "./target-types.mjs";
 test("each API exposes only its versioned methods and namespaces",()=>{
-    for(let api=1;api<=15;api++){
+    for(let api=1;api<=16;api++){
         const types=targetTypes(api);
-        for(const [feature,min] of [["readonly Storage:",2],["skipNext()",3],["readonly Playlists:",4],["page(offset",5],["readonly Library:",5],["extended()",6],["readonly Volume:",6],['"pageAction"',7],["timeline()",8],["readonly Queue:",8],['"queueChanged"',9],['"surfaceAction"',11],["nativeState()",12],["nativeSnapshot()",12],['"nativeStateChanged"',13],["setShuffle(",14],["add(uri:",14],["remove(index:",15],["move(from:",15]])
+        for(const [feature,min] of [["readonly Storage:",2],["skipNext()",3],["readonly Playlists:",4],["page(offset",5],["readonly Library:",5],["extended()",6],["readonly Volume:",6],['"pageAction"',7],["timeline()",8],["readonly Queue:",8],['"queueChanged"',9],['"surfaceAction"',11],["nativeState()",12],["nativeSnapshot()",12],['"nativeStateChanged"',13],["setShuffle(",14],["add(uri:",14],["remove(index:",15],["move(from:",15],["addTrack(playlistUri:",16]])
             assert.equal(types.includes(feature),api>=min,feature+" at API "+api);
     }
-    assert.throws(()=>targetTypes(16));assert.throws(()=>targetTypes(0));assert.throws(()=>targetTypes(2.5));
+    assert.throws(()=>targetTypes(17));assert.throws(()=>targetTypes(0));assert.throws(()=>targetTypes(2.5));
 });
 
 const packageFor=(permissions,extra={})=>JSON.stringify({api:11,runtime:"javascript-v11",id:"scope-test",name:"Scope Test",version:1,permissions:["player.read",...permissions],script:"void 0;",...extra});
@@ -47,4 +47,11 @@ test("API 15 queue editing requires read and UI scopes",()=>{
     assert.doesNotMatch(build(["ui.pages","native.queue"]),/"move"/);
     assert.doesNotMatch(build(["ui.pages","native.queue","native.queue.edit"]),/"add"/);
     assert.throws(()=>build(["ui.pages","native.queue.edit"]));
+});
+
+test("API 16 playlist append requires dedicated write, read and page scopes",()=>{
+    const build=permissions=>manifestTypes(packageFor(permissions,{api:16,runtime:"javascript-v16"})).split("declare const Spotify:")[1];
+    assert.match(build(["ui.pages","playlist.read","playlist.add"]),/"addTrack"/);
+    assert.doesNotMatch(build(["ui.pages","playlist.read"]),/"addTrack"/);
+    assert.throws(()=>build(["ui.pages","playlist.add"]));
 });

@@ -59,6 +59,11 @@ return `(function(){'use strict';
         sdk.Queue.remove=guard("native.queue.edit",(index,revision,uri)=>edit("queueRemove",revision,index,null,uri));
         sdk.Queue.move=guard("native.queue.edit",(from,to,revision,uri)=>edit("queueMove",revision,from,to,uri));
     }
+    if(api>=16)sdk.Playlists.addTrack=guard("playlist.add",(p,u)=>{
+        if(sample.event!=="pageAction")throw Error("Explicit page action required");
+        if(typeof p!=="string"||!/^spotify:playlist:[A-Za-z0-9]{22}$/.test(p)||p!==track.contextUri||typeof u!=="string"||!/^spotify:track:[A-Za-z0-9]{22}$/.test(u))throw Error("Invalid playlist append");
+        commands.push(["transport","playlistAdd:"+p+":"+u]);
+    });
     const Spotify=freeze(sdk);
     (function(Spotify){'use strict';\n${p.script}\n})(Spotify);
     for(const [e,fn] of listeners)if(e==='trackChanged'?sample.trackChanged!==false:e==='contextChanged'?track.contextChanged===true:e==='occurrenceChanged'?track.occurrenceChanged===true:e==='playbackChanged'?sample.event==='mediaChanged'&&track.playbackChanged===true:e==='queueChanged'?sample.event==='mediaChanged'&&track.queueChanged===true:e===sample.event)fn(track);

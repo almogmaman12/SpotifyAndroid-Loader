@@ -64,6 +64,7 @@ final class ScriptResult {
             if(addon.api>=15&&addon.permissions.contains("native.queue.edit")&&addon.permissions.contains("native.queue")&&addon.permissions.contains("ui.pages")){
                 allowed|=transport.matches("queueRemove:(0|[1-9][0-9]{0,18}):(0|[1-5]?[0-9]|6[0-3]):spotify:track:[A-Za-z0-9]{22}")||transport.matches("queueMove:(0|[1-9][0-9]{0,18}):(0|[1-5]?[0-9]|6[0-3]):(0|[1-5]?[0-9]|6[0-3]):spotify:track:[A-Za-z0-9]{22}");
             }
+            if(addon.api>=16&&addon.permissions.contains("playlist.add")&&addon.permissions.contains("playlist.read")&&addon.permissions.contains("ui.pages"))allowed|=transport.matches("playlistAdd:spotify:playlist:[A-Za-z0-9]{22}:spotify:track:[A-Za-z0-9]{22}");
             if(!allowed||skip||!play.isEmpty()||volume!=null)throw new JSONException("Invalid transport command");
         }
         String toast = text(obj, "toast", 120);

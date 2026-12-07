@@ -1,0 +1,64 @@
+{
+  "api": 16,
+  "runtime": "javascript-v16",
+  "id": "playlist-append-test",
+  "name": "Playlist Append Test",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "ui.pages",
+    "storage.local",
+    "playlist.read",
+    "playlist.add"
+  ],
+  "settings": [
+    {
+      "key": "track",
+      "label": "Track URI to append",
+      "type": "text",
+      "default": ""
+    }
+  ],
+  "pages": [
+    {
+      "title": "Review playlist append",
+      "rows": [
+        {
+          "type": "info",
+          "label": "Disposable owned playlist",
+          "text": "Play your test playlist, enter a track URI, review both URIs, then request one append. Verify the actual playlist afterward."
+        },
+        {
+          "type": "setting",
+          "key": "track"
+        },
+        {
+          "type": "action",
+          "key": "review",
+          "label": "Review playlist and track"
+        },
+        {
+          "type": "value",
+          "key": "playlist",
+          "label": "Reviewed playlist"
+        },
+        {
+          "type": "value",
+          "key": "track",
+          "label": "Reviewed track"
+        },
+        {
+          "type": "action",
+          "key": "append",
+          "label": "Request append"
+        },
+        {
+          "type": "value",
+          "key": "status",
+          "label": "Status"
+        }
+      ]
+    }
+  ],
+  "script": "Spotify.Events.on('pageAction',t=>{\n  if(t.actionKey==='review'){\n    const p=t.contextUri||'',u=Spotify.Settings.get('track');\n    if(!/^spotify:playlist:[A-Za-z0-9]{22}$/.test(p)||!/^spotify:track:[A-Za-z0-9]{22}$/.test(u)||!t.trackUid){\n      for(const k of ['playlist','track','uid','current'])Spotify.Storage.remove(k);\n      Spotify.Storage.set('status','Unavailable: select a track URI and play an owned playlist.');return;\n    }\n    Spotify.Storage.set('playlist',p);Spotify.Storage.set('track',u);Spotify.Storage.set('uid',t.trackUid);Spotify.Storage.set('current',t.uri);\n    Spotify.Storage.set('status','Review both URIs. The host checks playlist permissions when you request the append.');\n  }else if(t.actionKey==='append'){\n    const p=Spotify.Storage.get('playlist'),u=Spotify.Storage.get('track');\n    if(p&&u&&p===t.contextUri&&u===Spotify.Settings.get('track')&&t.trackUid===Spotify.Storage.get('uid')&&t.uri===Spotify.Storage.get('current')){\n      Spotify.Playlists.addTrack(p,u);\n      Spotify.Storage.set('status','Requested once. Verify the real playlist.');\n    }else Spotify.Storage.set('status','Review missing or expired. Review again.');\n    for(const k of ['playlist','track','uid','current'])Spotify.Storage.remove(k);\n  }\n});\n"
+}

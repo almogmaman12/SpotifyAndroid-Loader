@@ -215,3 +215,5 @@ For every task, record its implementation commit, automated test result and devi
 **Release readiness inventory:** deterministic version/channel status, exact candidate package hashes, permission scopes, listing and device-attestation status; exported by Check and preview publication. Does not mark tests passed or publish automatically.
 
 **Queue Manager candidate:** production-oriented two-step queue review/edit pages with configurable upcoming slots, one-use revision, occurrence/context and setting checks, and mock regressions. Remains unlisted until real validation.
+
+**API 16 / bundle 1.9.9:** guarded single-track playlist append request. Explicit page action only, current playlist identity, positive fresh ownership/insert/editable/loaded checks and local playback. No generic operation or removal/reordering. Fixture, ABI guards and SDK tests added; target response and actual append semantics require device verification.

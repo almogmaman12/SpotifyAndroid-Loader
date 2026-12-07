@@ -222,11 +222,13 @@ public final class AddonRuntime {
                 String scope=NativeWriteRequest.scope(command);
                 if(scope==null||entry.addon.api<14||!entry.addon.permissions.contains("ui.pages")||!entry.addon.permissions.contains(scope)
                     ||("native.queue.edit".equals(scope)&&(entry.addon.api<15||!entry.addon.permissions.contains("native.queue")))
+                    ||("playlist.add".equals(scope)&&(entry.addon.api<16||!entry.addon.permissions.contains("playlist.read")))
                     ||!current.getAsBoolean()||!InstalledPatches.extensions()||!new AddonStore(app).isCurrent(entry))return;
                 Esperanto.PlayerState state=PlayerBridge.lastState();long now=SystemClock.elapsedRealtime();
                 if(state==null||state.advertisement||state.episode||uid.isEmpty()||!uid.equals(bounded(state.trackUid))
                     ||!uri.equals(state.trackUri)||nativeWriteBusy||now-lastNativeWrite<3000||!MediaSessionBridge.local(app,uri))return;
                 if(!current.getAsBoolean())return;
+                if("playlist.add".equals(scope)&&!PlaylistAppend.matchesContext(command,state.contextUri))return;
                 nativeWriteBusy=true;lastNativeWrite=now;
                 try{
                     if("native.queue.edit".equals(scope)){
@@ -241,6 +243,27 @@ public final class AddonRuntime {
                                 }catch(Exception e){nativeWriteBusy=false;Log.w("SpotifyAndroid","Queue edit rejected",e);}
                             }
                             public void failed(String reason){nativeWriteBusy=false;Log.w("SpotifyAndroid","Fresh queue unavailable");}
+                        });
+                    }else if("playlist.add".equals(scope)){
+                        String playlist=state.contextUri;
+                        PlayerBridge.callBounded(Esperanto.PLAYLIST,"Get",PlaylistAppend.permissionRequest(playlist),new PlayerBridge.Result(){
+                            public void done(byte[] body){
+                                try{
+                                    if(!current.getAsBoolean()||!MediaSessionBridge.local(app,uri)||!PlaylistAppend.permitted(body,playlist)){
+                                        nativeWriteBusy=false;return;
+                                    }
+                                    if(!current.getAsBoolean()){nativeWriteBusy=false;return;}
+                                    PlayerBridge.callBounded(PlaylistAppend.SERVICE,"Modify",PlaylistAppend.build(command),new PlayerBridge.Result(){
+                                        public void done(byte[] response){
+                                            nativeWriteBusy=false;
+                                            try{if(!PlaylistAppend.success(response))Log.w("SpotifyAndroid","Playlist append refused by Spotify");}
+                                            catch(Exception e){Log.w("SpotifyAndroid","Playlist append result unavailable",e);}
+                                        }
+                                        public void failed(String reason){nativeWriteBusy=false;Log.w("SpotifyAndroid","Playlist append failed or timed out");}
+                                    });
+                                }catch(Exception e){nativeWriteBusy=false;Log.w("SpotifyAndroid","Playlist append rejected",e);}
+                            }
+                            public void failed(String reason){nativeWriteBusy=false;Log.w("SpotifyAndroid","Playlist permission check unavailable");}
                         });
                     }else sendNativeWrite(NativeWriteRequest.build(command));
                 }catch(RuntimeException e){nativeWriteBusy=false;throw e;}

@@ -1079,6 +1079,7 @@ final class AddonSettings {
             case "volume.read":return "Read this Android device’s media volume.";
             case "native.queue":return "Read a bounded Spotify core queue snapshot only on explicit custom-page actions; no editing.";
             case "native.options.write":return "Request shuffle or repeat changes during an explicit custom-page action on local playback; Spotify can refuse.";
+            case "playlist.add":return "Request adding one track to your currently playing, owned, editable playlist after an explicit custom-page action. Spotify can refuse.";
             case "native.queue.edit":return "Request removing or moving one reviewed upcoming track with a matching fresh queue revision; requires native.queue and explicit local page actions.";
             case "native.queue.add":return "Request adding one track to the local queue during an explicit custom-page action; Spotify can refuse.";
             case "events.nativeState":return "Observe best-effort native playback option changes on the same track; no polling or write access.";
