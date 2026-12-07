@@ -143,8 +143,8 @@ Add-on signing and unattended discovery/installation have been retired. The sign
 - [ ] Configurable network access with explicit per-domain permission, HTTPS, size/time/rate limits, no local/private address access by default, no implicit cookies or tokens.
 - [ ] Per-add-on resource monitoring, execution quotas, bounded concurrency and diagnostics; keep Spotify responsive. **In progress:** bounded automatic execution quota, 8-second batch admission deadline, rotation after budget skips, separate quota/budget profiler counters, bounded successful startup markers. No memory/CPU measurement or real-device performance baseline yet.
 - [ ] Durable update transaction and recovery tests covering interrupted install, rollback, corrupted state, trust revocation and restart.
-- [ ] Security regression suite and threat model; verify permission, package integrity, path, parsing, UI and network boundaries.
-- [ ] Document recovery steps and provide a user-visible way to disable all add-ons.
+- [ ] Security regression suite and threat model; verify permission, package integrity, path, parsing, UI and network boundaries. **In progress:** strict JSON, bounded input, permission/revision checks, malformed backup tests and documented threat model; independent review and device tests pending.
+- [ ] Document recovery steps and provide a user-visible way to disable all add-ons. **Implemented; device verification pending:** recovery guide and confirmed disable-all transaction with safe mode.
 
 **Exit gate:** safe behavior under malicious/malformed packages, timeouts, crashes, offline state and interrupted updates; no high-severity known security regressions.
 

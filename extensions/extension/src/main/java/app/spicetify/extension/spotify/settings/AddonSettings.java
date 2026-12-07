@@ -71,6 +71,11 @@ final class AddonSettings {
         LinearLayout controls=AddonUi.card(content);
         AddonUi.toggleRow(controls,"Native add-on shortcuts","Show a single action launcher on supported Spotify surfaces when a compatible add-on is active. Home may need to rebuild its filter row.",app.spicetify.extension.spotify.extensions.NativeAddonSurfaces.enabled(screen),(button,on)->change(screen,content,()->app.spicetify.extension.spotify.extensions.NativeAddonSurfaces.setEnabled(screen,on)));
         AddonUi.toggleRow(controls,"Safe mode","Pause execution without deleting add-ons.",store.safeMode(),(button,on)->change(screen,content,()->store.setSafeMode(on)));
+        AddonUi.actionRow(controls,"Disable all add-ons","Turn off every add-on and enter safe mode; retain packages and data.",v->new AlertDialog.Builder(screen)
+                .setTitle("Disable all add-ons?")
+                .setMessage("All add-ons will be turned off. Leave safe mode and enable them individually when ready.")
+                .setPositiveButton("Disable all",(d,w)->change(screen,content,store::disableAll))
+                .setNegativeButton("Cancel",null).show());
         AddonUi.actionRow(controls,"Refresh status","Reload the installed list",v->build(screen,content));
         AddonUi.actionRow(controls,"Developer tools","Source inspection and local logs",v->developer(screen,content,store));
         AddonUi.actionRow(controls,"Backup & recovery","Manage an app-private snapshot",v->backupPage(screen,content,store));

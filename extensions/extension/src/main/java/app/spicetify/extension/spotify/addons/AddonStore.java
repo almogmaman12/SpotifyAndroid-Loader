@@ -112,7 +112,9 @@ public final class AddonStore {
         synchronized(LOCK){
             String raw=prefs.getString(BACKUP,null);
             if(raw==null||raw.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>BACKUP_LIMIT)throw new JSONException("No valid backup");
-            JSONObject entries=StrictJson.object(raw,BACKUP_LIMIT).getJSONObject("entries");
+            JSONObject snapshot=StrictJson.object(raw,BACKUP_LIMIT);
+            if(snapshot.length()!=2||!(snapshot.opt("created") instanceof Number)||snapshot.getLong("created")<0)throw new JSONException("Invalid backup metadata");
+            JSONObject entries=snapshot.getJSONObject("entries");
             if(entries.length()>16)throw new JSONException("Invalid backup");
             SharedPreferences.Editor editor=prefs.edit();
             for(String key:prefs.getAll().keySet())if(key.startsWith(PREFIX))editor.remove(key);
@@ -120,8 +122,9 @@ public final class AddonStore {
             while(keys.hasNext()){
                 String id=keys.next();JSONObject row=entries.getJSONObject(id);
                 validateBackupRow(id,row);
-                JSONObject previous=row.optJSONObject("previous");
+                JSONObject previous=row.has("previous")?row.getJSONObject("previous"):null;
                 if(previous!=null){
+                    if(previous.has("previous"))throw new JSONException("Nested rollback state");
                     validateBackupRow(id,previous);
                     if(!AddonSource.publisher(row.getString("source")).equals(AddonSource.publisher(previous.getString("source")))||
                         !AddonSource.path(row.getString("source")).equals(AddonSource.path(previous.getString("source"))))
@@ -139,6 +142,8 @@ public final class AddonStore {
         AddonPackage pkg=AddonPackage.parse(row.getString("package"));
         if(!id.equals(pkg.id))throw new JSONException("Backup package ID mismatch");
         AddonSource.publisher(row.getString("source"));
+        if(!(row.opt("enabled") instanceof Boolean)||row.has("historicalSwitch")&&!(row.opt("historicalSwitch") instanceof Boolean))throw new JSONException("Invalid backup flags");
+        if(row.has("settings"))row.getJSONObject("settings");
         if(row.has("storage")){
             if(!pkg.permissions.contains("storage.local"))throw new JSONException("Invalid backup storage permission");
             ScriptResult.validateStorage(row.getJSONObject("storage"));
@@ -207,6 +212,21 @@ public final class AddonStore {
                 try{
                     JSONObject row=read(key.substring(PREFIX.length()));
                     if(row!=null){row.put("revision",revision());editor.putString(key,row.toString());}
+                }catch(JSONException|ClassCastException ignored){}
+            }
+            save(editor);
+        }
+    }
+
+    /** Disable every readable registry entry in one transaction, invalidating in-flight approvals. */
+    public void disableAll(){
+        synchronized(LOCK){
+            SharedPreferences.Editor editor=prefs.edit().putBoolean("safeMode",true);
+            for(String key:prefs.getAll().keySet()){
+                if(!key.startsWith(PREFIX))continue;
+                try{
+                    JSONObject row=read(key.substring(PREFIX.length()));
+                    if(row!=null){row.put("enabled",false).put("revision",revision());editor.putString(key,row.toString());}
                 }catch(JSONException|ClassCastException ignored){}
             }
             save(editor);
