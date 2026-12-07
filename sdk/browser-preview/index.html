@@ -5,6 +5,7 @@
 <main><section class="card"><h2>Package</h2><p>Only run your own trusted local JavaScript. This worker is a development simulation, not the Android security sandbox. It cannot test native ABI compatibility.</p>
 <label for="file">Open addon.json</label><input id="file" type="file" accept=".json,application/json">
 <button id="example" class="secondary">Load example</button>
+<button id="watch" class="secondary">Watch local addon.json</button><button id="unwatch" class="secondary" disabled>Stop watching</button><p id="watchstatus" role="status">Optional file watching is available in supported browsers. Changes reload the editor only; execution still requires explicit trust.</p>
 <label for="manifest">Package JSON</label><textarea id="manifest" spellcheck="false" maxlength="32768" rows="12"></textarea>
 <label class="check"><input type="checkbox" id="trust"> I trust the code in this package.</label>
 <div class="buttons"><button id="load">Load into preview</button><button id="clear" class="secondary">Reset simulation</button></div>

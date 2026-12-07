@@ -17,6 +17,7 @@ import app.spicetify.extension.spotify.addons.AddonSetting;
 import app.spicetify.extension.spotify.addons.AddonPage;
 import app.spicetify.extension.spotify.addons.UpdateCenter;
 import app.spicetify.extension.spotify.addons.SetupTransfer;
+import app.spicetify.extension.spotify.addons.MarketplacePreferences;
 import app.spicetify.extension.spotify.extensions.AddonRuntime;
 
 final class AddonSettings {
@@ -482,6 +483,9 @@ final class AddonSettings {
             AddonUi.primary(card,"Browse catalog",v->browse(screen,content,store,source));
         }
         AddonUi.actionRow(content,"Manage sources","Add or remove catalog repositories",v->sources(screen,content,store));
+        AddonUi.actionRow(content,"Clear local favorites","Remove saved marketplace shortcuts",v->new AlertDialog.Builder(screen).setTitle("Clear favorites?").setMessage("Installed add-ons will not change.").setNegativeButton("Cancel",null).setPositiveButton("Clear",(d,w)->{
+            try{new MarketplacePreferences(screen).clear();marketplace(screen,content,store);}catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();}
+        }).show());
     }
 
     private static void sources(SpicetifySettingsScreen screen, LinearLayout content, AddonStore store) {
@@ -547,8 +551,9 @@ final class AddonSettings {
         for(AddonCatalog.Item item:catalog.items)categories.add(item.category);
         String[] categoryOptions=new String[categories.size()+1];categoryOptions[0]="All categories";int index=1;
         for(String category:categories)categoryOptions[index++]=category;
-        String[] statusOptions={"All packages","Not installed","Installed","Updates available","Source conflicts","Compatible","Incompatible"};
-        String[] sortOptions={"Catalog order","Name A–Z","Name Z–A"};
+        String[] statusOptions={"All packages","Not installed","Installed","Updates available","Source conflicts","Compatible","Incompatible","Favorites"};
+        MarketplacePreferences favorites=new MarketplacePreferences(screen);
+        String[] sortOptions={"Catalog order","Name A–Z","Name Z–A","Favorites first"};
         int[] selections={0,0,0};
         LinearLayout filters=AddonUi.card(content);
         android.widget.TextView filterSummary=AddonUi.body(screen,"All categories · All packages · Catalog order");
@@ -560,7 +565,8 @@ final class AddonSettings {
             java.util.List<AddonCatalog.Item> items=new java.util.ArrayList<>(catalog.items);
             if(selections[2]!=0){
                 java.util.Comparator<AddonCatalog.Item> order=java.util.Comparator.comparing(item->item.name.toLowerCase(java.util.Locale.ROOT));
-                items.sort(selections[2]==1?order:order.reversed());
+                if(selections[2]==3)items.sort(java.util.Comparator.<AddonCatalog.Item,Boolean>comparing(favorites::favorite).reversed().thenComparing(order));
+                else items.sort(selections[2]==1?order:order.reversed());
             }
             java.util.Map<String,AddonStore.Entry> installed=new java.util.HashMap<>();
             for(AddonStore.Entry entry:store.list())installed.put(entry.addon.id,entry);
@@ -575,14 +581,16 @@ final class AddonSettings {
                 String problem=compatibilityProblem(screen,item);
                 if(selections[1]==5 && (item.compatibility==null||problem!=null))continue;
                 if(selections[1]==6 && problem==null)continue;
+                if(selections[1]==7&&!favorites.favorite(item))continue;
                 if(selections[1]>0&&selections[1]<5&&selections[1]!=state&&!(selections[1]==2&&state==3))continue;
                 count++;LinearLayout card=AddonUi.card(results);
                 LinearLayout chips=AddonUi.line(screen);AddonUi.chip(chips,item.category,false);
                 if(state!=1)AddonUi.chip(chips,conflict?"Source conflict":update?"Update available":"Installed",update);
                 card.addView(chips);
                 AddonUi.infoRow(card,item.name,item.description);
+                if(favorites.favorite(item))AddonUi.infoRow(card,"Saved","In your local favorites");
                 if(item.compatibility!=null)AddonUi.infoRow(card,"Compatibility",problem==null?"Declared compatible · API "+item.compatibility.api:problem);
-                AddonUi.actionRow(card,"View details","v"+item.version+" · "+item.developer,v->catalogDetails(screen,content,store,item));
+                AddonUi.actionRow(card,"View details","v"+item.version+" · "+item.developer,v->catalogDetails(screen,content,store,catalog,item));
             }
             if(count==0)AddonUi.empty(results,catalog.items.isEmpty()?"No add-ons available yet":"No matching add-ons",catalog.items.isEmpty()?"Production add-ons will appear here.":"Try different filters or another search.");
         };
@@ -611,7 +619,7 @@ final class AddonSettings {
         try{version=screen.getPackageManager().getPackageInfo(screen.getPackageName(),0).versionName;}catch(Exception ignored){}
         return item.compatibility.problem(android.os.Build.VERSION.SDK_INT,version);
     }
-    private static void catalogDetails(SpicetifySettingsScreen screen, LinearLayout content, AddonStore store, AddonCatalog.Item item) {
+    private static void catalogDetails(SpicetifySettingsScreen screen, LinearLayout content, AddonStore store, AddonCatalog catalog, AddonCatalog.Item item) {
         AddonStore.Entry installed=null;
         for(AddonStore.Entry entry:store.list()) if(entry.addon.id.equals(item.id)) installed=entry;
         final AddonStore.Entry expected=installed;
@@ -621,6 +629,13 @@ final class AddonSettings {
         LinearLayout details=AddonUi.card(content);
         AddonUi.infoRow(details,item.name,item.description);
         AddonUi.infoRow(details,"Developer",item.developer+" · "+AddonSource.publisher(item.url));
+        AddonUi.actionRow(details,"Developer profile","Repository and other packages",v->developerProfile(screen,content,store,catalog,item));
+        MarketplacePreferences favorites=new MarketplacePreferences(screen);
+        boolean saved=favorites.favorite(item);
+        AddonUi.actionRow(details,saved?"Remove from favorites":"Save to favorites","Only stored on this device",v->{
+            try{favorites.setFavorite(item,!saved);catalogDetails(screen,content,store,catalog,item);}
+            catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();}
+        });
         AddonUi.infoRow(details,"Category",item.category);
         AddonUi.infoRow(details,"Version "+item.version,item.changelog);
         if(installed!=null)AddonUi.infoRow(details,"Installed version","v"+installed.addon.version);
@@ -638,8 +653,27 @@ final class AddonSettings {
             for(AddonCatalog.Release release:item.history)AddonUi.actionRow(history,"v"+release.version,release.changelog,v->reviewHistorical(screen,content,item,release));
         }
         if(eligible&&problem==null)AddonUi.primary(content,installed==null?"Review install":"Review update",v->download(screen,content,store,item.url,expected,item));
-        AddonUi.actionRow(content,"Back to marketplace","Return to catalog sources",v->marketplace(screen,content,store));
+        AddonUi.actionRow(content,"Back to catalog","Return to package list",v->showCatalog(screen,content,store,catalog));
     }
+    private static void developerProfile(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,AddonCatalog catalog,AddonCatalog.Item item){
+        String repo=AddonSource.publisher(item.url);
+        page(screen,content,store,"Developer profile");
+        LinearLayout profile=AddonUi.card(content);
+        AddonUi.infoRow(profile,item.developer,"Catalog-declared name, not a verified publisher identity.");
+        AddonUi.infoRow(profile,"GitHub repository",repo);
+        AddonUi.actionRow(profile,"Open repository","github.com/"+repo,v->{
+            try{screen.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse("https://github.com/"+repo)));}
+            catch(Exception e){Toast.makeText(screen,"No browser available",Toast.LENGTH_SHORT).show();}
+        });
+        AddonUi.label(content,"Packages from this repository");
+        for(AddonCatalog.Item other:catalog.items)if(repo.equals(AddonSource.publisher(other.url))){
+            LinearLayout row=AddonUi.card(content);
+            AddonUi.infoRow(row,other.name,"v"+other.version+" · "+other.category+" · "+other.developer);
+            AddonUi.actionRow(row,"View package",other.description,v->catalogDetails(screen,content,store,catalog,other));
+        }
+        AddonUi.actionRow(content,"Back to package",item.name,v->catalogDetails(screen,content,store,catalog,item));
+    }
+
     private static void showCatalogImage(SpicetifySettingsScreen screen,LinearLayout content,AddonCatalog.Media media){
         if(!DOWNLOADING.compareAndSet(false,true)){Toast.makeText(screen,"Another request is running",Toast.LENGTH_SHORT).show();return;}
         View marker=content.getChildAt(0);

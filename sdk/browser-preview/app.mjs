@@ -97,3 +97,48 @@ $("trust").addEventListener("change",()=>{if(!$("trust").checked)reset();});
 $("track").addEventListener("click",()=>run("state"));
 $("startup").addEventListener("click",()=>run("startup"));
 $("timer").addEventListener("click",()=>run("timer"));
+
+
+// User-selected file only. No directory access, uploads, background execution or device connection.
+let watched=null,watchEpoch=0,watchTimer=null,lastWatchedText=null,watchBusy=false;
+const watchStatus=message=>$("watchstatus").textContent=message;
+function stopWatch(){
+    watchEpoch++;watched=null;lastWatchedText=null;clearTimeout(watchTimer);
+    $("unwatch").disabled=true;
+    watchStatus("File watching stopped.");
+}
+async function pollFile(ticket){
+    if(ticket!==watchEpoch||!watched)return;
+    if(!document.hidden&&!watchBusy){
+        watchBusy=true;
+        try{
+            const file=await watched.getFile();
+            if(ticket!==watchEpoch)return;
+            if(file.size>32768)throw Error("Watched file exceeds 32 KiB");
+            const raw=await file.text();
+            if(ticket!==watchEpoch)return;
+            if(raw!==lastWatchedText){
+                lastWatchedText=raw;
+                reset();$("trust").checked=false;$("manifest").value=raw;
+                status("Local file changed. Review the new code and confirm trust before loading.");
+                watchStatus("Watching "+file.name+" · editor refreshed");
+            }
+        }catch(e){
+            if(ticket===watchEpoch){stopWatch();watchStatus("Watch stopped: "+String(e.message||e).slice(0,160));}
+        }finally{watchBusy=false;}
+    }
+    if(ticket===watchEpoch&&watched)watchTimer=setTimeout(()=>pollFile(ticket),1200);
+}
+$("watch").addEventListener("click",async()=>{
+    if(typeof window.showOpenFilePicker!=="function"){watchStatus("File watching is not supported in this browser. Use Open addon.json to reload manually.");return;}
+    stopWatch();const ticket=watchEpoch;
+    try{
+        const handles=await window.showOpenFilePicker({multiple:false,types:[{description:"Add-on package",accept:{"application/json":[".json"]}}]});
+        if(ticket!==watchEpoch||!handles.length)return;
+        watched=handles[0];$("unwatch").disabled=false;await pollFile(ticket);
+    }catch(e){if(ticket===watchEpoch)watchStatus(e.name==="AbortError"?"No file selected.":"Cannot watch this file.");}
+});
+$("unwatch").addEventListener("click",stopWatch);
+$("file").addEventListener("change",stopWatch);
+$("example").addEventListener("click",stopWatch);
+window.addEventListener("pagehide",stopWatch);
