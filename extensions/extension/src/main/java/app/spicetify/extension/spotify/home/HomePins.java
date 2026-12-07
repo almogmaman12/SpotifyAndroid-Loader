@@ -205,7 +205,9 @@ public final class HomePins {
             return null;
         }
         // Spotify's own test for a shortcuts section, Lp/y2u1;->j, looks for this in the id too.
-        return arrange(sectionId != null && sectionId.contains("shortcuts"), rows, links, ids, titles);
+        boolean shortcuts=sectionId != null && sectionId.contains("shortcuts");
+        List<Object> result=arrange(shortcuts,rows,links,ids,titles);
+        return app.spicetify.extension.spotify.extensions.NativeShortcutControls.homeTile(shortcuts,result);
     }
 
     /**

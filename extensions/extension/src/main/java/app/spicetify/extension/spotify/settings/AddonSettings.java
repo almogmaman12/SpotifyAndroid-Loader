@@ -72,6 +72,8 @@ final class AddonSettings {
         AddonUi.label(content,"Loader controls");
         LinearLayout controls=AddonUi.card(content);
         AddonUi.toggleRow(controls,"Native add-on shortcuts","Show a single action launcher on supported Spotify surfaces when a compatible add-on is active. Home may need to rebuild its filter row.",app.spicetify.extension.spotify.extensions.NativeAddonSurfaces.enabled(screen),(button,on)->change(screen,content,()->app.spicetify.extension.spotify.extensions.NativeAddonSurfaces.setEnabled(screen,on)));
+        AddonUi.toggleRow(controls,"Home dashboard tile","Add a native shortcut tile when the Home shortcut grid has free space. Requires the Home pins patch and pinned add-on pages.",app.spicetify.extension.spotify.extensions.NativeShortcutControls.homeEnabled(screen),(button,on)->change(screen,content,()->app.spicetify.extension.spotify.extensions.NativeShortcutControls.setHomeEnabled(screen,on)));
+        AddonUi.toggleRow(controls,"Dedicated player action button","Show a separate Add-ons button only in compatible playback rows with spare space; otherwise use the existing shuffle long press.",app.spicetify.extension.spotify.extensions.NativeShortcutControls.playerEnabled(screen),(button,on)->change(screen,content,()->app.spicetify.extension.spotify.extensions.NativeShortcutControls.setPlayerEnabled(screen,on)));
         AddonUi.toggleRow(controls,"Safe mode","Pause execution without deleting add-ons.",store.safeMode(),(button,on)->change(screen,content,()->store.setSafeMode(on)));
         AddonUi.actionRow(controls,"Disable all add-ons","Turn off every add-on and enter safe mode; retain packages and data.",v->new AlertDialog.Builder(screen)
                 .setTitle("Disable all add-ons?")

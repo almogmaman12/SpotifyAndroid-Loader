@@ -1,6 +1,9 @@
 package app.spicetify.patches.spotify.home
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.spicetify.patches.spotify.extensions.playerBridgePatch
@@ -55,6 +58,23 @@ val homePinsPatch = bytecodePatch(
             invoke-static {p1, p2}, $HOME_TILE_BRIDGE->apply(Ljava/lang/String;Ljava/util/ArrayList;)Ljava/util/ArrayList;
             move-result-object p2
         """.trimIndent())
+        // The existing ABI snapshot pins this native shortcut navigation method.
+        // Consume only the loader's fixed local dashboard tile URI, never another link.
+        val navigate = mutableClassDefBy("Lp/xk80;").methods.single {
+            it.name == "a" && it.parameterTypes == listOf("Ljava/lang/String;", "Lp/vta0;", "Landroid/os/Bundle;") && it.returnType == "V"
+        }
+        val first = navigate.implementation!!.instructions.first()
+        if (first.opcode != Opcode.SGET_OBJECT ||
+            (first as ReferenceInstruction).reference.toString() != "Lp/exe1;->f:Ljava/util/Set;" ||
+            (first as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA != 0) {
+            throw PatchException("Spotify Home navigation ABI changed")
+        }
+        navigate.addInstructionsWithLabels(0, """
+            invoke-static/range {p1 .. p1}, Lapp/spicetify/extension/spotify/extensions/NativeShortcutControls;->homeTap(Ljava/lang/String;)Z
+            move-result v0
+            if-eqz v0, :keep
+            return-void
+        """.trimIndent(), ExternalLabel("keep", navigate.getInstruction(0)))
         enableSetting("homePins")
     }
 }
