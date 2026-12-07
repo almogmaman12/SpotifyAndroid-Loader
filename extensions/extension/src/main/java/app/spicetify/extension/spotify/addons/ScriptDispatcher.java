@@ -22,7 +22,16 @@ public final class ScriptDispatcher {
         return thread;
     });
     private static final AtomicBoolean BUSY = new AtomicBoolean();
+    private static final RuntimeBudget BUDGET=new RuntimeBudget();
+    private static final java.util.Set<String> STARTED=new java.util.LinkedHashSet<>();
+    private static String resumeAt;
     private ScriptDispatcher() {}
+    private static String identity(AddonStore.Entry e){return e.source+"#"+e.addon.id;}
+    public static synchronized boolean hasStarted(AddonStore.Entry e){return STARTED.contains(identity(e));}
+    private static synchronized void markStarted(AddonStore.Entry e){
+        if(STARTED.size()>=128&&!STARTED.contains(identity(e)))STARTED.remove(STARTED.iterator().next());
+        STARTED.add(identity(e));
+    }
 
     /** Explicit developer preview shares the bounded worker with production, but never records or dispatches output. */
     public static boolean preview(Context supplied,AddonPackage addon,String event,java.util.function.Consumer<String> complete){
@@ -48,9 +57,24 @@ public final class ScriptDispatcher {
             try {
                 AddonStore store = new AddonStore(context);
                 boolean notified = false;
-                for (AddonStore.Entry entry : entries) {
+                String event=track.optString("event");
+                boolean explicit="pageAction".equals(event);
+                long batch=android.os.SystemClock.elapsedRealtime();
+                java.util.List<AddonStore.Entry> ordered=new java.util.ArrayList<>(entries);
+                if(!explicit&&resumeAt!=null){
+                    for(int i=0;i<ordered.size();i++)if(identity(ordered.get(i)).equals(resumeAt)){java.util.Collections.rotate(ordered,-i);break;}
+                    resumeAt=null;
+                }
+                for (AddonStore.Entry entry : ordered) {
                     if (!current.getAsBoolean()) break;
                     if (!store.isCurrent(entry)) continue;
+                    if("startup".equals(event)&&hasStarted(entry))continue;
+                    long now=android.os.SystemClock.elapsedRealtime();
+                    if(!explicit&&RuntimeBudget.exhausted(batch,now)){
+                        if(resumeAt==null)resumeAt=identity(entry);
+                        RuntimeMetrics.skipped(entry.addon.id,true);continue;
+                    }
+                    if(!BUDGET.allow(identity(entry),now,explicit)){RuntimeMetrics.skipped(entry.addon.id,false);continue;}
                     long started=android.os.SystemClock.elapsedRealtime();boolean success=false,marked=false;
                     try {
                         if (Build.VERSION.SDK_INT < 26) throw new IllegalStateException("Requires Android 8+");
@@ -79,6 +103,7 @@ public final class ScriptDispatcher {
                         store.finishEvaluation(entry);marked=false;
                         success=true;
                         if (!current.getAsBoolean() || !store.record(entry, result)) continue;
+                        if("startup".equals(event))markStarted(entry);
                         if (result.skip && "state".equals(track.optString("event"))) AddonRuntime.requestSkip(context,entry,track.getString("uri"),track.optString("trackUid"),current);
                         if (!result.play.isEmpty() && "state".equals(track.optString("event"))) AddonRuntime.requestPlay(context,entry,track.getString("uri"),track.optString("trackUid"),result.play,current);
                         if(result.volume!=null && "state".equals(track.optString("event")))AddonRuntime.requestVolume(context,entry,track.getString("uri"),track.optString("trackUid"),result.volume,current);

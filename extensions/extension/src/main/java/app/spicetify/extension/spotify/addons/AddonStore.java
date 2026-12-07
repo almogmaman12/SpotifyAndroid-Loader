@@ -126,7 +126,8 @@ public final class AddonStore {
                     if(!AddonSource.publisher(row.getString("source")).equals(AddonSource.publisher(previous.getString("source")))||
                         !AddonSource.path(row.getString("source")).equals(AddonSource.path(previous.getString("source"))))
                         throw new JSONException("Invalid rollback source in backup");
-                    previous.remove("previous");previous.put("enabled",false).put("revision",revision());
+                    if(!validBackupVersion(row,AddonPackage.parse(row.getString("package")),AddonPackage.parse(previous.getString("package"))))throw new JSONException("Invalid rollback version in backup");
+                    previous.remove("previous");previous.remove("historicalSwitch");previous.put("enabled",false).put("revision",revision());
                 }
                 row.put("enabled",false).put("revision",revision());
                 editor.putString(PREFIX+id,row.toString());
@@ -370,7 +371,7 @@ public final class AddonStore {
             if (safeMode() || row == null || !row.getBoolean("enabled") ||
                     !expected.addon.json().equals(row.getString("package")) ||
                     !expected.source.equals(row.getString("source"))) return;
-            if (!expected.revision.equals(row.optString("revision", ""))) return;
+            if (!isCurrent(expected)) return;
             if (row.has("previous")) {
                 JSONObject backup = row.getJSONObject("previous");
                 if (expected.addon.id.equals(AddonPackage.parse(backup.getString("package")).id) &&

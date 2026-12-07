@@ -33,7 +33,6 @@ public final class AddonRuntime {
     private static JSONObject cachedLibrary;
     private static long libraryAt;
     private static boolean libraryBusy;
-    private static final java.util.Set<String> started=new java.util.HashSet<>();
     private static boolean timerScheduled;
     private static long lastToast = -3000;
     private static long lastSkip = -30000;
@@ -380,15 +379,13 @@ public final class AddonRuntime {
         if(context==null)return;
         List<AddonStore.Entry> entries=new ArrayList<>();
         for(AddonStore.Entry entry:active){
-            if(entry.addon.api>=5 && !started.contains(entry.source+"#"+entry.addon.id)
+            if(entry.addon.api>=5 && !ScriptDispatcher.hasStarted(entry)
                     && new AddonStore(context).isCurrent(entry))entries.add(entry);
         }
         if(entries.isEmpty())return;
         try{
             long ticket=generation;
-            if(ScriptDispatcher.dispatch(context,entries,eventTrack(state,"startup",false,false),()->ticket==generation && InstalledPatches.extensions())){
-                for(AddonStore.Entry entry:entries)started.add(entry.source+"#"+entry.addon.id);
-            }
+            ScriptDispatcher.dispatch(context,entries,eventTrack(state,"startup",false,false),()->ticket==generation && InstalledPatches.extensions());
         }catch(JSONException e){Log.w("SpotifyAndroid","Startup event failed",e);}
     }
 

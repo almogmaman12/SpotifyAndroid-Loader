@@ -286,6 +286,7 @@ final class AddonSettings {
         AddonUi.infoRow(content,"JavaScript sandbox",sandboxProblem==null?"Supported by current WebView; heap and termination limits checked on execution.":sandboxProblem);
         LinearLayout profile=AddonUi.card(content);
         AddonUi.infoRow(profile,"Runtime profiler","Dropped dispatches (worker busy): "+app.spicetify.extension.spotify.addons.RuntimeMetrics.droppedEvents());
+        AddonUi.infoRow(profile,"Execution budget",app.spicetify.extension.spotify.addons.RuntimeMetrics.skippedSummary()+" · 30 automatic evaluations per package per minute; stop starting new work after 8 seconds per dispatch.");
         AddonUi.infoRow(profile,"Timing","Process-local elapsed evaluation/dispatch time; includes sandbox overhead, not memory or CPU profiling.");
         AddonUi.actionRow(profile,"Live console","Filter recent local log messages and errors",v->consolePage(screen,content,store));
         AddonUi.actionRow(profile,"Android sandbox preview","Test your own package with synthetic events; no installation",v->previewPage(screen,content,store));

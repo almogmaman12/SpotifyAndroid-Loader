@@ -77,3 +77,6 @@ An online catalog's immutable historical release can be reviewed and installed d
 
 ### Add-on theme palettes (API 10)
 A bounded declarative dark palette can be previewed and explicitly copied to the existing personal theme settings. Applying is a separate user action, not a script command. It replaces the selected theme and removes any background image; reset through Theme settings. Requires Theme colors patch on Android 11+; unsupported devices only show previews. Device verification pending.
+
+### Runtime execution budgets
+The shared single worker never queues playback events. Automatic evaluations are admitted at most 30 times per package per 60-second window; after eight seconds of a dispatch, no new automatic evaluation starts (a running evaluation retains its existing sandbox deadlines). Subsequent automatic dispatches rotate toward skipped work when available. Explicit page actions remain subject to busy-worker rejection, revision/permission checks and existing sandbox limits, but are not counted against automatic quota. The profiler distinguishes busy dispatches, batch skips and per-package rate skips. Successful startup markers are recorded only after output is accepted and bounded to 128 entries. All counters reset with the process; no guaranteed delivery, CPU or memory measurement is implied.
