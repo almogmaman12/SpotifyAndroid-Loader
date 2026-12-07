@@ -25,11 +25,11 @@ final class AddonUi {
     }
     static LinearLayout card(LinearLayout parent){
         Context c=parent.getContext();LinearLayout box=SpotifyStyle.column(c);
-        box.setBackground(rounded(c,SpotifyStyle.elevated(),16));box.setPadding(dp(c,14),dp(c,10),dp(c,14),dp(c,10));
+        box.setBackground(rounded(c,SpotifyStyle.elevated(),18));box.setPadding(dp(c,16),dp(c,12),dp(c,16),dp(c,12));
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(c,10);parent.addView(box,p);return box;
     }
     static TextView title(Context c,String value,int size){return SpotifyStyle.text(c,value,size,Color.WHITE,SpotifyStyle.Font.TITLE);}
-    static TextView body(Context c,String value){return SpotifyStyle.text(c,value,13,SpotifyStyle.SUBDUED,SpotifyStyle.Font.REGULAR);}
+    static TextView body(Context c,String value){return SpotifyStyle.text(c,value,14,SpotifyStyle.SUBDUED,SpotifyStyle.Font.REGULAR);}
     static void heading(LinearLayout parent,String title,String description){
         Context c=parent.getContext();
         TextView t=title(c,title,28);if(android.os.Build.VERSION.SDK_INT>=28)t.setAccessibilityHeading(true);

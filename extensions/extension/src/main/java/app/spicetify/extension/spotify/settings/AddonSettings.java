@@ -46,7 +46,7 @@ final class AddonSettings {
         if(!store.recoveryNotice().isEmpty()){AddonUi.infoRow(overview,"Recovery notice",store.recoveryNotice());AddonUi.actionRow(overview,"Dismiss notice","Keep current safety settings",v->{store.clearRecoveryNotice();build(screen,content);});}
         java.util.List<AddonStore.Entry> pageEntries=new java.util.ArrayList<>();
         for(AddonStore.Entry entry:entries)if(store.isCurrent(entry)&&!entry.addon.pages.isEmpty())pageEntries.add(entry);
-        if(!pageEntries.isEmpty())AddonUi.actionRow(overview,"Add-on dashboard","Quick access to active add-on pages",v->dashboard(screen,content,store));
+        if(!pageEntries.isEmpty())AddonUi.primary(overview,"Open add-on controls",v->workspace(screen,content,store,pageEntries.get(0)));
         showPinnedPages(screen,content,store);
         AddonUi.label(content,"Installed");
         if(entries.isEmpty())AddonUi.empty(content,"Start with a clean library","Your installed add-ons will appear here. Browse the marketplace or install a package from GitHub.");
@@ -67,7 +67,8 @@ final class AddonSettings {
             AddonUi.chip(chips,store.safeMode()?"Paused":!entry.blockedReason.isEmpty()?"Blocked":entry.enabled?"Enabled":"Disabled",store.isCurrent(entry));
             if(!entry.blockedReason.isEmpty())AddonUi.infoRow(card,"Cannot run",entry.blockedReason);
             card.addView(chips);
-            AddonUi.actionRow(card,"Manage add-on","Settings, permissions, updates and diagnostics",v->manage(screen,content,store,entry));
+            if(!entry.addon.pages.isEmpty()||!entry.addon.settings.isEmpty())AddonUi.primary(card,"Open controls",v->workspace(screen,content,store,entry));
+            AddonUi.actionRow(card,"Manage add-on","Permissions, updates and diagnostics",v->manage(screen,content,store,entry));
         }
         AddonUi.label(content,"Loader controls");
         LinearLayout controls=AddonUi.card(content);
@@ -156,8 +157,7 @@ final class AddonSettings {
         if(!entry.addon.themes.isEmpty())AddonUi.actionRow(info,"Theme palettes","Preview and explicitly copy a palette to your personal theme",v->themePalettes(screen,content,store,entry));
         if(!entry.error.isEmpty())AddonUi.infoRow(info,"Last error",entry.error);
         LinearLayout actions=AddonUi.card(content);
-            for(AddonPage page:entry.addon.pages)AddonUi.actionRow(actions,entry.addon.name+" · "+page.title,"Open custom page",v->customPage(screen,content,store,entry,page));
-            if (!entry.addon.settings.isEmpty()) AddonUi.actionRow(actions,"Settings","Configure this add-on",v->addonSettings(screen,content,store,entry));
+            if(!entry.addon.pages.isEmpty()||!entry.addon.settings.isEmpty())AddonUi.primary(actions,"Open controls & settings",v->workspace(screen,content,store,entry));
             if (entry.addon.script != null) AddonUi.actionRow(actions, "Diagnostics",
                     entry.runs + " successful events" + (entry.lastRun == 0 ? "" : " · last " + new java.util.Date(entry.lastRun)), v ->
                             new AlertDialog.Builder(screen).setTitle("Diagnostics")
@@ -589,6 +589,84 @@ final class AddonSettings {
         bindVisible(output,refresh);refresh.run();
     }
 
+    /** One scrollable control surface per package; no navigation between page rows and settings. */
+    private static void workspace(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,AddonStore.Entry entry){
+        page(screen,content,store,entry.addon.name);
+        LinearLayout header=AddonUi.card(content);
+        AddonUi.actionRow(header,"Switch add-on",entry.addon.name,v->{
+            java.util.List<AddonStore.Entry> choices=new java.util.ArrayList<>();
+            for(AddonStore.Entry e:store.list())if(!e.addon.pages.isEmpty()||!e.addon.settings.isEmpty())choices.add(e);
+            if(choices.isEmpty()){build(screen,content);return;}
+            String[] names=new String[choices.size()];int selected=-1;
+            for(int i=0;i<choices.size();i++){
+                AddonStore.Entry e=choices.get(i);names[i]=e.addon.name+(store.isCurrent(e)?"":" (inactive)");
+                if(e.addon.id.equals(entry.addon.id))selected=i;
+            }
+            new AlertDialog.Builder(screen).setTitle("Switch add-on").setSingleChoiceItems(names,selected,(d,w)->{
+                d.dismiss();workspace(screen,content,store,choices.get(w));
+            }).setNegativeButton("Cancel",null).show();
+        });
+        LinearLayout badges=AddonUi.line(screen);
+        AddonUi.chip(badges,"v"+entry.addon.version,false);
+        AddonUi.chip(badges,store.isCurrent(entry)?"Active":"Inactive",store.isCurrent(entry));
+        header.addView(badges);
+        AddonUi.actionRow(header,"Manage add-on","Permissions, updates and recovery",v->manage(screen,content,store,entry));
+        if(!store.isCurrent(entry))AddonUi.infoRow(header,"Actions unavailable","Enable this add-on and turn off safe mode to run its actions.");
+        developerSessionBanner(screen,content,entry);
+        java.util.Set<String> shownSettings=new java.util.HashSet<>();
+        try{
+            org.json.JSONObject data=store.settings(entry);
+            for(AddonPage model:entry.addon.pages){
+                AddonUi.label(content,model.title);
+                LinearLayout form=AddonUi.card(content);
+                for(AddonPage.Row row:model.rows){
+                    if("info".equals(row.type)){AddonUi.infoRow(form,row.label,row.text);continue;}
+                    if(!"setting".equals(row.type)){dynamicRow(screen,form,store,entry,row);continue;}
+                    for(AddonSetting setting:entry.addon.settings)if(setting.key.equals(row.key)&&shownSettings.add(setting.key))
+                        workspaceSetting(screen,content,form,store,entry,setting,data.get(setting.key));
+                }
+            }
+            LinearLayout remaining=null;
+            for(AddonSetting setting:entry.addon.settings)if(shownSettings.add(setting.key)){
+                if(remaining==null){AddonUi.label(content,"Settings");remaining=AddonUi.card(content);}
+                workspaceSetting(screen,content,remaining,store,entry,setting,data.get(setting.key));
+            }
+        }catch(Exception e){AddonUi.infoRow(content,"Controls unavailable","The package changed. Open it again from Installed.");}
+        if(store.isCurrent(entry)&&!entry.addon.pages.isEmpty()){
+            LinearLayout pins=AddonUi.card(content);PageShortcuts shortcuts=new PageShortcuts(screen);
+            AddonUi.label(pins,"Optional shortcuts");
+            for(AddonPage model:entry.addon.pages){
+                boolean pinned=shortcuts.pinned(entry,model);
+                AddonUi.actionRow(pins,(pinned?"Unpin ":"Pin ")+model.title,"Shortcut on Installed",v->{
+                    try{if(!store.isCurrent(entry)){refreshPinned(screen,content);return;}shortcuts.setPinned(entry,model,!pinned);workspace(screen,content,store,entry);}
+                    catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();}
+                });
+            }
+        }
+    }
+    private static void workspaceSetting(SpicetifySettingsScreen screen,LinearLayout content,LinearLayout form,AddonStore store,AddonStore.Entry entry,AddonSetting setting,Object value){
+        java.util.function.Consumer<Object> save=next->saveSettingAndReturn(screen,content,store,entry,setting.key,next,fresh->workspace(screen,content,store,fresh));
+        if("toggle".equals(setting.type))AddonUi.toggleRow(form,setting.label,"",Boolean.TRUE.equals(value),(button,on)->save.accept(on));
+        else AddonUi.actionRow(form,setting.label,String.valueOf(value),v->editSetting(screen,setting,value,save));
+    }
+    /** Keep the current screen and scroll position when a setting changes its revision. */
+    private static void saveSettingAndReturn(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,AddonStore.Entry entry,String key,Object value,java.util.function.Consumer<AddonStore.Entry> render){
+        android.view.ViewParent parent=content.getParent();
+        android.widget.ScrollView scroll=parent instanceof android.widget.ScrollView?(android.widget.ScrollView)parent:null;
+        int y=scroll==null?0:scroll.getScrollY();
+        try{
+            store.setSetting(entry,key,value);AddonRuntime.reload(screen);
+            for(AddonStore.Entry fresh:store.list())if(fresh.addon.id.equals(entry.addon.id)){
+                render.accept(fresh);if(scroll!=null)scroll.post(()->scroll.scrollTo(0,y));return;
+            }
+        }catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();
+            for(AddonStore.Entry fresh:store.list())if(fresh.addon.id.equals(entry.addon.id)){
+                render.accept(fresh);if(scroll!=null)scroll.post(()->scroll.scrollTo(0,y));return;
+            }
+        }
+        build(screen,content);
+    }
+
     private static void customPage(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,AddonStore.Entry entry,AddonPage model){
         page(screen,content,store,entry.addon.name+" · "+model.title);
         developerSessionBanner(screen,content,entry);
@@ -610,9 +688,12 @@ final class AddonSettings {
                 if(!"setting".equals(row.type)){dynamicRow(screen,form,store,entry,row);continue;}
                 for(AddonSetting setting:entry.addon.settings)if(setting.key.equals(row.key)){
                     Object value=data.get(setting.key);
-                    if("toggle".equals(setting.type))
-                        AddonUi.toggleRow(form,setting.label,"",Boolean.TRUE.equals(value),(button,on)->saveSetting(screen,content,store,entry,setting.key,on));
-                    else AddonUi.actionRow(form,setting.label,String.valueOf(value),v->editSetting(screen,content,store,entry,setting,value));
+                    java.util.function.Consumer<Object> save=next->saveSettingAndReturn(screen,content,store,entry,setting.key,next,fresh->{
+                        for(AddonPage page:fresh.addon.pages)if(page.title.equals(model.title)){customPage(screen,content,store,fresh,page);return;}
+                        workspace(screen,content,store,fresh);
+                    });
+                    if("toggle".equals(setting.type))AddonUi.toggleRow(form,setting.label,"",Boolean.TRUE.equals(value),(button,on)->save.accept(on));
+                    else AddonUi.actionRow(form,setting.label,String.valueOf(value),v->editSetting(screen,setting,value,save));
                 }
             }
         }catch(Exception e){Toast.makeText(screen,e.getMessage(),Toast.LENGTH_LONG).show();build(screen,content);}
@@ -680,13 +761,14 @@ final class AddonSettings {
                     .setMessage(resource.url+"\n\nThe server receives your public network address. No track data, cookies or Spotify credentials are sent. The response is available to this add-on for this action.")
                     .setNegativeButton("Cancel",null).setPositiveButton("Fetch",(d,w)->{if(v.isAttachedToWindow()&&store.isCurrent(entry))invoke.run();}).show();
             });
-            parent.addView(button,new LinearLayout.LayoutParams(-1,AddonUi.dp(screen,48)));
+            LinearLayout.LayoutParams actionParams=new LinearLayout.LayoutParams(-1,-2);actionParams.topMargin=AddonUi.dp(screen,5);actionParams.bottomMargin=AddonUi.dp(screen,5);
+            button.setMinHeight(AddonUi.dp(screen,48));parent.addView(button,actionParams);
             bindVisible(button,()->button.setEnabled(store.isCurrent(entry)));return;
         }
         LinearLayout box=SpotifyStyle.column(screen);
         box.setPadding(0,AddonUi.dp(screen,8),0,AddonUi.dp(screen,8));
         box.addView(AddonUi.title(screen,row.label,16));
-        android.widget.TextView value=AddonUi.body(screen,"Unavailable");if("value".equals(row.type))value.setTextIsSelectable(true);box.addView(value);
+        android.widget.TextView value=SpotifyStyle.text(screen,"Unavailable",15,SpotifyStyle.SUBDUED,SpotifyStyle.Font.REGULAR);if("value".equals(row.type))value.setTextIsSelectable(true);box.addView(value);
         android.widget.ProgressBar bar=new android.widget.ProgressBar(screen,null,android.R.attr.progressBarStyleHorizontal);
         if("progress".equals(row.type)){
             bar.setMax(row.max);bar.setProgressTintList(android.content.res.ColorStateList.valueOf(SpotifyStyle.accent()));
@@ -740,10 +822,13 @@ final class AddonSettings {
     }
 
     private static void editSetting(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,AddonStore.Entry entry,AddonSetting setting,Object value){
+        editSetting(screen,setting,value,next->saveSetting(screen,content,store,entry,setting.key,next));
+    }
+    private static void editSetting(SpicetifySettingsScreen screen,AddonSetting setting,Object value,java.util.function.Consumer<Object> save){
         if("select".equals(setting.type)){
             new AlertDialog.Builder(screen).setTitle(setting.label)
                     .setSingleChoiceItems(setting.options.toArray(new String[0]),setting.options.indexOf(value),(d,w)->{
-                        d.dismiss();saveSetting(screen,content,store,entry,setting.key,setting.options.get(w));
+                        d.dismiss();save.accept(setting.options.get(w));
                     }).setNegativeButton("Cancel",null).show();
             return;
         }
@@ -761,7 +846,7 @@ final class AddonSettings {
                 public void onStopTrackingTouch(android.widget.SeekBar bar){}
             });
             new AlertDialog.Builder(screen).setTitle(setting.label).setView(layout).setNegativeButton("Cancel",null)
-                    .setPositiveButton("Save",(d,w)->saveSetting(screen,content,store,entry,setting.key,slider.getProgress()+setting.min)).show();
+                    .setPositiveButton("Save",(d,w)->save.accept(slider.getProgress()+setting.min)).show();
             return;
         }
         if("color".equals(setting.type)){
@@ -789,7 +874,7 @@ final class AddonSettings {
             }
             refresh.run();
             new AlertDialog.Builder(screen).setTitle(setting.label).setView(layout).setNegativeButton("Cancel",null)
-                    .setPositiveButton("Save",(d,w)->saveSetting(screen,content,store,entry,setting.key,preview.getText().toString())).show();
+                    .setPositiveButton("Save",(d,w)->save.accept(preview.getText().toString())).show();
             return;
         }
         EditText input=new EditText(screen);input.setSingleLine(true);SpotifyStyle.style(input);
@@ -803,7 +888,7 @@ final class AddonSettings {
                 .setPositiveButton("Save",(d,w)->{
                     try{
                         Object next="number".equals(setting.type)?Integer.valueOf(input.getText().toString().trim()):input.getText().toString();
-                        saveSetting(screen,content,store,entry,setting.key,next);
+                        save.accept(next);
                     }catch(NumberFormatException e){Toast.makeText(screen,"Invalid number",Toast.LENGTH_SHORT).show();}
                 }).show();
     }
@@ -840,6 +925,8 @@ final class AddonSettings {
 
     private static void page(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,String title){
         content.removeAllViews();
+        int inset=AddonUi.dp(screen,16);content.setPadding(inset,AddonUi.dp(screen,8),inset,AddonUi.dp(screen,16));
+        if(content.getParent() instanceof android.widget.ScrollView)((android.widget.ScrollView)content.getParent()).scrollTo(0,0);
         String selected="Catalog sources".equals(title)?"Sources":
                 "Marketplace".equals(title)||"Browse add-ons".equals(title)?"Marketplace":"Updates".equals(title)?"Updates":"Installed";
         navigation(screen,content,store,selected);
