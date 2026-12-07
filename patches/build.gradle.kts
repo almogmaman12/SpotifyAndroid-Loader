@@ -94,3 +94,18 @@ tasks.register<JavaExec>("testSettingsArtifactVerifier") {
         args(providers.gradleProperty("settingsApk").get())
     }
 }
+
+tasks.register<JavaExec>("inspectPlayerAbi") {
+    group = "verification"
+    description = "Read-only player ABI inventory from a private local stock Spotify APK"
+    dependsOn(tasks.testClasses)
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("InspectPlayerAbi")
+    doFirst {
+        val path = providers.gradleProperty("spotifyApk").orNull
+            ?: throw GradleException("Supply -PspotifyApk=<local stock APK path>")
+        val apk = rootProject.file(path)
+        if (!apk.isFile) throw GradleException("Local APK not found")
+        args(apk.absolutePath)
+    }
+}

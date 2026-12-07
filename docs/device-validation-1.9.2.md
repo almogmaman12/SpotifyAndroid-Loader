@@ -1,0 +1,52 @@
+# Combined beta 1.9.2 validation plan
+
+**Not a completed test report.** The last device-confirmed baseline is loader 0.8 / bundle 1.8.0. The accumulated API 6–9 features and manual update migration should be tested in one combined repatch rather than one per commit. Candidate source: `f923d3cf2fccb2c143e5a18ff1fb4e84dd75b910` (later documentation/build-only commits may follow). Record the actual published release commit, artifact hash, Android SDK, WebView version and stock Spotify version in the report.
+
+## Before installation
+- Wait for the Check workflow for the exact intended main commit to pass.
+- Publish beta via the existing Publish loader preview workflow. Do not promote stable.
+- Refresh the existing Morphe remote source and confirm bundle 1.9.2.
+- Preserve the same APK signing key and existing app data; no add-on publisher key is needed. Keep a recovery copy of the prior known working build.
+- Leave a real previously installed add-on in place to test migration. Avoid clearing Spotify app data.
+
+## Core regression checks
+
+| Area | Expected result |
+| --- | --- |
+| Upgrade | Existing real add-ons/settings/storage survive; signed test fixture and signing controls disappear |
+| Updates | No automatic check/install switches or background scans; explicit check and review required; installation disabled |
+| Existing APIs | API 1–5 fixtures and existing packages retain supported behavior |
+| Sandbox | Safe mode stops execution; no unapproved native actions; normal Spotify still works |
+| Navigation | Installed, Marketplace, Updates, Sources, Developer tools and custom pages render and navigate correctly |
+| Recovery | Backup/restore works on disposable test data; restored packages disabled and safe mode on |
+| Permissions | Revoke a required scope, confirm disabled, restore scope, explicitly enable |
+| Dependencies | Missing and incompatible dependency blocks execution; no implicit installation |
+| Setup transfer | Sources-only export, optional settings, preview/import disabled; existing IDs not overwritten |
+| Restart | Add-on settings, favorites and manual-update policy persist |
+
+## New device fixtures
+
+Use the immutable commit URLs below (development fixtures are not production marketplace listings). Review the requested permissions before enabling. Do not replace a newer installed package with an older fixture.
+
+| Fixture | Test |
+| --- | --- |
+| [Library & volume](https://raw.githubusercontent.com/almogmaman12/SpotifyAndroid-Loader/f923d3cf2fccb2c143e5a18ff1fb4e84dd75b910/examples/library-volume/addon.json) | Observe saved artists, bounded library, Liked Songs and local media volume in logs; note unavailable data rather than counting it as PASS |
+| [Dynamic pages](https://raw.githubusercontent.com/almogmaman12/SpotifyAndroid-Loader/f923d3cf2fccb2c143e5a18ff1fb4e84dd75b910/examples/dynamic-page/addon.json) | Track counter, last song, progress, reset action, disabled/safe-mode behavior |
+| [Media session](https://raw.githubusercontent.com/almogmaman12/SpotifyAndroid-Loader/f923d3cf2fccb2c143e5a18ff1fb4e84dd75b910/examples/media-session/addon.json) | Refresh timeline and queue, compare position/duration with player; explicitly test pause, resume, previous and seek if advertised |
+| [Media events](https://raw.githubusercontent.com/almogmaman12/SpotifyAndroid-Loader/f923d3cf2fccb2c143e5a18ff1fb4e84dd75b910/examples/media-events/addon.json) | Observe playback-state and published queue change logs; missing session identity/queue is NOT AVAILABLE, not PASS |
+| [Catalog fixture](https://raw.githubusercontent.com/almogmaman12/SpotifyAndroid-Loader/f923d3cf2fccb2c143e5a18ff1fb4e84dd75b910/examples/catalog-media/catalog-v3.json) | Add as catalog source; compatibility, icon, historical version, favorites, developer profile, saved offline browse; offline installation unavailable |
+| [Track Bookmark](https://raw.githubusercontent.com/almogmaman12/SpotifyAndroid-Loader/f923d3cf2fccb2c143e5a18ff1fb4e84dd75b910/addons/track-bookmark/addon.json) | Save current track and optional note, copy URI, clear; no playback changes |
+| [Playlist Progress](https://raw.githubusercontent.com/almogmaman12/SpotifyAndroid-Loader/f923d3cf2fccb2c143e5a18ff1fb4e84dd75b910/addons/playlist-progress/addon.json) | Compare unique playable playlist position, unknown/duplicate handling and progress display |
+
+Optional [media volume control fixture](https://raw.githubusercontent.com/almogmaman12/SpotifyAndroid-Loader/f923d3cf2fccb2c143e5a18ff1fb4e84dd75b910/examples/volume-control/addon.json) reduces local media volume by one step on an observed track change. Test only at a comfortable volume, then disable/remove it.
+
+## Developer and offline tests
+- Open Developer tools, inspect sandbox support, profiler and live console. Change tracks and refresh the visible console.
+- Paste the Dynamic pages package JSON into Android sandbox preview. Run a synthetic track event and verify output says `commandsApplied: false`. Verify that no installed package changes and safe mode refuses preview.
+- Save an item in the catalog, close/reopen Spotify, verify the favorite is retained. Open the saved catalog offline; ensure no install button is offered.
+- Inspect phone and tablet layouts, font scaling and the currently selected Spotify theme. Capture actual screenshots only with private data removed.
+
+Report each item as PASS, FAIL, NOT AVAILABLE, or NOT TESTED, with details when not PASS. A passed build does not mean the native session data is available. Remove temporary fixtures after testing and preserve normal user packages.
+
+## Native research
+If private native APIs are still missing, run the local ABI inventory task from [native API research](native-api-research.md). A report is evidence for further analysis, not proof of runtime support. Do not publish the APK. Stable promotion and official catalog listing remain blocked until relevant real-device evidence is recorded.

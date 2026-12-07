@@ -181,3 +181,5 @@ For every task, record its implementation commit, automated test result and devi
 **0.9.1 recovery work:** explicit bounded app-private backup and restore; atomic replacement, restored entries disabled, safe mode on, new revisions. Portable backups, resource monitoring and device validation remain outstanding.
 
 **Developer preview progress:** explicit on-device Android sandbox evaluation with synthetic permitted events, default settings and temporary storage. Shares the production worker and output validation but never installs, persists or dispatches commands. Native device validation and pairing remain outstanding.
+
+**Next release gate:** consolidated [1.9.2 device validation plan](docs/device-validation-1.9.2.md) with immutable fixtures; local `:patches:inspectPlayerAbi` task for target-specific evidence. No additional device PASS results or publication claimed.
