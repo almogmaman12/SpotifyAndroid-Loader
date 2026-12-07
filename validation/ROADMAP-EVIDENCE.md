@@ -51,6 +51,8 @@ An implementation commit, ABI inspection, mock test, CI build, and UI action ack
 - On `b8a1a69`, the normal fullscreen lyrics view entered Tome and remained open during verified playback, but the loader still reported "Renderer not observed". Spotify was then paused. The manual update of the pinned lyrics test fixture to v2 was separately verified: it installed disabled, required explicit activation, then reported unavailable with timing-only fields and no words row. Neither observation is a native lyrics pass.
 - In the real Android sandbox editor, foreground-only SDK draft watch refreshed exact changed synthetic package bytes (verified by fingerprint) without executing or installing them. After navigating to Settings, the local counter received no further successful requests for the next watch interval. This verifies the visible watch case on one emulator, not expiry, stale-result handling or every foreground transition.
 
+- On the diagnostic engineering artifact, the built-in Appearance screen accepted an OLED preference and prompted for restart. Declining the restart and reselecting Spotify restored the original selection. This checks preference and restoration flow only, not fully applied theme colors. The same emulator presented a real landscape accessibility tree after rotation; all three manager tabs and the Browse GitHub entry were reachable. The exact original rotation setting was restored.
+
 ## Open milestone checks
 
 | Milestone | Concrete open scope | Evidence / test entry point |
