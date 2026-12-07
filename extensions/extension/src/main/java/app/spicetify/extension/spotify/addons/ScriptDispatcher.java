@@ -35,14 +35,17 @@ public final class ScriptDispatcher {
 
     /** Explicit developer preview shares the bounded worker with production, but never records or dispatches output. */
     public static boolean preview(Context supplied,AddonPackage addon,String event,java.util.function.Consumer<String> complete){
+        return preview(supplied,addon,event,()->true,complete);
+    }
+    public static boolean preview(Context supplied,AddonPackage addon,String event,BooleanSupplier current,java.util.function.Consumer<String> complete){
         Context context=supplied.getApplicationContext();
-        if(addon.script==null||!PreviewFixture.events(addon).contains(event)||new AddonStore(context).safeMode()||!BUSY.compareAndSet(false,true))return false;
+        if(!current.getAsBoolean()||addon.script==null||!PreviewFixture.events(addon).contains(event)||new AddonStore(context).safeMode()||!BUSY.compareAndSet(false,true))return false;
         WORKER.execute(()->{
             String result;
             try{
-                if(new AddonStore(context).safeMode()||Build.VERSION.SDK_INT<26)throw new IllegalStateException("Preview unavailable");
+                if(!current.getAsBoolean()||new AddonStore(context).safeMode()||Build.VERSION.SDK_INT<26)throw new IllegalStateException("Preview unavailable");
                 ScriptResult output=ScriptSandbox.evaluate(context,addon,PreviewFixture.input(addon,event),new JSONObject(),PreviewFixture.settings(addon));
-                result=new AddonStore(context).safeMode()?"Preview cancelled by safe mode":PreviewFixture.output(output,event).toString(2);
+                result=!current.getAsBoolean()||new AddonStore(context).safeMode()?"Preview cancelled":PreviewFixture.output(output,event).toString(2);
             }catch(Exception|LinkageError e){result="Preview failed: "+e.getClass().getSimpleName();}
             finally{BUSY.set(false);}
             final String display=result;

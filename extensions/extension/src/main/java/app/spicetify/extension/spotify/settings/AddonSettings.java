@@ -336,17 +336,38 @@ final class AddonSettings {
         final app.spicetify.extension.spotify.addons.PreviewRefreshGate gate=new app.spicetify.extension.spotify.addons.PreviewRefreshGate();
         android.widget.TextView paired=AddonUi.body(screen,"Not paired. Local HTTPS; temporary credentials.");
         content.addView(paired);
+        android.widget.TextView liveOutput=AddonUi.body(screen,"Live preview stopped.");
+        liveOutput.setTextIsSelectable(true);liveOutput.setTypeface(android.graphics.Typeface.MONOSPACE);content.addView(liveOutput);
         class DraftRefresh{
             app.spicetify.extension.spotify.addons.DeveloperPair pair;
             boolean watching,applying;
+            app.spicetify.extension.spotify.addons.LivePreviewApproval live;
+            String lastEvaluated="";
             final Runnable tick=()->refresh(true);
             boolean visible(){return raw.isAttachedToWindow()&&raw.hasWindowFocus()&&raw.isShown();}
             void stop(){
                 watching=false;handler.removeCallbacks(tick);gate.invalidate();
+                if(live!=null){live.cancel();live=null;liveOutput.setText("Live preview stopped.");}lastEvaluated="";
             }
             void later(){
                 handler.removeCallbacks(tick);
                 if(watching&&visible())handler.postDelayed(tick,10000);
+            }
+            void evaluateLive(String response){
+                final app.spicetify.extension.spotify.addons.LivePreviewApproval approval=live;
+                if(approval==null||!approval.active()||!watching||!visible())return;
+                try{
+                    AddonPackage pkg=AddonPackage.parse(response);
+                    if(!approval.allows(pkg)){stop();liveOutput.setText("Manifest changed. Review the new draft before restarting live preview.");return;}
+                    String hash=AddonSource.fingerprint(response);
+                    if(hash.equals(lastEvaluated))return;
+                    boolean accepted=app.spicetify.extension.spotify.addons.ScriptDispatcher.preview(screen,pkg,approval.event,approval::active,result->{
+                        if(live!=approval||!approval.active()||!visible()||store.safeMode()||!response.contentEquals(raw.getText()))return;
+                        liveOutput.setText("Synthetic event: "+approval.event+"\nSHA-256: "+hash+"\n"+result);
+                    });
+                    if(accepted){lastEvaluated=hash;liveOutput.setText("Evaluating synthetic event…");}
+                    else liveOutput.setText("Runtime busy; will retry the unchanged draft on the next visible refresh.");
+                }catch(Exception error){stop();liveOutput.setText("Invalid draft. Review before restarting live preview.");}
             }
             void refresh(boolean fromWatch){
                 if(fromWatch&&(!watching||!visible())){stop();return;}
@@ -374,7 +395,7 @@ final class AddonSettings {
                             try{raw.setText(response);}finally{applying=false;}
                         }
                         paired.setText((watching?"Watching PC draft · ":"Paired draft refreshed · ")+"SHA-256 "+AddonSource.fingerprint(response));
-                        later();
+                        evaluateLive(response);later();
                     });
                 },"SpotifyAndroid local preview").start();
             }
@@ -418,7 +439,32 @@ final class AddonSettings {
         AddonUi.actionRow(content,"Watch PC draft","Opt-in refresh every 10 seconds while this editor is visible. Never execute or install.",v->{
             if(draft.pair==null||draft.pair.expired()){paired.setText("Pair with your PC first.");return;}
             if(store.safeMode()){paired.setText("Turn off safe mode before watching.");return;}
-            draft.watching=true;paired.setText("Watching PC draft · waiting for source");draft.refresh(true);
+            draft.stop();draft.watching=true;paired.setText("Watching PC draft · waiting for source");draft.refresh(true);
+        });
+        AddonUi.actionRow(content,"Watch and run synthetic preview","Opt-in live evaluation for your trusted PC draft; script-only changes, no installation",v->{
+            draft.stop();
+            if(draft.pair==null||draft.pair.expired()){paired.setText("Pair and refresh your PC draft first.");return;}
+            if(store.safeMode()){paired.setText("Turn off safe mode before live preview.");return;}
+            try{
+                String reviewed=raw.getText().toString();
+                AddonPackage pkg=AddonPackage.parse(reviewed);
+                String[] events=app.spicetify.extension.spotify.addons.PreviewFixture.events(pkg).toArray(new String[0]);
+                int[] selected={0};
+                new AlertDialog.Builder(screen).setTitle("Live synthetic event").setSingleChoiceItems(events,0,(d,w)->selected[0]=w).setNegativeButton("Cancel",null).setPositiveButton("Review",(d,w)->{
+                    String event=events[selected[0]];
+                    new AlertDialog.Builder(screen).setTitle("Run trusted draft on every script edit?")
+                        .setMessage(pkg.name+" · "+event+"\nPermissions: "+permissions(pkg)+"\nOnly script-only edits of this exact manifest while this page is visible. Synthetic inputs, empty temporary storage, no real commands, network resources, installation or persistent output.")
+                        .setNegativeButton("Cancel",null).setPositiveButton("Start",(d2,w2)->{
+                            try{
+                                if(!raw.isAttachedToWindow()||!reviewed.contentEquals(raw.getText())||store.safeMode()||draft.pair==null||draft.pair.expired())return;
+                                draft.live=new app.spicetify.extension.spotify.addons.LivePreviewApproval(pkg,event);
+                                draft.watching=true;liveOutput.setText("Live preview approved; fetching current draft.");
+                                final app.spicetify.extension.spotify.addons.LivePreviewApproval approved=draft.live;
+                                handler.postDelayed(()->{if(draft.live==approved&&approved.active()){if(draft.visible())draft.refresh(true);else draft.stop();}},500);
+                            }catch(Exception error){draft.stop();liveOutput.setText("Preview approval failed.");}
+                        }).show();
+                }).show();
+            }catch(Exception error){liveOutput.setText("Load a valid trusted JavaScript draft first.");}
         });
         AddonUi.actionRow(content,"Stop watching","Keep the current draft; no further automatic preview refresh",v->{draft.stop();paired.setText("Watch stopped. Draft retained.");});
         AddonUi.actionRow(content,"Forget pairing","Forget temporary credentials and clear preview source",v->{draft.stop();draft.pair=null;raw.setText("");paired.setText("Not paired.");});

@@ -98,3 +98,6 @@ Use a disposable owned playlist with a local playing track. Install the playlist
 
 ### API 17 / bundle 1.9.10 HTTPS resources
 Install the reviewed network-resource fixture. Confirm exact URL is shown in installation and before each fetch. Cancel once; verify no result or request. Confirm and inspect the bounded response or explicit unavailable status. Test rate limit, offline/timeout, disabling/revoking/safe mode, changing track while fetching, and preview (synthetic only). Verify local/private address and redirects remain refused. Check actual TLS handshake/hostname enforcement using a controlled test endpoint; no credentials or track data may appear in request headers or path. Record real behavior before enabling production network add-ons.
+
+### Live synthetic developer preview
+Pair and refresh a trusted local package, choose a synthetic event, approve live preview, and edit only its script on the PC. Verify changed output appears once per changed source, no actual playback command/storage/notification/network effect, and no installed package modification. Change a permission or version; live preview must stop for review. Leave the page, lose window focus, enable safe mode or expire pairing; no further evaluations should be admitted and stale output should not appear. Test busy worker and retry. Do not equate this with installed-package hot reload.
