@@ -378,7 +378,7 @@ public final class AddonStore {
                         AddonSource.path(expected.source).equals(AddonSource.path(backup.getString("source"))) &&
                         validBackupVersion(row,expected.addon,AddonPackage.parse(backup.getString("package")))) {
                     carryRevocations(row,backup,AddonPackage.parse(backup.getString("package")));
-                    backup.put("enabled", false).put("revision", revision()).put("error", Package failed; restored previous installation (disabled). " + reason);
+                    backup.put("enabled", false).put("revision", revision()).put("error", "Package failed; restored previous installation (disabled). " + reason);
                     write(expected.addon.id, backup);
                     return;
                 }
