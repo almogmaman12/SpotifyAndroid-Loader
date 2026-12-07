@@ -33,11 +33,14 @@ final class PlaylistEdit {
     }
     static boolean ordinaryPlaylist(String uri){return uri!=null&&uri.matches("spotify:playlist:[A-Za-z0-9]{22}")&&!Esperanto.isLikedSongs(uri);}
     static String binding(AddonStore.Entry e){return e.source+"\n"+e.addon.id+"\n"+e.revision;}
-    static byte[] rangeRequest(String uri,int offset,int limit){
+    static byte[] rangeRequest(String uri,int offset,int limit){return rangeRequest(uri,offset,limit,false);}
+    static byte[] nameRequest(String uri,Command edit){return rangeRequest(uri,edit.offset,1,true);}
+    private static byte[] rangeRequest(String uri,int offset,int limit,boolean includeName){
         if(!ordinaryPlaylist(uri)||offset<0||offset>100000||limit<1||limit>64)throw new IllegalArgumentException("Invalid edit range");
         Wire.Writer request=new Wire.Writer(),query=new Wire.Writer(),range=new Wire.Writer(),policy=new Wire.Writer(),playlist=new Wire.Writer(),allows=new Wire.Writer(),item=new Wire.Writer();
         query.bytes(1,new byte[]{4,3,7,6});query.bool(8,false);range.varint(1,offset);range.varint(2,limit);query.message(4,range);
         for(int field:new int[]{2,5,19,42,49,53,54})playlist.bool(field,true);
+        if(includeName)playlist.bool(3,true);
         allows.bool(1,true);allows.bool(2,true);playlist.message(35,allows);policy.message(1,playlist);
         item.bool(1,true);item.bool(9,true);policy.message(4,item);
         request.string(1,uri);request.message(2,query);request.message(3,policy);
@@ -74,6 +77,16 @@ final class PlaylistEdit {
     }
     private static String token(String binding,String playlist,int offset,String signature,Row row){
         return AddonSource.fingerprint(binding+"\n"+playlist+"\n"+offset+"\n"+signature+"\n"+row.uri+"\n"+row.id);
+    }
+    /** Native dialog only: an owned, freshly reviewed exact row may supply its playlist name. */
+    static String verifiedName(byte[] raw,String playlist,String binding,Command edit)throws IOException{
+        if(edit==null)return null;
+        Reviewed value=reviewed(raw,playlist,1);
+        if(value==null||value.rows.size()!=1)return null;
+        Row row=value.rows.get(0);
+        if(row.id==null||!edit.track.equals(row.uri)||!edit.token.equals(token(binding,playlist,edit.offset,value.signature,row)))return null;
+        byte[] data=PlaylistAppend.field(raw,2),container=PlaylistAppend.field(data,2);
+        return text(PlaylistAppend.field(PlaylistAppend.field(container,1),2),100);
     }
     static JSONObject reviewPage(byte[] raw,String playlist,int offset,int limit,String binding)throws IOException,JSONException{
         JSONObject page=NativeListPage.parse(raw,"playlist",playlist,offset,limit);

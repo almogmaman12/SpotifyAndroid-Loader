@@ -404,6 +404,20 @@ public final class AddonRuntime {
         long now=SystemClock.elapsedRealtime();
         if(edit==null||edit.before()&&entry.addon.api<20||!PlaylistEdit.ordinaryPlaylist(playlist)||playlistPromptBusy||now-lastPlaylistPrompt<3000)return;
         playlistPromptBusy=true;lastPlaylistPrompt=now;
+        try{
+            PlayerBridge.callBounded(Esperanto.PLAYLIST,"Get",PlaylistEdit.nameRequest(playlist,edit),new PlayerBridge.Result(){
+                public void done(byte[] body){
+                    String title=null;
+                    try{title=PlaylistEdit.verifiedName(body,playlist,PlaylistEdit.binding(entry),edit);}
+                    catch(java.io.IOException ignored){}
+                    showPlaylistEditPrompt(app,entry,playing,playlist,command,current,edit,title);
+                }
+                public void failed(String reason){showPlaylistEditPrompt(app,entry,playing,playlist,command,current,edit,null);}
+            });
+        }catch(RuntimeException e){playlistPromptBusy=false;throw e;}
+    }
+    private static void showPlaylistEditPrompt(Context app,AddonStore.Entry entry,String playing,String playlist,String command,
+        java.util.function.BooleanSupplier current,PlaylistEdit.Command edit,String title){
         Handler main=new Handler(Looper.getMainLooper());
         main.post(()->{
             try{
@@ -414,7 +428,7 @@ public final class AddonRuntime {
                 String verb=edit.before()?"Move reviewed track before another":edit.move?"Move reviewed track to end":"Remove reviewed track";
                 String destination=edit.before()?"\nDestination track: "+edit.beforeTrack+"\nBefore reviewed playable slot: "+(edit.beforeOffset+1):"";
                 android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(activity).setTitle(verb+"?")
-                    .setMessage(entry.addon.name+" requests one playlist edit.\n\nPlaylist: "+playlist+"\nTrack: "+edit.track+"\nReviewed playable slot: "+(edit.offset+1)+destination+"\n\nThe loader will recheck the selected occurrence(s). Verify the actual result afterward.")
+                    .setMessage(entry.addon.name+" requests one playlist edit.\n\nPlaylist: "+(title==null?playlist:title+"\nPlaylist URI: "+playlist)+"\nTrack: "+edit.track+"\nReviewed playable slot: "+(edit.offset+1)+destination+"\n\nThe loader will recheck the selected occurrence(s). Verify the actual result afterward.")
                     .setNegativeButton("Cancel",null).setPositiveButton(edit.move?"Move":"Remove",(d,w)->{
                         if(ActivityTracker.resumed()==activity&&!activity.isFinishing()&&!activity.isDestroyed())PlayerBridge.post(()->applyPlaylistEdit(app,entry,playing,playlist,command,current));
                     }).create();
