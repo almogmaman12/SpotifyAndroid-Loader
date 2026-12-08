@@ -76,6 +76,8 @@ An implementation commit, ABI inspection, mock test, CI build, and UI action ack
 
 - API 23 supersedes the built-in sample with a declarative third-party UI slot contract. Android JVM tests verify bounded parsing, mounting/restoring the same view, refusal on incompatible layouts, and restoration on Safe Mode changes; SDK tests verify the manifest and generated targets. Animated Lyrics remains a package example with no embedded timings. No stock Spotify layout is wired to the adapter and no live synchronized lyric timestamps were verified.
 
+- On MSI Android 13, [Check 48022775771](https://github.com/almogmaman12/SpotifyAndroid-Loader/actions/runs/48022775771) from 2ce31d2 produced the exact MPP (SHA-256 5c2547eae63e96acf407f918b5fd7cd2a9c5e6dbe82a81ea2ca4913a761c46f5). Morphe reused seven existing patches on Spotify 9.2.4.2644. The candidate APK matched the installed signer, package and version and contained the API 23 markers. Its in-place installation preserved the original installation timestamp; the real app launched and the stock lyrics card opened Tome while playback remained paused. The stock view was not replaced; live synchronized timing is still unverified.
+
 ## Open milestone checks
 
 | Milestone | Concrete open scope | Evidence / test entry point |
