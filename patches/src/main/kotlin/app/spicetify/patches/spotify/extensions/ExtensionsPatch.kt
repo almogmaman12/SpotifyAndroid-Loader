@@ -586,6 +586,10 @@ private fun BytecodePatchContext.routeLyricsComponent(type: String, name: String
     val method = mutableClassDefBy(type).methods.single { it.name == name && it.parameterTypes == original.parameterTypes }
     val implementation = method.implementation ?: return
     val instructions = implementation.instructions.toList()
+    val inline = adapter == "inline"
+    if (inline && (original.parameterTypes.firstOrNull() != "Lp/vkh0;" ||
+            original.parameterTypes.getOrNull(8) != "Lp/en50;" ||
+            instructions.none { (it as? ReferenceInstruction)?.reference?.toString() == "Lp/vkh0;->e:Z" })) return
     if (implementation.registerCount != registerCount || instructions.firstOrNull()?.opcode != Opcode.MOVE_OBJECT_FROM16) return
 
     fun matches(ins: Instruction, register: Int, target: String, parameters: List<String>, result: String): Boolean {
@@ -605,9 +609,21 @@ private fun BytecodePatchContext.routeLyricsComponent(type: String, name: String
 
     // A restart may enter this method directly rather than through its parent. Do not branch before k0
     // or return early without running v() and installing the compiler-generated restart lambda.
+    val invoke = if (inline) """
+        move-object/from16 v$resultRegister, p0
+        iget-boolean v$resultRegister, v$resultRegister, Lp/vkh0;->e:Z
+        if-eqz v$resultRegister, :withoutFullscreen
+        move-object/from16 v$resultRegister, p8
+        goto :invokeInline
+        :withoutFullscreen
+        const/4 v$resultRegister, 0x0
+        :invokeInline
+        invoke-static {v$composerRegister, v$modifierRegister, v$resultRegister}, Lapp/spicetify/extension/spotify/extensions/NativeComposeComponents;->inline(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z
+    """.trimIndent() else
+        "invoke-static {v$composerRegister, v$modifierRegister}, Lapp/spicetify/extension/spotify/extensions/NativeComposeComponents;->$adapter(Ljava/lang/Object;Ljava/lang/Object;)Z"
     method.addInstructionsWithLabels(begin + 1, """
         move-object/from16 v$modifierRegister, p$modifierIndex
-        invoke-static {v$composerRegister, v$modifierRegister}, Lapp/spicetify/extension/spotify/extensions/NativeComposeComponents;->$adapter(Ljava/lang/Object;Ljava/lang/Object;)Z
+        $invoke
         move-result v$resultRegister
         if-eqz v$resultRegister, :stock
         $continuationRegisters

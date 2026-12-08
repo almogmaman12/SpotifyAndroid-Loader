@@ -19,6 +19,11 @@ final class NativeComponentSlot {
     private NativeComponentSlot() {}
 
     static View render(Context context, UiSlotContribution recipe, boolean large, Runnable showOriginal) {
+        return render(context, recipe, large, showOriginal, null);
+    }
+
+    static View render(Context context, UiSlotContribution recipe, boolean large, Runnable showOriginal,
+                       View.OnClickListener openFullscreen) {
         UiSlotContribution.Layout data = recipe.layout;
         boolean replace = recipe.mode == UiSlotContribution.Mode.REPLACE;
         int background = Color.parseColor(data.background);
@@ -86,6 +91,18 @@ final class NativeComponentSlot {
             LinearLayout.LayoutParams action = new LinearLayout.LayoutParams(-2, -2);
             action.topMargin = dp(context, 12);
             action.gravity = large ? Gravity.CENTER_HORIZONTAL : Gravity.START;
+            if (!large && openFullscreen != null) {
+                Button open = new Button(context);
+                open.setAllCaps(false);
+                open.setText("Open fullscreen lyrics");
+                open.setTypeface(family, Typeface.BOLD);
+                open.setTextColor(background);
+                open.setBackgroundTintList(ColorStateList.valueOf(foreground));
+                open.setOnClickListener(openFullscreen);
+                LinearLayout.LayoutParams primary = new LinearLayout.LayoutParams(-2, -2);
+                primary.topMargin = dp(context, 8);
+                root.addView(open, primary);
+            }
             root.addView(restore, action);
         }
 

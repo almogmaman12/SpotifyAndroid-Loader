@@ -7,6 +7,7 @@ import android.util.Log;
 import android.view.View;
 import app.spicetify.extension.spotify.addons.AddonStore;
 import app.spicetify.extension.spotify.addons.UiSlotContribution;
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
@@ -27,16 +28,18 @@ public final class NativeComposeComponents {
     static void install(Context context) { application = context.getApplicationContext(); }
 
     /** True means a real native replacement was composed; the bytecode entry skips its stock body. */
-    public static boolean inline(Object composer, Object stockModifier) { return compose(INLINE, composer, stockModifier, false); }
-    public static boolean fullscreen(Object composer, Object stockModifier) { return compose(FULLSCREEN, composer, stockModifier, false); }
-    public static void inlineInsert(Object composer, Object modifier) { compose(INLINE, composer, modifier, true); }
+    public static boolean inline(Object composer, Object stockModifier, Object nativeOpen) {
+        return compose(INLINE, composer, stockModifier, false, nativeOpen);
+    }
+    public static boolean fullscreen(Object composer, Object stockModifier) { return compose(FULLSCREEN, composer, stockModifier, false, null); }
+    public static void inlineInsert(Object composer, Object modifier) { compose(INLINE, composer, modifier, true, null); }
 
-    private static boolean compose(Descriptor descriptor, Object composer, Object modifier, boolean insert) {
+    private static boolean compose(Descriptor descriptor, Object composer, Object modifier, boolean insert, Object nativeOpen) {
         if (incompatible || application == null || composer == null || modifier == null
                 || Looper.myLooper() != Looper.getMainLooper()) return false;
         try {
             if (adapter == null) adapter = new Adapter(composer.getClass().getClassLoader(), application);
-            return adapter.compose(descriptor, composer, modifier, insert);
+            return adapter.compose(descriptor, composer, modifier, insert, nativeOpen);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
             incompatible = true;
             if (adapter != null) adapter.store.stopWatchingUiEligibility();
@@ -58,6 +61,8 @@ public final class NativeComposeComponents {
         final UiSlotContribution recipe;
         final String key;
         Object factory;
+        WeakReference<Object> nativeOpen;
+        int generation;
         Mount(UiSlotContribution recipe) {
             this.recipe = recipe;
             UiSlotContribution.Layout l = recipe.layout;
@@ -149,6 +154,7 @@ public final class NativeComposeComponents {
         }
 
         private Object factory(Slot slot, Mount mount) {
+            WeakReference<Object> navigation = mount.nativeOpen;
             return Proxy.newProxyInstance(function.getClassLoader(), new Class<?>[]{function}, (proxy, method, args) -> {
                 if (method.getDeclaringClass() == Object.class) {
                     if ("equals".equals(method.getName())) return proxy == args[0];
@@ -158,7 +164,11 @@ public final class NativeComposeComponents {
                 if (!"invoke".equals(method.getName()) || !(args[0] instanceof Context))
                     throw new IllegalArgumentException("Unexpected native host callback");
                 Context host = (Context) args[0];
-                try { return NativeComponentSlot.render(host, mount.recipe, slot.descriptor.large, () -> suppress(slot, mount)); }
+                try {
+                    return NativeComponentSlot.render(host, mount.recipe, slot.descriptor.large,
+                            () -> suppress(slot, mount), navigation == null ? null
+                                    : view -> openFullscreen(slot, mount, navigation, view));
+                }
                 catch (RuntimeException | LinkageError ignored) {
                     Log.d(TAG, "Component creation failed; restoring stock");
                     main.post(() -> suppress(slot, mount));
@@ -167,7 +177,27 @@ public final class NativeComposeComponents {
             });
         }
 
-        boolean compose(Descriptor descriptor, Object composer, Object stockModifier, boolean insert) throws ReflectiveOperationException {
+        private void openFullscreen(Slot slot, Mount mount, WeakReference<Object> navigation, View button) {
+            if (slot.active != mount || mount.nativeOpen != navigation || Objects.equals(slot.suppression, mount.key)
+                    || !button.isAttachedToWindow() || !button.hasWindowFocus()) return;
+            Object callback = navigation.get();
+            if (!function.isInstance(callback)) { suppress(slot, mount); return; }
+            try {
+                // Delegate to the existing inline click dispatcher with Spotify's exact fullscreen action.
+                Class<?> action = function.getClassLoader().loadClass("p.rkh0");
+                java.lang.reflect.Field singleton = action.getDeclaredField("a");
+                singleton.setAccessible(true);
+                Object value = singleton.get(null);
+                if (!action.isInstance(value)) { suppress(slot, mount); return; }
+                function.getMethod("invoke", Object.class).invoke(callback, value);
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+                Log.d(TAG, "Inline navigation unavailable; restoring stock");
+                suppress(slot, mount);
+            }
+        }
+
+        boolean compose(Descriptor descriptor, Object composer, Object stockModifier, boolean insert, Object nativeOpen)
+                throws ReflectiveOperationException {
             if (!composerImpl.isInstance(composer) || !modifierType.isInstance(stockModifier)) return false;
             Slot slot = descriptor == INLINE ? inline : fullscreen;
             // Read from the original component's restart scope before entering any alternative groups.
@@ -184,11 +214,18 @@ public final class NativeComposeComponents {
                 return false;
             }
             boolean replace = !insert;
+            Object nextOpen = descriptor == INLINE && replace && function.isInstance(nativeOpen) ? nativeOpen : null;
+            if ((mount.nativeOpen != null) != (nextOpen != null)
+                    || (mount.nativeOpen != null && mount.nativeOpen.get() != nextOpen)) {
+                mount.nativeOpen = nextOpen == null ? null : new WeakReference<>(nextOpen);
+                mount.factory = null;
+                mount.generation++;
+            }
             if (mount.factory == null) mount.factory = factory(slot, mount);
             Object fill = (descriptor.large && replace ? fillSize : fillWidth).invoke(null, stockModifier);
             begin.invoke(composer, insert ? descriptor.group + 2 : descriptor.group);
             try {
-                begin.invoke(composer, mount.key.hashCode());
+                begin.invoke(composer, 31 * mount.key.hashCode() + mount.generation);
                 try {
                     // This is Spotify's standard Compose AndroidView interop, with its default update callback.
                     androidView.invoke(null, mount.factory, fill, null, composer, 0, 4);

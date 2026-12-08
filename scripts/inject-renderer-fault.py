@@ -9,10 +9,7 @@ from pathlib import Path
 
 def inject(source: str) -> str:
     declaration = '    private static boolean incompatible;'
-    call = (
-        '                try { return NativeComponentSlot.render(host, mount.recipe, '
-        'slot.descriptor.large, () -> suppress(slot, mount)); }'
-    )
+    call = "                try {\n                    return NativeComponentSlot.render(host, mount.recipe, slot.descriptor.large,"
     if source.count(declaration) != 1 or source.count(call) != 1 or "validationFaultIssued" in source:
         raise SystemExit("Renderer fault fixture needs an exact, unmodified adapter")
     return source.replace(declaration, declaration + "\n    private static boolean validationFaultIssued;").replace(
@@ -25,9 +22,7 @@ def inject(source: str) -> str:
                         Log.d(TAG, "Validation only: forcing inline renderer failure");
                         throw new IllegalStateException("Validation-only render failure");
                     }
-                    return NativeComponentSlot.render(host, mount.recipe, slot.descriptor.large,
-                            () -> suppress(slot, mount));
-                }""",
+                    return NativeComponentSlot.render(host, mount.recipe, slot.descriptor.large,""",
     )
 
 
