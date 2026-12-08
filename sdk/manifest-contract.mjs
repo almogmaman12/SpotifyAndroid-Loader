@@ -11,12 +11,17 @@ export function validateUiSlots(p){
     const declared=Object.hasOwn(p,"uiSlots"), permitted=p.permissions.includes("ui.slots");
     if(declared!==permitted||permitted&&p.api<23)throw Error("Host UI slots require API 23 and ui.slots");
     if(!permitted)return;
-    if(!p.permissions.includes("ui.pages")||!hasReadOnlyLyrics(p.permissions))
-        throw Error("The Now Playing lyrics slot requires ui.pages and offline, read-only lyrics permissions");
+    if(!p.permissions.includes("ui.pages"))
+        throw Error("Host UI slots require ui.pages");
     // There is exactly one supported slot, so extra entries would necessarily conflict or be unknown.
     if(!Array.isArray(p.uiSlots)||p.uiSlots.length!==1)
         throw Error("Declare the supported host UI slot exactly once");
     const item=p.uiSlots[0], keys=["slot","title","appearance","transitionMs"];
+    const styleOnly=item&&Object.hasOwn(item,"mode");
+    if(styleOnly)keys.push("mode");
+    if(styleOnly&&item.mode!=="style")throw Error("Invalid host UI slot mode");
+    if(!styleOnly&&!hasReadOnlyLyrics(p.permissions))
+        throw Error("Synchronized lyrics require offline, read-only lyrics permissions");
     if(!item||typeof item!=="object"||Array.isArray(item)||Object.keys(item).length!==keys.length||
        !keys.every(key=>Object.hasOwn(item,key))||item.slot!=="nowPlaying.lyrics"||
        typeof item.title!=="string"||!item.title.trim()||item.title.length>60||/\p{C}/u.test(item.title)||

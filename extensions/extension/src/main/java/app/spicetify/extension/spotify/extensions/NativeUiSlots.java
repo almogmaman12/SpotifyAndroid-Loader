@@ -81,6 +81,11 @@ public final class NativeUiSlots {
                     mount.restore();
                     return;
                 }
+                if (recipe.styleOnly) {
+                    // Never query lyrics, playback or timestamps for a presentational recipe.
+                    mount.restyle(recipe);
+                    return;
+                }
                 Esperanto.PlayerState playing = PlayerBridge.lastState();
                 if (playing == null) {
                     mount.restore();

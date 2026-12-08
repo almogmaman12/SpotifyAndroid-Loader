@@ -155,7 +155,7 @@ Enable Native add-on shortcuts, pin a page, then optionally enable Home dashboar
 
 ## API 23 preview: host-owned UI slots
 
-A JavaScript v23 package can declare one optional host contribution with `ui.slots`, `ui.pages`, `lyrics.read`, and `timeline.read`:
+A JavaScript v23 package can declare one optional host contribution with `ui.slots` and `ui.pages`. The default synchronized recipe also requires `lyrics.read` and `timeline.read`. Add `"mode": "style"` for a reversible visual treatment that never reads lyrics, timestamps, or playback. See [Lyrics Frame](../examples/lyrics-frame/addon.json).
 
 ```json
 "uiSlots": [

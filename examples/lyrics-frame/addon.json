@@ -1,0 +1,16 @@
+{
+  "api": 23,
+  "runtime": "javascript-v23",
+  "id": "lyrics-frame",
+  "name": "Lyrics Frame",
+  "version": 1,
+  "permissions": ["player.read", "ui.pages", "ui.slots"],
+  "uiSlots": [{
+    "slot": "nowPlaying.lyrics",
+    "title": "Lyrics Frame",
+    "mode": "style",
+    "appearance": "focus",
+    "transitionMs": 180
+  }],
+  "script": "void 0;"
+}

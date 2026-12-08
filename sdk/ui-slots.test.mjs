@@ -74,3 +74,13 @@ test("SDK pack preserves v23 slot metadata while validating the final package",t
     assert.equal(result.status,0,result.stderr);
     assert.deepEqual(validate(readFileSync(manifest,"utf8")).uiSlots,[slot]);
 });
+
+test("style-only mode needs no lyrics access and does not grant synced mode", () => {
+    const permissions=["player.read","ui.pages","ui.slots"];
+    const style={...slot,mode:"style"};
+    assert.doesNotThrow(()=>parse({...base,permissions,uiSlots:[style]}));
+    assert.throws(()=>parse({...base,permissions,uiSlots:[slot]}));
+    assert.throws(()=>parse({...base,permissions,uiSlots:[{...style,mode:"synced"}]}));
+    assert.throws(()=>parse({...base,permissions,uiSlots:[{...style,mode:null}]}));
+    assert.throws(()=>parse({...base,permissions:["player.read","ui.slots"],uiSlots:[style]}));
+});

@@ -16,6 +16,10 @@ final class UiSlotMount implements AutoCloseable {
     private boolean ownsVisibility;
     private boolean closed;
     private UiSlotContribution recipe;
+    private android.graphics.drawable.GradientDrawable decoration;
+    private ValueAnimator decorationAnimator;
+    private final View.OnLayoutChangeListener overlaySize =
+            (v, l, t, r, b, oldL, oldT, oldR, oldB) -> resizeDecoration();
 
     UiSlotMount(FrameLayout host, View original) {
         this.host = host;
@@ -32,7 +36,7 @@ final class UiSlotMount implements AutoCloseable {
     }
 
     boolean render(UiSlotContribution candidate, CharSequence text) {
-        if (candidate == null || text == null || text.length() == 0 || !compatible()) {
+        if (candidate == null || candidate.styleOnly || text == null || text.length() == 0 || !compatible()) {
             restore();
             return false;
         }
@@ -67,6 +71,52 @@ final class UiSlotMount implements AutoCloseable {
         }
     }
 
+    boolean restyle(UiSlotContribution candidate) {
+        if (candidate == null || !candidate.styleOnly || !compatible()) {
+            restore();
+            return false;
+        }
+        if (decoration != null && recipe == candidate) return true;
+        restore();
+        if (!compatible() || host.getWidth() <= 0 || host.getHeight() <= 0) return false;
+        try {
+            recipe = candidate;
+            decoration = new android.graphics.drawable.GradientDrawable();
+            decoration.setColor(android.graphics.Color.TRANSPARENT);
+            boolean focus = "focus".equals(candidate.appearance);
+            decoration.setCornerRadius(dp(focus ? 14 : 8));
+            decoration.setStroke(dp(focus ? 3 : 1), focus ? 0xff59e3aa : 0xffb1bdba);
+            resizeDecoration();
+            host.getOverlay().add(decoration);
+            host.addOnLayoutChangeListener(overlaySize);
+            if (candidate.transitionMs > 0 && android.os.Build.VERSION.SDK_INT >= 26
+                    && ValueAnimator.areAnimatorsEnabled()) {
+                final android.graphics.drawable.GradientDrawable current = decoration;
+                current.setAlpha(0);
+                decorationAnimator = ValueAnimator.ofInt(0, 255);
+                decorationAnimator.setDuration(candidate.transitionMs);
+                decorationAnimator.addUpdateListener(a -> {
+                    if (decoration == current) current.setAlpha((Integer) a.getAnimatedValue());
+                });
+                decorationAnimator.start();
+            }
+            return true;
+        } catch (RuntimeException e) {
+            restore();
+            return false;
+        }
+    }
+
+    private int dp(int value) {
+        return Math.max(1, Math.round(value * host.getResources().getDisplayMetrics().density));
+    }
+
+    private void resizeDecoration() {
+        if (decoration != null) decoration.setBounds(0, 0, host.getWidth(), host.getHeight());
+    }
+
+    boolean hasDecoration() { return decoration != null; }
+
     private void animate() {
         replacement.animate().cancel();
         if (recipe.transitionMs > 0 && android.os.Build.VERSION.SDK_INT >= 26 && ValueAnimator.areAnimatorsEnabled()) {
@@ -78,6 +128,15 @@ final class UiSlotMount implements AutoCloseable {
     }
 
     void restore() {
+        if (decorationAnimator != null) {
+            decorationAnimator.cancel();
+            decorationAnimator = null;
+        }
+        if (decoration != null) {
+            host.getOverlay().remove(decoration);
+            host.removeOnLayoutChangeListener(overlaySize);
+            decoration = null;
+        }
         try {
             if (replacement != null) {
                 replacement.animate().cancel();

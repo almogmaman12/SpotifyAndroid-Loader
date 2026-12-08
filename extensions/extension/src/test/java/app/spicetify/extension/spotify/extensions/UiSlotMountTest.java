@@ -86,6 +86,37 @@ public class UiSlotMountTest {
         mount.close();
     }
 
+    @Test public void styleKeepsStockContentAndDoesNotRequireTiming() throws Exception {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        FrameLayout host = new FrameLayout(activity);
+        TextView original = new TextView(activity);
+        original.setText("Stock content");
+        host.addView(original);
+        activity.setContentView(host);
+        host.layout(0, 0, 450, 240);
+        UiSlotContribution style = AddonPackage.parse("{\"id\":\"style-test\",\"name\":\"Style test\","
+                + "\"version\":1,\"api\":23,\"runtime\":\"javascript-v23\","
+                + "\"permissions\":[\"player.read\",\"ui.pages\",\"ui.slots\"],"
+                + "\"script\":\"void 0;\",\"uiSlots\":[{\"slot\":\"nowPlaying.lyrics\","
+                + "\"title\":\"Frame\",\"appearance\":\"focus\",\"mode\":\"style\",\"transitionMs\":0}]}").uiSlots.get(0);
+        UiSlotMount mount = new UiSlotMount(host, original);
+        assertTrue(style.styleOnly);
+        assertTrue(mount.restyle(style));
+        assertTrue(mount.hasDecoration());
+        assertEquals(1, host.getChildCount());
+        assertSame(original, host.getChildAt(0));
+        assertEquals(View.VISIBLE, original.getVisibility());
+        assertEquals("Stock content", original.getText().toString());
+        assertFalse(mount.render(style, "Must not enter synchronized path"));
+        assertFalse(mount.hasDecoration());
+        assertTrue(mount.restyle(style));
+        mount.close();
+        assertFalse(mount.hasDecoration());
+        assertFalse(mount.restyle(style));
+        assertEquals(View.VISIBLE, original.getVisibility());
+        assertSame(original, host.getChildAt(0));
+    }
+
     @Test public void incompatibleLayoutsAndStockVisibilityAreLeftUntouched() throws Exception {
         Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
         FrameLayout host = new FrameLayout(activity);
