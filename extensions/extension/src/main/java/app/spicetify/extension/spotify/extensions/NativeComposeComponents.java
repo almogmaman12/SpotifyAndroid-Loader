@@ -167,7 +167,7 @@ public final class NativeComposeComponents {
         boolean compose(Descriptor descriptor, Object composer, Object stockModifier) throws ReflectiveOperationException {
             if (!composerImpl.isInstance(composer) || !modifierType.isInstance(stockModifier)) return false;
             Slot slot = descriptor == INLINE ? inline : fullscreen;
-            // Read from the caller's restart scope before entering any alternative groups.
+            // Read from the original component's restart scope before entering any alternative groups.
             Mount mount = (Mount) get.invoke(slot.state);
             if (mount == null || Objects.equals(slot.suppression, mount.key)) {
                 if (slot.logged != null) {

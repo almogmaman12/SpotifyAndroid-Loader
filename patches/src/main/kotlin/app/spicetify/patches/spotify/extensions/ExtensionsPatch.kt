@@ -232,8 +232,9 @@ val extensionsPatch = bytecodePatch(
         observeLyricsUi("Lp/jft1;", "g", "#LyricsFullscreenTag", "observeFullscreenFrame", "fullscreen")
         observeLyricsUi("Lp/uet1;", "b", "#LyricsFullscreenContentTag", "observeFullscreenContent")
         // Hook only the same two ABI-verified composable entries in the stock version.
-        routeLyricsComponent("Lp/pdt1;", "a", "inline", 6, 9, 56)
-        routeLyricsComponent("Lp/jft1;", "g", "fullscreen", 9, 11, 41)
+        routeLyricsComponent("Lp/pdt1;", "a", "inline", 6, 9, 56, 14, 6, 7, "move-object/from16 v7, p6")
+        routeLyricsComponent("Lp/jft1;", "g", "fullscreen", 9, 11, 41, 6, 3, 4,
+            "move-object/from16 v10, p0\nmove-object/from16 v5, p8\nmove-object/from16 v8, p9")
 
         // Optional lyrics observation: only the verified state read in the lyrics renderer.
         // The renderer remains untouched if the exact instruction sequence is unavailable.
@@ -572,23 +573,45 @@ private fun BytecodePatchContext.observeLyricsUi(type: String, name: String, tag
     target.addInstructions(callIndex + 2, listOf(diagnostic, styling).filter { it.isNotEmpty() }.joinToString("\n"))
 }
 
+/** Keep both branches within Spotify's own restart scope and close it with its original continuation. */
 private fun BytecodePatchContext.routeLyricsComponent(type: String, name: String, adapter: String,
-    modifierIndex: Int, composerIndex: Int, registerCount: Int) {
+    modifierIndex: Int, composerIndex: Int, registerCount: Int, composerRegister: Int,
+    resultRegister: Int, modifierRegister: Int, continuationRegisters: String) {
     val original = classDefByOrNull(type)?.methods?.singleOrNull {
         it.name == name && it.returnType == "V" && com.android.tools.smali.dexlib2.AccessFlags.STATIC.isSet(it.accessFlags) &&
             it.parameterTypes.size == composerIndex + 2 && it.parameterTypes[modifierIndex] == "Lp/xzo0;" &&
             it.parameterTypes[composerIndex] == "Lp/nvk;" && it.parameterTypes.last() == "I"
     } ?: return
-    val implementation = original.implementation ?: return
-    val first = implementation.instructions.firstOrNull() ?: return
-    if (implementation.registerCount != registerCount || first.opcode != Opcode.MOVE_OBJECT_FROM16) return
     val method = mutableClassDefBy(type).methods.single { it.name == name && it.parameterTypes == original.parameterTypes }
-    method.addInstructionsWithLabels(0, """
-        move-object/from16 v0, p$composerIndex
-        move-object/from16 v1, p$modifierIndex
-        invoke-static {v0, v1}, Lapp/spicetify/extension/spotify/extensions/NativeComposeComponents;->$adapter(Ljava/lang/Object;Ljava/lang/Object;)Z
-        move-result v0
-        if-eqz v0, :stock
-        return-void
-    """.trimIndent(), ExternalLabel("stock", method.getInstruction<Instruction>(0)))
+    val implementation = method.implementation ?: return
+    val instructions = implementation.instructions.toList()
+    if (implementation.registerCount != registerCount || instructions.firstOrNull()?.opcode != Opcode.MOVE_OBJECT_FROM16) return
+
+    fun matches(ins: Instruction, target: String, parameters: List<String>, result: String): Boolean {
+        if (ins.opcode != Opcode.INVOKE_VIRTUAL || (ins as FiveRegisterInstruction).registerC != composerRegister)
+            return false
+        val call = (ins as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+        return call.definingClass == "Lp/sw50;" && call.name == target && call.returnType == result &&
+            call.parameterTypes == parameters
+    }
+
+    val begin = instructions.withIndex().singleOrNull { matches(it.value, "k0", listOf("I"), "Lp/sw50;") }?.index ?: return
+    val finish = instructions.withIndex().singleOrNull { matches(it.value, "v", emptyList(), "Lp/qd41;") }?.index ?: return
+    val stock = instructions.getOrNull(begin + 1) ?: return
+    val stockOpcode = if (adapter == "inline") Opcode.IGET_OBJECT else Opcode.AND_INT_LIT8
+    if (begin > 15 || finish <= begin + 1 || stock.opcode != stockOpcode ||
+        (stock as OneRegisterInstruction).registerA != resultRegister ||
+        instructions.getOrNull(finish + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) return
+
+    // A restart may enter this method directly rather than through its parent. Do not branch before k0
+    // or return early without running v() and installing the compiler-generated restart lambda.
+    method.addInstructionsWithLabels(begin + 1, """
+        move-object/from16 v$modifierRegister, p$modifierIndex
+        invoke-static {v$composerRegister, v$modifierRegister}, Lapp/spicetify/extension/spotify/extensions/NativeComposeComponents;->$adapter(Ljava/lang/Object;Ljava/lang/Object;)Z
+        move-result v$resultRegister
+        if-eqz v$resultRegister, :stock
+        $continuationRegisters
+        goto/16 :complete
+    """.trimIndent(), ExternalLabel("stock", method.getInstruction<Instruction>(begin + 1)),
+        ExternalLabel("complete", method.getInstruction<Instruction>(finish)))
 }
