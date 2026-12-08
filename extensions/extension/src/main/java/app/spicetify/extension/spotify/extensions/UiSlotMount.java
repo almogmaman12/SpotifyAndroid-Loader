@@ -69,7 +69,7 @@ final class UiSlotMount implements AutoCloseable {
 
     private void animate() {
         replacement.animate().cancel();
-        if (recipe.transitionMs > 0 && ValueAnimator.areAnimatorsEnabled()) {
+        if (recipe.transitionMs > 0 && android.os.Build.VERSION.SDK_INT >= 26 && ValueAnimator.areAnimatorsEnabled()) {
             replacement.setAlpha(.74f);
             replacement.animate().alpha(1f).setDuration(recipe.transitionMs).start();
         } else {
