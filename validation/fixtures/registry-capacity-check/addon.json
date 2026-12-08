@@ -1,0 +1,11 @@
+{
+  "api": 23,
+  "runtime": "javascript-v23",
+  "id": "registry-capacity-check",
+  "name": "Registry Capacity Check",
+  "version": 1,
+  "permissions": [
+    "player.read"
+  ],
+  "script": "void 0;"
+}
