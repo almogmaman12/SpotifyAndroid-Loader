@@ -62,6 +62,8 @@ An implementation commit, ABI inspection, mock test, CI build, and UI action ack
 
 - On the isolated standalone Android build of `d6e74f5`, the accessibility tree exposed distinct clickable labels for the official marketplace, a custom catalog and that catalog's saved copy. The custom button opened the pinned project test catalog and revealed the expected candidate. No add-on was installed. Eighteen standalone JVM tests passed, including a new label and callback regression. The isolated app was removed; patched Spotify and its existing development app were untouched. This is not a TalkBack or patched-Spotify pass on the new artifact.
 
+- [GitHub Check 47950549144](https://github.com/almogmaman12/SpotifyAndroid-Loader/actions/runs/47950549144) passed after CI prepared checksum-pinned Android 33 and 35 Robolectric dependencies; no tests were skipped to fix the dependency download failures. The `32f8973` patch artifact ZIP and MPP were verified. MPP SHA-256: `ca4854272ee9f9760c859bbdb0351182a47d569d7a2e62d5d2fb23850c516954`. In-place update preserved the original install, 14 installed add-ons and 13 active. In patched Spotify's Android accessibility tree, official, custom and saved-custom catalog actions were independently labeled. The saved-custom button opened its cached expected candidate without refresh, installation or changes to the source list. This was not a TalkBack session or an offline run; the device and release gates remain unchanged.
+
 ## Open milestone checks
 
 | Milestone | Concrete open scope | Evidence / test entry point |
