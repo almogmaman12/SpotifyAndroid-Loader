@@ -12,6 +12,31 @@ import org.json.JSONObject;
 public final class NativeUiSlots {
 
     private NativeUiSlots() {}
+    private static final String PROBE_TAG = "LoaderLyricsUi";
+    private static boolean inlineObserved, fullscreenFrameObserved, fullscreenContentObserved;
+
+    /** Process-local, bounded diagnostics. No track, lyric data or account fields. */
+    public static void observeInline() {
+        if (!inlineObserved && Looper.myLooper() == Looper.getMainLooper()) {
+            inlineObserved = true;
+            android.util.Log.d(PROBE_TAG, "inline Compose tag reached");
+        }
+    }
+
+    public static void observeFullscreenFrame() {
+        if (!fullscreenFrameObserved && Looper.myLooper() == Looper.getMainLooper()) {
+            fullscreenFrameObserved = true;
+            android.util.Log.d(PROBE_TAG, "fullscreen frame Compose tag reached");
+        }
+    }
+
+    public static void observeFullscreenContent() {
+        if (!fullscreenContentObserved && Looper.myLooper() == Looper.getMainLooper()) {
+            fullscreenContentObserved = true;
+            android.util.Log.d(PROBE_TAG, "fullscreen content Compose tag reached");
+        }
+    }
+
 
     /**
      * Starts a lease for an explicitly selected installed provider. No current Spotify layout is

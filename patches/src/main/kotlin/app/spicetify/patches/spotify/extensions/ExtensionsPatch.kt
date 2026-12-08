@@ -227,6 +227,11 @@ val extensionsPatch = bytecodePatch(
             throw PatchException("Spotify extensions ABI changed: $SHUFFLE_BUTTON. Use the verified Spotify 9.2.4.2644 APK.")
         }
 
+        // Observe the precise Compose tag application sites separately from lyric data access.
+        observeLyricsUi("Lp/pdt1;", "a", "#LyricsCardTag", "observeInline")
+        observeLyricsUi("Lp/jft1;", "g", "#LyricsFullscreenTag", "observeFullscreenFrame")
+        observeLyricsUi("Lp/uet1;", "b", "#LyricsFullscreenContentTag", "observeFullscreenContent")
+
         // Optional lyrics observation: only the verified state read in the lyrics renderer.
         // The renderer remains untouched if the exact instruction sequence is unavailable.
         val lyricsRenderer = classDefByOrNull("Lp/fcg0;")?.methods?.singleOrNull { it.name == "invoke" && it.parameterTypes == listOf("Ljava/lang/Object;", "Ljava/lang/Object;") }
@@ -526,4 +531,34 @@ internal fun isLyricsObservation(instructions: List<Instruction>): Boolean {
         (rendered as TwoRegisterInstruction).registerA == 0 && rendered.registerB == 8 &&
         isHookSite(instructions.getOrNull(1473), Opcode.IGET_OBJECT, "Lp/qyh;->a:Lp/akh0;") &&
         isHookSite(instructions.getOrNull(1474), Opcode.IGET_OBJECT, "Lp/akh0;->a:Ljava/util/List;")
+}
+
+/** Stock 9.2.4.2644: a unique typed tag invocation anchored to a constant in its own renderer. */
+private fun BytecodePatchContext.observeLyricsUi(type: String, name: String, tag: String, observer: String) {
+    val definition = classDefByOrNull(type)?.methods?.singleOrNull { it.name == name && it.returnType == "V" }
+        ?: return
+    val instructions = definition.implementation?.instructions?.toList() ?: return
+    val anchor = instructions.withIndex().singleOrNull { (_, instruction) ->
+        val ref = (instruction as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.StringReference
+        (instruction.opcode == Opcode.CONST_STRING || instruction.opcode == Opcode.CONST_STRING_JUMBO) &&
+            ref?.string == tag
+    } ?: return
+    val tagRegister = (anchor.value as OneRegisterInstruction).registerA
+    // For the card and outer frame only the known Modifier.Companion read lies between const and invoke.
+    val next = instructions.getOrNull(anchor.index + 1) ?: return
+    val callIndex = anchor.index + if (
+        next.opcode == Opcode.SGET_OBJECT &&
+        (next as OneRegisterInstruction).registerA != tagRegister
+    ) 2 else 1
+    val call = instructions.getOrNull(callIndex) ?: return
+    val reference = (call as? ReferenceInstruction)?.reference as? MethodReference ?: return
+    if (call.opcode != Opcode.INVOKE_STATIC || reference.definingClass != "Lp/a7b0;" || reference.name != "W" ||
+        reference.parameterTypes != listOf("Ljava/lang/String;", "Lp/xzo0;") || reference.returnType != "Lp/xzo0;" ||
+        (call as FiveRegisterInstruction).registerC != tagRegister ||
+        instructions.getOrNull(callIndex + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) return
+    val target = mutableClassDefBy(type).methods.single { it.name == name && it.parameterTypes == definition.parameterTypes &&
+        it.returnType == definition.returnType }
+    // After move-result so execution reaching this point proves that the tagged modifier was built.
+    target.addInstructions(callIndex + 2,
+        "invoke-static {}, Lapp/spicetify/extension/spotify/extensions/NativeUiSlots;->$observer()V")
 }
