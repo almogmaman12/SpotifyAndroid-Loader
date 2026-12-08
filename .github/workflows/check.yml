@@ -31,6 +31,8 @@ jobs:
         run: |
           npm install --no-save --ignore-scripts --no-audit --no-fund typescript@5.9.3
           node sdk/typecheck-targets.mjs ./node_modules/.bin/tsc
+      - name: Prepare pinned Android test runtimes
+        run: python3 scripts/prepare-robolectric.py
       - name: Test and build
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
