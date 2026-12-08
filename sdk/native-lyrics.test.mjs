@@ -5,7 +5,11 @@ import {runInNewContext} from "node:vm";
 import {validate} from "./validate-addon.mjs";
 import {mockProgram} from "./mock-program.mjs";
 import {manifestTypes,targetTypes} from "./target-types.mjs";
-const p=validate(readFileSync("examples/native-lyrics/addon.json","utf8"));
+const manifest=readFileSync("examples/native-lyrics/addon.json","utf8");
+const p=validate(manifest);
+test("native lyrics standalone fixture matches the packaged timing-only script",()=>{
+    assert.equal(readFileSync("examples/native-lyrics/index.js","utf8").replace(/\r\n/g,"\n"),JSON.parse(manifest).script);
+});
 const e={uri:"spotify:track:0000000000000000000001",event:"pageAction",trackChanged:false,actionKey:"inspect",lyricsLine:{source:"spotifyRenderedLyrics",startMs:1000,nextStartMs:3000,positionMs:2000,text:"Synthetic sample line"}};
 const run=(pkg,event,storage={})=>JSON.parse(runInNewContext(mockProgram(pkg,event,storage),{}, {timeout:1000}));
 test("lyrics line is explicit, scoped and synthetic in the mock",()=>{

@@ -12,5 +12,12 @@ public class NativeLyricsTest{
         assertEquals(-1,NativeLyrics.currentIndex(new long[]{10,5},100));
         assertEquals(-1,NativeLyrics.currentIndex(new long[]{-1,4},100));
         assertEquals(-1,NativeLyrics.currentIndex(new long[257],100));
+        assertEquals(-1,NativeLyrics.currentIndex(null,100));
+        assertEquals(-1,NativeLyrics.currentIndex(new long[0],100));
+        assertEquals(-1,NativeLyrics.currentIndex(starts,-1));
+        assertEquals(-1,NativeLyrics.currentIndex(starts,1000000000L));
+        assertEquals(-1,NativeLyrics.currentIndex(new long[]{0,1000000000L},0));
+        assertEquals(0,NativeLyrics.currentIndex(new long[]{0},0));
+        assertEquals(255,NativeLyrics.currentIndex(java.util.stream.LongStream.range(0,256).toArray(),999999999L));
     }
 }

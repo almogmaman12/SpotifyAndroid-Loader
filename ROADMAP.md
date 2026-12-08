@@ -2,7 +2,8 @@
 
 This is the project's living roadmap. All development is on `main`; use small, reviewable commits and the existing Morphe remote source. No paid hosting is required for the core platform. Version numbers below are milestones, not delivery dates. A checked implementation item is not a substitute for automated checks and on-device validation.
 
-**Last reviewed:** 2026-12-07  
+**Last reviewed:** 2026-12-08
+
 **Published and device-tested baseline:** Loader 0.8 / bundle 1.8.0 (first API 5 preview).  
 **Current work:** source and local CI test builds are bundle 1.9.16 / API 22; the published beta is 1.9.15. The earlier 1.8.0 preview has the reported device-tested baseline. Newer targeted emulator checks are recorded in the [roadmap evidence ledger](validation/ROADMAP-EVIDENCE.md); they are not an exact-release stable validation report.
 **Release gates:** [Check workflow](../../actions/workflows/check.yml) · [Publish preview](../../actions/workflows/release.yml) · [Releases](../../releases).
@@ -16,6 +17,19 @@ This is the project's living roadmap. All development is on `main`; use small, r
 - Use GitHub and local storage by default. Any optional external service must have a documented purpose, privacy boundary and free/local alternative where feasible.
 - Test fixtures stay available for regression testing but are not listed as production add-ons. Publish only real, reviewed packages.
 - A milestone is complete only after its required tests pass and the released build is validated on a real device. Record evidence in this file or linked tests/issues. Do not mark untested capabilities as working.
+
+## Active work order
+
+Use the [evidence ledger](validation/ROADMAP-EVIDENCE.md) and [device matrix](validation/DEVICE-MATRIX.md) for actual results. Older milestone notes describe individual implementation slices, not the current runtime verdict.
+
+| Priority | Unfinished work | What would count as evidence |
+| --- | --- | --- |
+| P0 | **Synchronized lyrics:** identify a typed, already-rendered native path that proves matching playback identity, uncapped availability and line timing. The tested Tome screen has not produced that evidence. | Compare a legitimate synchronized line, then verify seek, pause, track change, expiry and restricted/unsupported cases without retaining words. |
+| P0 | **Protected release validation:** exercise restore, migration, offline catalog and first-time setup on an expendable installation. | Record distinct Android/WebView environments and the immutable candidate artifact, separating Spotify runtime from isolated shared-code QA. Keep existing Spotify data untouched and stable unpublished. |
+| P1 | **Manager and contributed UI:** simplify large libraries and cover TalkBack/focus, text scaling, theme contrast, narrow and wide layouts, and actions disappearing on disable/revoke. | Verify Installed, Browse and Settings and the scoped native action fallbacks on a clean test profile. |
+| P1 | **Playback, queues and playlists:** cover local volume, play-context, duplicate occurrence handling, queue conflicts, absent/remote playback, large offsets and events. | Exercise accepted and refused operations on fixtures and compare actual before/after state on the target. |
+| P1 | **Reliability and performance:** exercise recovery across versions, quotas, cancellation and permission changes; measure startup latency, responsiveness and dropped events under repeatable fixture load. | Record reproducible baselines and negative results without private state or raw logs. |
+| P2 | **Developer tools, marketplace and release operations:** verify preview invalidation, media/history and support flows; finish SDK/event docs, API compatibility and production catalog review. | Use test catalogs and read-only preview sessions; keep test fixtures out of production and do not infer release readiness from CI alone. |
 
 ## Progress so far
 
@@ -67,7 +81,7 @@ This is the project's living roadmap. All development is on `main`; use small, r
 - [ ] Actual queue including shuffle order; add/remove/reorder upcoming tracks with explicit scopes and conflict handling. **In progress:** API 8 bounded session-published queue, not guaranteed actual shuffle order; mutation pending.
 - [ ] Create, edit and manage playlists; read/write scopes separate, validated identifiers, user confirmation for destructive operations.
 - [ ] Library API for saved songs, albums and artists with pagination and bounded results. **In progress:** bounded saved-playlist/album snapshot implemented; library snapshot verified on device; API 6 adds bounded artist/library paging and playable Liked Songs, pending device validation; full pagination remains outstanding.
-- [ ] Synchronized lyrics where available, with timestamps, availability reporting and applicable access rights; no fabricated lyrics or access bypass. **Blocker:** target APK not available in current workspace; read-only [native ABI inventory helper](docs/native-api-research.md) added for evidence gathering.
+- [ ] Synchronized lyrics where available, with timestamps, availability reporting and applicable access rights; no fabricated lyrics or access bypass. **Blocker on Spotify 9.2.4.2644:** the tested Tome lyrics screen opened without a positively identified, eligible timed-renderer observation. Timing and refusal tests do not establish native data availability. See [native ABI evidence](docs/native-api-research.md).
 
 ### Events and lifecycle
 - [x] Track-change and context-change events implemented.

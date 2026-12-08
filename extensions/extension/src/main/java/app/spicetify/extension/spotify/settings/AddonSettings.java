@@ -43,9 +43,59 @@ final class AddonSettings {
         if(!store.recoveryNotice().isEmpty()){AddonUi.infoRow(overview,"Recovery notice",store.recoveryNotice());AddonUi.actionRow(overview,"Dismiss notice","Keep current safety settings",v->{store.clearRecoveryNotice();build(screen,content);});}
         showPinnedPages(screen,content,store);
         AddonUi.label(content,"Library");
-        if(entries.isEmpty())AddonUi.empty(content,"Start with a clean library","Your installed add-ons will appear here. Browse the marketplace or install a package from GitHub.");
+        if(entries.isEmpty()){
+            AddonUi.empty(content,"No add-ons installed","Browse the marketplace or install from GitHub.");
+            return;
+        }
+        installedLibrary(screen,content,store,entries);
+    }
+
+    // Kept on this dialog's content view, not in preferences or a static cache.
+    private static final class InstalledSearch {
+        String query="";
+    }
+
+    private static String installedTerms(String value){
+        return java.text.Normalizer.normalize(value,java.text.Normalizer.Form.NFKD)
+            .replaceAll("\\p{M}+","").toLowerCase(java.util.Locale.ROOT);
+    }
+
+    private static void installedLibrary(SpicetifySettingsScreen screen,LinearLayout content,AddonStore store,
+                                         java.util.List<AddonStore.Entry> entries){
+        InstalledSearch state;
+        if(content.getTag() instanceof InstalledSearch)state=(InstalledSearch)content.getTag();
+        else{state=new InstalledSearch();content.setTag(state);}
+
+        LinearLayout tools=AddonUi.card(content);
+        LinearLayout queryRow=AddonUi.line(screen);
+        tools.addView(queryRow,new LinearLayout.LayoutParams(-1,-2));
+        EditText query=new EditText(screen);
+        query.setSingleLine(true);
+        query.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        query.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        query.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(120)});
+        query.setHint("Search installed add-ons");
+        SpotifyStyle.style(query);
+        query.setText(state.query);
+        query.setSelection(query.length());
+        queryRow.addView(query,new LinearLayout.LayoutParams(0,-2,1));
+        Button clear=AddonUi.button(screen,"Clear",false,v->query.setText(""));
+        clear.setContentDescription("Clear installed search");
+        LinearLayout.LayoutParams clearParams=new LinearLayout.LayoutParams(-2,AddonUi.dp(screen,48));
+        clearParams.setMarginStart(AddonUi.dp(screen,8));
+        queryRow.addView(clear,clearParams);
+        android.widget.TextView result=AddonUi.body(screen,"");
+        result.setPadding(0,AddonUi.dp(screen,8),0,0);
+        result.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        tools.addView(result);
+        LinearLayout cards=SpotifyStyle.column(screen);
+        content.addView(cards,new LinearLayout.LayoutParams(-1,-2));
+        java.util.List<LinearLayout> rows=new java.util.ArrayList<>();
+        java.util.List<String> terms=new java.util.ArrayList<>();
         for(AddonStore.Entry entry:entries){
-            LinearLayout card=AddonUi.card(content);
+            LinearLayout card=AddonUi.card(cards);
+            rows.add(card);
+            terms.add(installedTerms(entry.addon.name+" "+entry.addon.id+" "+AddonSource.publisher(entry.source)));
             AddonUi.toggleRow(card,entry.addon.name,"v"+entry.addon.version+" • "+AddonSource.publisher(entry.source)
                     +(entry.error.isEmpty()?"":"\n"+entry.error),entry.enabled,(button,on)->
                     toggleAddon(screen,store,entry,on,()->build(screen,content),()->workspace(screen,content,store,entry)));
@@ -56,6 +106,31 @@ final class AddonSettings {
             boolean hasControls=!entry.addon.pages.isEmpty()||!entry.addon.settings.isEmpty();
             AddonUi.primary(card,hasControls?"Open controls":"Manage add-on",v->workspace(screen,content,store,entry));
         }
+        LinearLayout empty=AddonUi.card(content);
+        AddonUi.infoRow(empty,"No matching add-ons","Search by add-on name, ID, or GitHub repository.");
+        Runnable filter=()->{
+            String[] words=installedTerms(state.query).trim().split("\\s+");
+            int shown=0;
+            for(int i=0;i<rows.size();i++){
+                boolean match=true;
+                for(String word:words)if(!terms.get(i).contains(word)){match=false;break;}
+                rows.get(i).setVisibility(match?View.VISIBLE:View.GONE);
+                if(match)shown++;
+            }
+            result.setText("Showing "+shown+" of "+rows.size());
+            empty.setVisibility(shown==0?View.VISIBLE:View.GONE);
+            clear.setVisibility(state.query.isEmpty()?View.GONE:View.VISIBLE);
+        };
+        query.addTextChangedListener(new android.text.TextWatcher(){
+            @Override public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            @Override public void onTextChanged(CharSequence s,int start,int before,int count){
+                state.query=s.toString();filter.run();
+            }
+            @Override public void afterTextChanged(android.text.Editable value){}
+        });
+        content.setFocusableInTouchMode(true);
+        content.requestFocus();
+        filter.run();
     }
 
     private static void toggleAddon(SpicetifySettingsScreen screen,AddonStore store,AddonStore.Entry entry,boolean on,Runnable render,Runnable blocked){

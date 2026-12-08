@@ -70,6 +70,7 @@ public final class NativeLyrics {
             int index=currentIndex(starts,position);if(index<0)return rejectSample("No safe line for current position");
             Object words=get(lines.get(index),"p.vjh0","b");
             if(!(words instanceof String)||((String)words).length()>240||((String)words).matches("(?s).*\\p{C}.*"))return rejectSample("Current line text unsupported");
+            if(!ActivityTracker.foreground()||!InstalledPatches.extensions())return rejectSample("Outside eligible foreground");
             if(observed!=o||!o.identity.matches(PlayerBridge.lastState())||SystemClock.elapsedRealtime()-o.at>MAX_AGE)return rejectSample("Observation changed or expired");
             JSONObject result=new JSONObject().put("source","spotifyRenderedLyrics").put("startMs",starts[index])
                 .put("nextStartMs",index+1<starts.length?starts[index+1]:JSONObject.NULL).put("positionMs",position).put("text",words);
