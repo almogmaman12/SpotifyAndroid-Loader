@@ -25,3 +25,7 @@ Compact inline: three nearby lines, active line emphasis, gradient from album pa
 3. Bounded custom rendering model or host-owned renderer adapter with state, word-level fills, virtualized scroll and reduced motion. Native fullscreen navigation and confirmed seek stay host-owned. No arbitrary native access.
 4. Explicit separately reviewed provider capability for track-scoped metadata requests with per-source permissions, limits, consent and attribution. Existing network.get is static JSON and cannot implement this pipeline. Do not import auth or API secrets or sidestep the host restrictions.
 5. Test two actual Spotify slots on MSI, switch tracks, seek, pause, rotate, scroll, disable, conflict and force renderer failure; test phone/tablet and actual live source timing. Stable/public catalog inclusion only after evidence on exact artifact.
+
+## Local visual playground
+
+From the repository root, run `python -m http.server 8000 --bind 127.0.0.1`, then open `http://127.0.0.1:8000/addon-dev/spicy-fusion/preview.html`. It uses the ported engine, original synthetic text, an explicit preview-only playback clock, and optionally a user-selected local LRC. No network service is contacted by the playground. It supports compact/fullscreen layout, word motion, line highlighting, seek, pause, offset, themes, reduced motion and manual-scroll follow. This is not a Spotify screenshot or live integration pass. The SDK test glob now runs the port regression tests and validates the engineering probe against the current manifest validator.
