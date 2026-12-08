@@ -27,15 +27,16 @@ public final class NativeComposeComponents {
     static void install(Context context) { application = context.getApplicationContext(); }
 
     /** True means a real native replacement was composed; the bytecode entry skips its stock body. */
-    public static boolean inline(Object composer, Object stockModifier) { return compose(INLINE, composer, stockModifier); }
-    public static boolean fullscreen(Object composer, Object stockModifier) { return compose(FULLSCREEN, composer, stockModifier); }
+    public static boolean inline(Object composer, Object stockModifier) { return compose(INLINE, composer, stockModifier, false); }
+    public static boolean fullscreen(Object composer, Object stockModifier) { return compose(FULLSCREEN, composer, stockModifier, false); }
+    public static void inlineInsert(Object composer, Object modifier) { compose(INLINE, composer, modifier, true); }
 
-    private static boolean compose(Descriptor descriptor, Object composer, Object modifier) {
+    private static boolean compose(Descriptor descriptor, Object composer, Object modifier, boolean insert) {
         if (incompatible || application == null || composer == null || modifier == null
                 || Looper.myLooper() != Looper.getMainLooper()) return false;
         try {
             if (adapter == null) adapter = new Adapter(composer.getClass().getClassLoader(), application);
-            return adapter.compose(descriptor, composer, modifier);
+            return adapter.compose(descriptor, composer, modifier, insert);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
             incompatible = true;
             if (adapter != null) adapter.store.stopWatchingUiEligibility();
@@ -62,7 +63,9 @@ public final class NativeComposeComponents {
             UiSlotContribution.Layout l = recipe.layout;
             key = recipe.mode + "\0" + recipe.title + "\0" + recipe.appearance + "\0" + recipe.transitionMs
                     + "\0" + l.direction + "\0" + l.font + "\0" + l.foreground + "\0" + l.background
-                    + "\0" + l.body + "\0" + l.titleSp;
+                    + "\0" + l.body + "\0" + l.titleSp + "\0" + l.animation
+                    + (l.control == null ? "" : "\0" + l.control.label + "\0" + l.control.activeLabel
+                        + "\0" + l.control.activeBody + "\0" + l.control.gesture);
         }
     }
 
@@ -164,25 +167,26 @@ public final class NativeComposeComponents {
             });
         }
 
-        boolean compose(Descriptor descriptor, Object composer, Object stockModifier) throws ReflectiveOperationException {
+        boolean compose(Descriptor descriptor, Object composer, Object stockModifier, boolean insert) throws ReflectiveOperationException {
             if (!composerImpl.isInstance(composer) || !modifierType.isInstance(stockModifier)) return false;
             Slot slot = descriptor == INLINE ? inline : fullscreen;
             // Read from the original component's restart scope before entering any alternative groups.
             Mount mount = (Mount) get.invoke(slot.state);
-            if (mount == null || Objects.equals(slot.suppression, mount.key)) {
-                if (slot.logged != null) {
+            boolean unavailable = mount == null || Objects.equals(slot.suppression, mount.key);
+            if (unavailable || (mount.recipe.mode == UiSlotContribution.Mode.INSERT) != insert) {
+                if (unavailable && slot.logged != null) {
                     Log.d(TAG, descriptor.large ? "fullscreen stock restored" : "inline stock restored");
                     slot.logged = null;
                 }
                 // Identical group on the stock branch, so toggling can add/remove the same native child.
-                begin.invoke(composer, descriptor.group);
+                begin.invoke(composer, insert ? descriptor.group + 2 : descriptor.group);
                 end.invoke(composer);
                 return false;
             }
-            boolean replace = mount.recipe.mode == UiSlotContribution.Mode.REPLACE;
+            boolean replace = !insert;
             if (mount.factory == null) mount.factory = factory(slot, mount);
             Object fill = (descriptor.large && replace ? fillSize : fillWidth).invoke(null, stockModifier);
-            begin.invoke(composer, descriptor.group);
+            begin.invoke(composer, insert ? descriptor.group + 2 : descriptor.group);
             try {
                 begin.invoke(composer, mount.key.hashCode());
                 try {

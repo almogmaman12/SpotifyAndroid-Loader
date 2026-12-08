@@ -34,11 +34,13 @@ public final class UiSlotContribution {
     }
 
     public static final class Layout {
-        public final String direction, font, foreground, background, body;
+        public final String direction, font, foreground, background, body, animation;
         public final int titleSp;
+        public final Control control;
 
         private Layout(JSONObject row) throws JSONException {
-            if (row.length() != 6) throw new JSONException("Invalid host layout fields");
+            int expected = 6 + (row.has("animation") ? 1 : 0) + (row.has("control") ? 1 : 0);
+            if (row.length() != expected) throw new JSONException("Invalid host layout fields");
             direction = option(row, "direction", new HashSet<>(java.util.Arrays.asList("stack", "row")));
             font = option(row, "font", new HashSet<>(java.util.Arrays.asList("sans", "serif", "mono")));
             foreground = color(row, "foreground");
@@ -48,6 +50,10 @@ public final class UiSlotContribution {
             if (!(size instanceof Integer) || (Integer) size < 14 || (Integer) size > 32)
                 throw new JSONException("Invalid host layout title size");
             titleSp = (Integer) size;
+            animation = row.has("animation")
+                    ? option(row, "animation", new HashSet<>(java.util.Arrays.asList("none", "fade", "rise")))
+                    : "rise";
+            control = row.has("control") ? new Control(row.getJSONObject("control")) : null;
         }
 
         private static String option(JSONObject row, String key, Set<String> options) throws JSONException {
@@ -61,6 +67,18 @@ public final class UiSlotContribution {
             if (!(value instanceof String) || !((String) value).matches("#[0-9A-Fa-f]{6}"))
                 throw new JSONException("Expected an opaque #RRGGBB layout color");
             return (String) value;
+        }
+    }
+
+    public static final class Control {
+        public final String label, activeLabel, activeBody, gesture;
+
+        private Control(JSONObject row) throws JSONException {
+            if (row.length() != 4) throw new JSONException("Invalid host layout control fields");
+            label = checkedText(row.get("label"), 32);
+            activeLabel = checkedText(row.get("activeLabel"), 32);
+            activeBody = checkedText(row.get("activeBody"), 120);
+            gesture = Layout.option(row, "gesture", new HashSet<>(java.util.Arrays.asList("tap", "longPress")));
         }
     }
 

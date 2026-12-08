@@ -29,7 +29,7 @@ Validate on the exact Spotify and patch versions using legitimate on-screen lyri
 
 ## Insertion and component replacement
 
-Style preserves the stock component. Insert composes an additional host-owned Android view and continues down the stock rendering path. Replace composes the host view instead of invoking the stock component at its typed Compose entry. Both use a bounded layout object with direction (row or stack), font (sans, serif or mono), opaque foreground and background colors, bounded title size and body text, plus the existing transition limit. Low-contrast foregrounds are corrected by the host and rows stack at large font scales. These are layouts, not add-on code widgets and not a way to read lyrics. The example replacements deliberately offer the original view instead of showing fabricated lyrics or timing. The loader can register additional typed adapters for more slots; it does not use resource-name guesses or allow add-ons to target arbitrary components.
+Style preserves the stock component. Insert needs a verified additive layout boundary. The next small-card candidate inserts inside the stock vertical layout; fullscreen insertion stays inactive until a non-overlapping boundary is verified. Replace composes the host view instead of invoking the stock component at its typed Compose entry. Both use a bounded layout object with direction (row or stack), font (sans, serif or mono), opaque foreground and background colors, bounded title size and body text, plus the existing transition limit. Low-contrast foregrounds are corrected by the host and rows stack at large font scales. These are layouts, not add-on code widgets and not a way to read lyrics. The example replacements deliberately offer the original view instead of showing fabricated lyrics or timing. The loader can register additional typed adapters for more slots; it does not use resource-name guesses or allow add-ons to target arbitrary components.
 
 Selection is resolved independently per slot. Competing enabled claims of any mode fall back to stock in that slot only. Disabling/revoking, Safe Mode, and mount failures route back to stock without another patch. “Show Spotify’s original” suppresses only the current recipe for that slot until its eligibility changes. The layout capability does not query player state or timed lyrics. The two replacements passed on Spotify 9.2.4.2644 with engineering build b7e1702; insertion and forced renderer-failure recovery still need separate signed-in verification.
 
@@ -38,3 +38,30 @@ Selection is resolved independently per slot. Competing enabled claims of any mo
 Install the reviewed [Lyrics Studio example](../examples/lyrics-studio/addon.json) through Add-on Manager, then enable it with other slot add-ons disabled. Open Now Playing to see the green replacement. To reach fullscreen, choose **Show Spotify's original** on the small card and open Spotify's restored card. The purple fullscreen replacement should appear in the existing Spotify screen; its own **Show Spotify's original** restores just that surface. Disable Lyrics Studio in Installed to return both slots to Spotify. The host keeps control of layout placement and navigation. The example does not supply lyrics or timestamps.
 
 [Lyrics Note](../examples/lyrics-note/addon.json) is the separate insertion example. Run the native stock/replacement comparison on each host version rather than inferring compatibility from manifest validation alone.
+
+### Optional motion and mount-local values
+
+`layout.animation` accepts `none`, `fade`, or `rise` (the original default). The existing duration and reduced-motion rules still apply. An optional `layout.control` has exactly four keys:
+
+```json
+{
+  "label": "Show tip",
+  "activeLabel": "Hide tip",
+  "activeBody": "Use Spotify's own lyrics view for synchronized lines.",
+  "gesture": "tap"
+}
+```
+
+Use `tap` or `longPress` (native accessible long-click action). The control toggles its own label and the layout body; that value resets with a new mount and does not read data, run an add-on script, send requests, or issue playback commands. Keep labels to 32 and body text to 120 UTF-16 code units. Older layouts retain their behavior. These new options need exact in-app validation before being treated as reliable on Spotify.
+
+### Additional host slots under investigation
+
+| Area | Current finding | Next proof |
+| --- | --- | --- |
+| Track and playlist menus | Existing typed providers can append native rows. | Separate action/target types; prove live disable, stale callback rejection and no duplicate rows. |
+| Now Playing controls | Typed horizontal-control marker found in another Compose layout family. | Observe the marker inside the foreground player first; test each orientation and retain stock gestures. |
+| Mini player | Typed fragment has known creation and teardown methods. | Prove the visible layout has an independently owned, accessible insertion region that does not overlay playback controls. |
+| Home cards | Known shortcut provider only. | Verify the live shortcut host before expanding scope. |
+| Album artwork and navigation bar | No verified mount point. | Leave stock; require exact lifecycle, accessibility and restoration evidence. |
+
+These names are research areas, not accepted slot IDs. Only the two documented lyrics slot IDs are supported. Prefer additive native rows before touching stock playback or navigation controls.

@@ -235,6 +235,7 @@ val extensionsPatch = bytecodePatch(
         // Replace only the verified content region; keep Spotify's shell, playback controls and navigation.
         routeLyricsComponent("Lp/pdt1;", "a", "inline", 6, 9, 56, 14, 14, 6, 7, "move-object/from16 v7, p6")
         routeLyricsComponent("Lp/uet1;", "b", "fullscreen", 3, 6, 35, 0, 10, 5, 9, "move-object v10, v0")
+        attachInlineLyricsInsertion()
 
         // Optional lyrics observation: only the verified state read in the lyrics renderer.
         // The renderer remains untouched if the exact instruction sequence is unavailable.
@@ -613,4 +614,43 @@ private fun BytecodePatchContext.routeLyricsComponent(type: String, name: String
         goto/16 :complete
     """.trimIndent(), ExternalLabel("stock", method.getInstruction<Instruction>(begin + 1)),
         ExternalLabel("complete", method.getInstruction<Instruction>(finish)))
+}
+
+
+/** Insert as a child of the stock vertical card layout, not as an overlapping sibling of the card. */
+private fun BytecodePatchContext.attachInlineLyricsInsertion() {
+    val type = "Lp/pdt1;"
+    val source = classDefByOrNull(type)?.methods?.singleOrNull {
+        it.name == "a" && it.returnType == "V" && it.parameterTypes.size == 11 && it.parameterTypes[9] == "Lp/nvk;"
+    } ?: return
+    val target = mutableClassDefBy(type).methods.singleOrNull { it.name == "a" && it.parameterTypes == source.parameterTypes }
+        ?: return
+    val implementation = target.implementation ?: return
+    if (implementation.registerCount != 56) return
+    val ins = implementation.instructions.toList()
+    val site = ins.indices.singleOrNull { i ->
+        if (i < 2 || i + 2 >= ins.size) false else {
+            val modifierUpdater = (ins[i - 1] as? ReferenceInstruction)?.reference
+            val nodeStart = (ins[i - 2] as? ReferenceInstruction)?.reference
+            val setModifier = ins[i] as? FiveRegisterInstruction
+            val remembered = (ins[i + 1] as? ReferenceInstruction)?.reference
+            nodeStart?.toString() == "Lp/j0g0;->w(Lp/nvk;)V" &&
+                modifierUpdater?.toString() == "Lp/hvl0;->W0:Lp/jgk;" &&
+                setModifier != null && setModifier.opcode == Opcode.INVOKE_STATIC &&
+                (ins[i] as? ReferenceInstruction)?.reference?.toString() ==
+                    "Lp/j0g0;->y(Ljava/lang/Object;Lp/nvk;Lp/sn50;)V" &&
+                setModifier.registerC == 2 && setModifier.registerD == 14 && setModifier.registerE == 11 &&
+                remembered?.toString() == "Lp/sw50;->T()Ljava/lang/Object;" &&
+                ins[i + 2].opcode == Opcode.MOVE_RESULT_OBJECT
+        }
+    } ?: return
+    val hasColumnFactory = ins.subList(maxOf(0, site - 48), site).any {
+        (it as? ReferenceInstruction)?.reference?.toString() == "Lp/a1i;->a(Lp/fa6;Lp/sr3;Lp/nvk;I)Lp/d1i;"
+    }
+    if (!hasColumnFactory) return
+    // v2 held the now-installed modifier and is overwritten by the stock T() move-result.
+    target.addInstructions(site + 1, """
+        sget-object v2, Lp/uzo0;->a:Lp/uzo0;
+        invoke-static {v14, v2}, Lapp/spicetify/extension/spotify/extensions/NativeComposeComponents;->inlineInsert(Ljava/lang/Object;Ljava/lang/Object;)V
+    """.trimIndent())
 }

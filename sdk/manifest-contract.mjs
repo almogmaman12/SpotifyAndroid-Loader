@@ -7,6 +7,10 @@ export function hasReadOnlyLyrics(permissions){
         &&!permissions.some(scope=>lyricsForbidden.includes(scope));
 }
 
+function textWithin(value,max){
+    return typeof value==="string"&&!!value.trim()&&value.length<=max&&!/\p{C}/u.test(value);
+}
+
 export function validateUiSlots(p){
     const declared=Object.hasOwn(p,"uiSlots"), permitted=p.permissions.includes("ui.slots");
     if(declared!==permitted||permitted&&p.api<23)throw Error("Host UI slots require API 23 and ui.slots");
@@ -30,12 +34,21 @@ export function validateUiSlots(p){
         if(item.mode==="insert"||item.mode==="replace"){
             keys.push("layout");
             const l=item.layout, fields=["direction","font","foreground","background","body","titleSp"];
-            if(!l||typeof l!=="object"||Array.isArray(l)||Object.keys(l).length!==fields.length||
+            if(!l||typeof l!=="object"||Array.isArray(l)||
+               !Object.keys(l).every(k=>fields.includes(k)||k==="animation"||k==="control")||
                !fields.every(k=>Object.hasOwn(l,k))||
                !["stack","row"].includes(l.direction)||!["sans","serif","mono"].includes(l.font)||
                ![l.foreground,l.background].every(c=>typeof c==="string"&&/^#[0-9A-Fa-f]{6}$/.test(c))||
-               typeof l.body!=="string"||!l.body.trim()||l.body.length>120||/\p{C}/u.test(l.body)||
-               !Number.isInteger(l.titleSp)||l.titleSp<14||l.titleSp>32)throw Error("Invalid host UI layout");
+               !textWithin(l.body,120)||!Number.isInteger(l.titleSp)||l.titleSp<14||l.titleSp>32||
+               (Object.hasOwn(l,"animation")&&!["none","fade","rise"].includes(l.animation)))
+                throw Error("Invalid host UI layout");
+            if(Object.hasOwn(l,"control")){
+                const c=l.control, names=["label","activeLabel","activeBody","gesture"];
+                if(!c||typeof c!=="object"||Array.isArray(c)||Object.keys(c).length!==names.length||
+                   !names.every(k=>Object.hasOwn(c,k))||!textWithin(c.label,32)||!textWithin(c.activeLabel,32)||
+                   !textWithin(c.activeBody,120)||!["tap","longPress"].includes(c.gesture))
+                    throw Error("Invalid host UI layout control");
+            }
         }
         if(Object.keys(item).length!==keys.length||!keys.every(key=>Object.hasOwn(item,key))||
            typeof item.title!=="string"||!item.title.trim()||item.title.length>60||/\p{C}/u.test(item.title)||

@@ -74,4 +74,58 @@ public class UiSlotContributionTest {
             reject(addon().put("uiSlots",new JSONArray().put(entry().put("transitionMs",ms))));
         JSONObject network = addon(); network.getJSONArray("permissions").put("network.get"); reject(network);
     }
+
+    private JSONObject layout() throws JSONException {
+        return new JSONObject().put("direction", "row").put("font", "sans")
+                .put("foreground", "#ffffff").put("background", "#123456")
+                .put("body", "Details hidden").put("titleSp", 19);
+    }
+
+    private JSONObject control() throws JSONException {
+        return new JSONObject().put("label", "Show").put("activeLabel", "Hide")
+                .put("activeBody", "Details shown").put("gesture", "tap");
+    }
+
+    private JSONObject withLayout(JSONObject layout, String mode) throws JSONException {
+        return addon().put("permissions", new JSONArray().put("player.read").put("ui.pages").put("ui.slots"))
+                .put("uiSlots", new JSONArray().put(entry().put("mode", mode).put("layout", layout)));
+    }
+
+    @Test public void allowsBoundedPresentationOnlyLayoutOptionsAndDefaults() throws Exception {
+        UiSlotContribution.Layout legacy = AddonPackage.parse(withLayout(layout(), "replace").toString())
+                .uiSlots.get(0).layout;
+        assertEquals("rise", legacy.animation);
+        assertNull(legacy.control);
+        for (String mode : new String[]{"insert", "replace"}) {
+            for (String animation : new String[]{"none", "fade", "rise"}) {
+                for (String gesture : new String[]{"tap", "longPress"}) {
+                    UiSlotContribution.Layout current = AddonPackage.parse(withLayout(
+                            layout().put("animation", animation).put("control", control().put("gesture", gesture)),
+                            mode).toString()).uiSlots.get(0).layout;
+                    assertEquals(animation, current.animation);
+                    assertEquals("Show", current.control.label);
+                    assertEquals("Hide", current.control.activeLabel);
+                    assertEquals("Details shown", current.control.activeBody);
+                    assertEquals(gesture, current.control.gesture);
+                }
+            }
+        }
+    }
+
+    @Test public void requiresValidExactLocalControlShape() throws Exception {
+        for (Object invalid : new Object[]{"spring", 1, JSONObject.NULL})
+            reject(withLayout(layout().put("animation", invalid), "replace"));
+        JSONObject missing = control();
+        missing.remove("activeBody");
+        for (Object invalid : new Object[]{JSONObject.NULL, new JSONArray(), missing, control().put("script", "void 0;"),
+                control().put("gesture", "swipe"), control().put("label", "a".repeat(33)),
+                control().put("activeLabel", "\u00A0"), control().put("activeLabel", "\u202Ehidden"),
+                control().put("activeBody", "a".repeat(121))}) {
+            reject(withLayout(layout().put("control", invalid), "replace"));
+        }
+        JSONObject noBody = layout();
+        noBody.remove("body");
+        reject(withLayout(noBody.put("animation", "fade"), "replace"));
+        reject(withLayout(layout().put("control", control()), "style"));
+    }
 }

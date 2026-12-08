@@ -74,6 +74,7 @@ final class NativeComponentSlot {
             content.addView(body, description);
         }
         root.addView(content, new LinearLayout.LayoutParams(-1, -2));
+        if (data.control != null) addToggle(context, root, body, family, foreground, background, data);
         if (replace) {
             Button restore = new Button(context);
             restore.setText("Show Spotify's original");
@@ -89,20 +90,52 @@ final class NativeComponentSlot {
         }
 
         // Animate only arrival of the new content; stock restoration is never animated or deferred.
-        if (recipe.transitionMs > 0 && Build.VERSION.SDK_INT >= 26 && android.animation.ValueAnimator.areAnimatorsEnabled()) {
+        if (recipe.transitionMs > 0 && !"none".equals(data.animation)
+                && Build.VERSION.SDK_INT >= 26 && android.animation.ValueAnimator.areAnimatorsEnabled()) {
             root.setAlpha(.25f);
-            root.setTranslationY(dp(context, 6));
+            if ("rise".equals(data.animation)) root.setTranslationY(dp(context, 6));
             root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
                 @Override public void onViewAttachedToWindow(View view) {
                     view.animate().alpha(1f).translationY(0f).setDuration(recipe.transitionMs).start();
                 }
                 @Override public void onViewDetachedFromWindow(View view) {
                     view.animate().cancel();
+                    view.setAlpha(1f);
+                    view.setTranslationY(0f);
                     view.removeOnAttachStateChangeListener(this);
                 }
             });
         }
         return root;
+    }
+
+    // A declarative toggle updates only its mounted host view, not preferences or playback.
+    private static void addToggle(Context context, LinearLayout root, TextView body, Typeface family,
+                                  int foreground, int background, UiSlotContribution.Layout layout) {
+        UiSlotContribution.Control control = layout.control;
+        Button toggle = new Button(context);
+        toggle.setAllCaps(false);
+        toggle.setTypeface(family, Typeface.BOLD);
+        toggle.setText(control.label);
+        toggle.setTextColor(background);
+        toggle.setBackgroundTintList(ColorStateList.valueOf(foreground));
+        boolean longPress = "longPress".equals(control.gesture);
+        if (longPress && Build.VERSION.SDK_INT >= 26) toggle.setTooltipText("Touch and hold to toggle");
+        Runnable update = () -> {
+            boolean active = !toggle.isSelected();
+            toggle.setSelected(active);
+            toggle.setText(active ? control.activeLabel : control.label);
+            body.setText(active ? control.activeBody : layout.body);
+        };
+        if (longPress) {
+            toggle.setFocusable(true);
+            toggle.setOnLongClickListener(v -> { update.run(); return true; });
+        } else {
+            toggle.setOnClickListener(v -> update.run());
+        }
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, -2);
+        params.topMargin = dp(context, 8);
+        root.addView(toggle, params);
     }
 
     private static int dp(Context context, int value) {
