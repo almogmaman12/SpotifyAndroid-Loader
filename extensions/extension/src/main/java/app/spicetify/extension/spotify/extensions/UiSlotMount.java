@@ -36,7 +36,7 @@ final class UiSlotMount implements AutoCloseable {
     }
 
     boolean render(UiSlotContribution candidate, CharSequence text) {
-        if (candidate == null || candidate.styleOnly || text == null || text.length() == 0 || !compatible()) {
+        if (candidate == null || candidate.mode != UiSlotContribution.Mode.TIMED || text == null || text.length() == 0 || !compatible()) {
             restore();
             return false;
         }

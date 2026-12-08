@@ -122,6 +122,7 @@ public final class NativeUiSlots {
                     mount.restyle(recipe);
                     return;
                 }
+                if (recipe.mode != UiSlotContribution.Mode.TIMED) { mount.restore(); return; }
                 Esperanto.PlayerState playing = PlayerBridge.lastState();
                 if (playing == null) {
                     mount.restore();

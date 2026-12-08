@@ -22,11 +22,21 @@ export function validateUiSlots(p){
             throw Error("Unknown or duplicate host UI slot");
         seen.add(key);
         const keys=["slot","title","appearance","transitionMs"];
-        const styleOnly=Object.hasOwn(item,"mode");
-        if(styleOnly)keys.push("mode");
-        if(styleOnly&&item.mode!=="style")throw Error("Invalid host UI slot mode");
-        if(!styleOnly&&!hasReadOnlyLyrics(p.permissions))
+        const explicit=Object.hasOwn(item,"mode");
+        if(explicit)keys.push("mode");
+        if(explicit&&!["style","insert","replace"].includes(item.mode))throw Error("Invalid host UI slot mode");
+        if(!explicit&&!hasReadOnlyLyrics(p.permissions))
             throw Error("Synchronized lyrics require offline, read-only lyrics permissions");
+        if(item.mode==="insert"||item.mode==="replace"){
+            keys.push("layout");
+            const l=item.layout, fields=["direction","font","foreground","background","body","titleSp"];
+            if(!l||typeof l!=="object"||Array.isArray(l)||Object.keys(l).length!==fields.length||
+               !fields.every(k=>Object.hasOwn(l,k))||
+               !["stack","row"].includes(l.direction)||!["sans","serif","mono"].includes(l.font)||
+               ![l.foreground,l.background].every(c=>typeof c==="string"&&/^#[0-9A-Fa-f]{6}$/.test(c))||
+               typeof l.body!=="string"||!l.body.trim()||l.body.length>120||/\p{C}/u.test(l.body)||
+               !Number.isInteger(l.titleSp)||l.titleSp<14||l.titleSp>32)throw Error("Invalid host UI layout");
+        }
         if(Object.keys(item).length!==keys.length||!keys.every(key=>Object.hasOwn(item,key))||
            typeof item.title!=="string"||!item.title.trim()||item.title.length>60||/\p{C}/u.test(item.title)||
            !["subtle","focus"].includes(item.appearance)||!Number.isInteger(item.transitionMs)||

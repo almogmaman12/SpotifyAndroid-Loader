@@ -1466,7 +1466,7 @@ final class AddonSettings {
                     for(String scope:new java.util.TreeSet<>(addon.permissions))
                         AddonUi.infoRow(scopes,scope,(reviewed!=null&&!reviewed.addon.permissions.contains(scope)?"NEW PERMISSION · ":"")+permissionDescription(scope));
                     for(app.spicetify.extension.spotify.addons.NativePageRead read:addon.pageReads)AddonUi.infoRow(scopes,"Native page · "+read.action,read.source+" · offset setting "+read.offsetKey+" · limit "+read.limit);
-                    for(app.spicetify.extension.spotify.addons.UiSlotContribution slot:addon.uiSlots)AddonUi.infoRow(scopes,"Native UI slot: "+slot.slot,slot.title+" (separate opt-in required)");
+                    for(app.spicetify.extension.spotify.addons.UiSlotContribution slot:addon.uiSlots)AddonUi.infoRow(scopes,"Native UI slot: "+slot.slot,slot.title+" ("+slot.mode.name().toLowerCase(java.util.Locale.ROOT)+"; active only when enabled)");
                     for(app.spicetify.extension.spotify.addons.NetworkResource resource:addon.resources)AddonUi.infoRow(scopes,"HTTPS resource · "+resource.action,resource.url);
                     AddonUi.label(content,"Package details");
                     LinearLayout details=AddonUi.card(content);

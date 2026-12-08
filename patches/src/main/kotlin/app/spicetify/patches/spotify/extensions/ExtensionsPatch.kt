@@ -231,6 +231,9 @@ val extensionsPatch = bytecodePatch(
         observeLyricsUi("Lp/pdt1;", "a", "#LyricsCardTag", "observeInline", "inline")
         observeLyricsUi("Lp/jft1;", "g", "#LyricsFullscreenTag", "observeFullscreenFrame", "fullscreen")
         observeLyricsUi("Lp/uet1;", "b", "#LyricsFullscreenContentTag", "observeFullscreenContent")
+        // Hook only the same two ABI-verified composable entries in the stock version.
+        routeLyricsComponent("Lp/pdt1;", "a", "inline", 6, 9, 56)
+        routeLyricsComponent("Lp/jft1;", "g", "fullscreen", 9, 11, 41)
 
         // Optional lyrics observation: only the verified state read in the lyrics renderer.
         // The renderer remains untouched if the exact instruction sequence is unavailable.
@@ -567,4 +570,25 @@ private fun BytecodePatchContext.observeLyricsUi(type: String, name: String, tag
         check-cast v$result, Lp/xzo0;
     """.trimIndent()
     target.addInstructions(callIndex + 2, listOf(diagnostic, styling).filter { it.isNotEmpty() }.joinToString("\n"))
+}
+
+private fun BytecodePatchContext.routeLyricsComponent(type: String, name: String, adapter: String,
+    modifierIndex: Int, composerIndex: Int, registerCount: Int) {
+    val original = classDefByOrNull(type)?.methods?.singleOrNull {
+        it.name == name && it.returnType == "V" && com.android.tools.smali.dexlib2.AccessFlags.STATIC.isSet(it.accessFlags) &&
+            it.parameterTypes.size == composerIndex + 2 && it.parameterTypes[modifierIndex] == "Lp/xzo0;" &&
+            it.parameterTypes[composerIndex] == "Lp/nvk;" && it.parameterTypes.last() == "I"
+    } ?: return
+    val implementation = original.implementation ?: return
+    val first = implementation.instructions.firstOrNull() ?: return
+    if (implementation.registerCount != registerCount || first.opcode != Opcode.MOVE_OBJECT_FROM16) return
+    val method = mutableClassDefBy(type).methods.single { it.name == name && it.parameterTypes == original.parameterTypes }
+    method.addInstructionsWithLabels(0, """
+        move-object/from16 v0, p$composerIndex
+        move-object/from16 v1, p$modifierIndex
+        invoke-static {v0, v1}, Lapp/spicetify/extension/spotify/extensions/NativeComposeComponents;->$adapter(Ljava/lang/Object;Ljava/lang/Object;)Z
+        move-result v0
+        if-eqz v0, :stock
+        return-void
+    """.trimIndent(), ExternalLabel("stock", method.getInstruction<Instruction>(0)))
 }

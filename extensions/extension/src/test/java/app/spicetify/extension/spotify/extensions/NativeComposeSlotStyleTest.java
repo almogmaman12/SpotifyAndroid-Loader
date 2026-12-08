@@ -50,4 +50,38 @@ public class NativeComposeSlotStyleTest {
         assertNull(slot(store, INLINE));
         assertNull(slot(store, FULLSCREEN));
     }
+
+    @Test public void replacementAndStyleConflictFallsBackOnlyOnTheSharedSlot() throws Exception {
+        AddonStore store = new AddonStore(RuntimeEnvironment.getApplication());
+        String source = "https://raw.githubusercontent.com/owner/repo/0123456789012345678901234567890123456789/addon.json";
+        store.install(style("inline-style", INLINE, "subtle"), source);
+        store.install(style("full-style", FULLSCREEN, "focus"), source);
+        AddonPackage component = AddonPackage.parse("{\"id\":\"panel-test\",\"name\":\"Panel Test\",\"version\":1,"
+                + "\"api\":23,\"permissions\":[\"player.read\",\"ui.pages\",\"ui.slots\"],"
+                + "\"runtime\":\"javascript-v23\",\"script\":\"void 0;\","
+                + "\"uiSlots\":[{\"mode\":\"replace\",\"slot\":\"" + INLINE + "\",\"title\":\"Test Panel\","
+                + "\"appearance\":\"focus\",\"transitionMs\":0,\"layout\":{\"direction\":\"row\",\"font\":\"serif\","
+                + "\"foreground\":\"#FFFFFF\",\"background\":\"#123456\",\"body\":\"No timing requested\",\"titleSp\":19}}]}");
+        store.install(component, source);
+        store.setEnabled("inline-style", true);
+        store.setEnabled("full-style", true);
+        assertEquals("subtle", slot(store, INLINE));
+        store.setEnabled(component.id, true);
+        assertNull(NativeComposeSlotStyle.winningRecipe(store, store.list(), INLINE));
+        assertEquals("focus", slot(store, FULLSCREEN));
+        store.setEnabled("inline-style", false);
+        UiSlotContribution recipe = NativeComposeSlotStyle.winningRecipe(store, store.list(), INLINE);
+        assertEquals(UiSlotContribution.Mode.REPLACE, recipe.mode);
+        assertEquals("row", recipe.layout.direction);
+        java.util.concurrent.atomic.AtomicBoolean restored = new java.util.concurrent.atomic.AtomicBoolean();
+        android.widget.LinearLayout panel = (android.widget.LinearLayout) NativeComponentSlot.render(
+                RuntimeEnvironment.getApplication(), recipe, false, () -> restored.set(true));
+        assertEquals(2, panel.getChildCount());
+        assertEquals(android.widget.LinearLayout.HORIZONTAL,
+                ((android.widget.LinearLayout) panel.getChildAt(0)).getOrientation());
+        panel.getChildAt(1).performClick();
+        org.junit.Assert.assertTrue(restored.get());
+        store.setEnabled(component.id, false);
+        assertNull(NativeComposeSlotStyle.winningRecipe(store, store.list(), INLINE));
+    }
 }

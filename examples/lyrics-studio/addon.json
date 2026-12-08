@@ -1,0 +1,45 @@
+{
+  "api": 23,
+  "runtime": "javascript-v23",
+  "id": "lyrics-studio",
+  "name": "Lyrics Studio",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "ui.pages",
+    "ui.slots"
+  ],
+  "uiSlots": [
+    {
+      "mode": "replace",
+      "slot": "nowPlaying.lyrics.inline",
+      "title": "Lyrics Studio",
+      "appearance": "subtle",
+      "transitionMs": 140,
+      "layout": {
+        "direction": "row",
+        "font": "sans",
+        "foreground": "#D1FFEB",
+        "background": "#123C35",
+        "body": "An alternate Now Playing layout.",
+        "titleSp": 19
+      }
+    },
+    {
+      "mode": "replace",
+      "slot": "nowPlaying.lyrics.fullscreen",
+      "title": "Lyrics Studio Fullscreen",
+      "appearance": "focus",
+      "transitionMs": 220,
+      "layout": {
+        "direction": "stack",
+        "font": "serif",
+        "foreground": "#F5D9FF",
+        "background": "#372046",
+        "body": "A different layout for this screen. Spotify’s own lyrics are available from the original view.",
+        "titleSp": 30
+      }
+    }
+  ],
+  "script": "void 0;"
+}

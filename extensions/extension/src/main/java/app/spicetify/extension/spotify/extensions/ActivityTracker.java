@@ -26,6 +26,7 @@ public final class ActivityTracker implements Application.ActivityLifecycleCallb
             ((Application) context.getApplicationContext()).registerActivityLifecycleCallbacks(tracker);
             installed = tracker;
             NativeComposeSlotStyle.install(context);
+            NativeComposeComponents.install(context);
         } catch (Throwable e) {
             Log.w("Spicetify", "Couldn't track Spotify's Activities", e);
         }

@@ -52,17 +52,21 @@ public final class NativeComposeSlotStyle {
         }
     }
 
-    static String eligibleAppearance(AddonStore store, List<AddonStore.Entry> installed, String slot) {
-        String appearance = null;
+    static UiSlotContribution winningRecipe(AddonStore store, List<AddonStore.Entry> installed, String slot) {
+        UiSlotContribution winner = null;
         for (AddonStore.Entry entry : installed) {
             for (UiSlotContribution recipe : entry.addon.uiSlots) {
-                if (!recipe.styleOnly || !slot.equals(recipe.slot) || !store.isCurrent(entry)) continue;
-                // Enabling an add-on granting this slot is the opt-in. Competing claims leave it stock.
-                if (appearance != null) return null;
-                appearance = recipe.appearance;
+                if (!slot.equals(recipe.slot) || !store.isCurrent(entry)) continue;
+                if (winner != null) return null;
+                winner = recipe;
             }
         }
-        return appearance;
+        return winner;
+    }
+
+    static String eligibleAppearance(AddonStore store, List<AddonStore.Entry> installed, String slot) {
+        UiSlotContribution recipe = winningRecipe(store, installed, slot);
+        return recipe != null && recipe.mode == UiSlotContribution.Mode.STYLE ? recipe.appearance : null;
     }
 
     private static final class Adapter {
