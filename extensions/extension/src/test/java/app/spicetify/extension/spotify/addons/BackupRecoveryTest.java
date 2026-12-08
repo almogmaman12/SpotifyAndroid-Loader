@@ -77,4 +77,70 @@ public class BackupRecoveryTest {
         try{s.restoreBackup();fail("corrupt snapshot accepted");}catch(org.json.JSONException expected){}
         assertFalse(s.safeMode());assertEquals(1,s.list().size());assertFalse(s.list().get(0).enabled);
     }
+
+    @Test public void roundTripsMoreThanSixteenDistinctInstallations() throws Exception {
+        Context context=RuntimeEnvironment.getApplication();
+        context.getSharedPreferences("spotify_android_addons_v1",Context.MODE_PRIVATE).edit().clear().commit();
+        AddonStore store=new AddonStore(context);
+        String base="https://raw.githubusercontent.com/owner/repo/0123456789012345678901234567890123456789/";
+        String manifest="{\"api\":1,\"runtime\":\"rules-v1\",\"id\":\"@ID@\",\"name\":\"Test\",\"version\":1,"
+                +"\"permissions\":[\"player.read\",\"notifications.show\"],\"rule\":{\"event\":\"trackChanged\","
+                +"\"action\":\"toast\",\"message\":\"Hello\"}}";
+        java.util.Set<String> expected=new java.util.HashSet<>();
+        for (int i=0;i<20;i++) {
+            String id="item-"+i;
+            store.install(AddonPackage.parse(manifest.replace("@ID@",id)),base+id+".json");
+            expected.add(id);
+        }
+        store.setEnabled("item-19",true);
+        assertEquals(20,store.list().size());
+        store.backup();
+        store.remove("item-19");
+        store.install(AddonPackage.parse(manifest.replace("@ID@","replacement")),base+"replacement.json");
+        store.restoreBackup();
+        AddonStore reopened=new AddonStore(context);
+        assertTrue(reopened.safeMode());
+        assertEquals(20,reopened.list().size());
+        for (AddonStore.Entry entry:reopened.list()) {
+            assertTrue(expected.remove(entry.addon.id));
+            assertFalse(entry.enabled);
+        }
+        assertTrue(expected.isEmpty());
+    }
+
+    @Test public void roundTripsAndReviewsMoreThanSixteenDistinctInstallations() throws Exception {
+        Context context=RuntimeEnvironment.getApplication();
+        context.getSharedPreferences("spotify_android_addons_v1",Context.MODE_PRIVATE).edit().clear().commit();
+        AddonStore store=new AddonStore(context);
+        java.util.Map<String,AddonPackage> packages=new java.util.HashMap<>();
+        java.util.Map<String,String> sources=new java.util.HashMap<>();
+        for (int i=0;i<20;i++) {
+            String id="setup-"+i, source="https://raw.githubusercontent.com/owner/repo/0123456789012345678901234567890123456789/"+id+".json";
+            AddonPackage pkg=AddonPackage.parse("{\"api\":3,\"runtime\":\"javascript-v3\",\"id\":\""+id
+                    +"\",\"name\":\"Test\",\"version\":1,\"permissions\":[\"player.read\"],\"script\":\"void 0;\","
+                    +"\"settings\":[{\"key\":\"count\",\"label\":\"Count\",\"type\":\"number\","
+                    +"\"default\":2,\"min\":1,\"max\":10}]}");
+            store.install(pkg,source);
+            packages.put(id,pkg);
+            sources.put(id,source);
+        }
+        for (AddonStore.Entry entry:store.list())
+            if (entry.addon.id.equals("setup-19")) store.setSetting(entry,"count",7);
+        String raw=SetupTransfer.export(store,true);
+        assertFalse(raw.contains("void 0;"));
+        java.util.List<SetupTransfer.Item> items=SetupTransfer.parse(raw);
+        assertEquals(20,items.size());
+        assertThrows(org.json.JSONException.class,()->SetupTransfer.parse(raw+" ".repeat(SetupTransfer.MAX_BYTES)));
+        org.json.JSONObject duplicate=new org.json.JSONObject(raw);
+        duplicate.getJSONArray("addons").put(duplicate.getJSONArray("addons").getJSONObject(19));
+        assertThrows(org.json.JSONException.class,()->SetupTransfer.parse(duplicate.toString()));
+        for (String id:packages.keySet()) store.remove(id);
+        for (SetupTransfer.Item item:items)
+            store.installSetupReviewed(item,packages.get(item.id),sources.get(item.id));
+        assertEquals(20,store.list().size());
+        for (AddonStore.Entry entry:store.list()) {
+            assertFalse(entry.enabled);
+            assertEquals(entry.addon.id.equals("setup-19")?7:2,store.settings(entry).getInt("count"));
+        }
+    }
 }

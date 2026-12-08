@@ -16,4 +16,18 @@ public class RuntimeBudgetTest{
         RuntimeMetrics.sample("a",20,true);assertTrue(RuntimeMetrics.summary("a").contains("2 quota/budget skips"));
         RuntimeMetrics.reset();
     }
+
+    @org.junit.Test public void fullRegistryDoesNotResetAnActiveAutomaticQuota() {
+        RuntimeBudget budget = new RuntimeBudget();
+        for (int i = 0; i < RuntimeBudget.MAX_AUTO; i++) {
+            org.junit.Assert.assertTrue(budget.allow("active", 0, false));
+        }
+        for (int i = 1; i < RuntimeBudget.MAX_TRACKED_AUTO; i++) {
+            org.junit.Assert.assertTrue(budget.allow("other-" + i, 1, false));
+        }
+        org.junit.Assert.assertFalse(budget.allow("new", 2, false));
+        org.junit.Assert.assertTrue(budget.allow("new", 2, true));
+        org.junit.Assert.assertFalse(budget.allow("active", 2, false));
+        org.junit.Assert.assertTrue(budget.allow("new", RuntimeBudget.WINDOW_MS, false));
+    }
 }

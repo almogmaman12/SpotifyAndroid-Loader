@@ -43,7 +43,9 @@ public final class SetupTransfer {
                     .put("version",entry.addon.version).put("packageHash",AddonSource.fingerprint(entry.addon.json()))
                     .put("settings",settings));
         }
-        String raw=new JSONObject().put("schema",1).put("addons",items).toString(2);
+        JSONObject setup=new JSONObject().put("schema",1).put("addons",items);
+        String raw=setup.toString(2);
+        if(raw.getBytes(StandardCharsets.UTF_8).length>MAX_BYTES)raw=setup.toString();
         if(raw.getBytes(StandardCharsets.UTF_8).length>MAX_BYTES)throw new JSONException("Setup exceeds 64 KiB");
         return raw;
     }
@@ -51,7 +53,7 @@ public final class SetupTransfer {
         if(raw==null||raw.length()>MAX_BYTES||raw.getBytes(StandardCharsets.UTF_8).length>MAX_BYTES)throw new JSONException("Setup exceeds 64 KiB");
         JSONObject obj=StrictJson.object(raw,MAX_BYTES);
         if(obj.length()!=2||!Integer.valueOf(1).equals(obj.get("schema")))throw new JSONException("Unsupported setup format");
-        JSONArray rows=obj.getJSONArray("addons");if(rows.length()>16)throw new JSONException("Maximum 16 packages");
+        JSONArray rows=obj.getJSONArray("addons");
         List<Item> items=new ArrayList<>();HashSet<String> ids=new HashSet<>();
         for(int i=0;i<rows.length();i++){
             JSONObject row=rows.getJSONObject(i);

@@ -112,6 +112,8 @@ public final class AddonStore {
             JSONObject backup=new JSONObject().put("created",System.currentTimeMillis()).put("entries",entries);
             String raw=backup.toString();
             if(raw.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>BACKUP_LIMIT)throw new JSONException("Backup exceeds 2 MiB");
+            // Do not replace a usable snapshot with one that exceeds restore's strict JSON budget.
+            StrictJson.object(raw,BACKUP_LIMIT);
             save(prefs.edit().putString(BACKUP,raw));
         }
     }
@@ -132,7 +134,6 @@ public final class AddonStore {
             JSONObject snapshot=StrictJson.object(raw,BACKUP_LIMIT);
             if(snapshot.length()!=2||!(snapshot.opt("created") instanceof Number)||snapshot.getLong("created")<0)throw new JSONException("Invalid backup metadata");
             JSONObject entries=snapshot.getJSONObject("entries");
-            if(entries.length()>16)throw new JSONException("Invalid backup");
             SharedPreferences.Editor editor=prefs.edit();
             for(String key:prefs.getAll().keySet())if(key.startsWith(PREFIX))editor.remove(key);
             java.util.Iterator<String> keys=entries.keys();
@@ -287,8 +288,6 @@ public final class AddonStore {
         String publisher = AddonSource.publisher(source);
         synchronized (LOCK) {
             JSONObject old = read(addon.id);
-            if (old == null && prefs.getAll().keySet().stream().filter(k -> k.startsWith(PREFIX)).count() >= 16)
-                throw new JSONException("Maximum 16 installed add-ons");
             JSONObject next = new JSONObject().put("package", addon.json()).put("source", source).put("enabled", false).put("revision", revision());
             if(importedSettings!=null){
                 if(old!=null)throw new JSONException("Setup cannot replace an installed add-on");
