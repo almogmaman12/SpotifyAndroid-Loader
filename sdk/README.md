@@ -152,3 +152,15 @@ For your own enabled read-only installed JavaScript package with `ui.pages` and 
 
 ### Optional native shortcuts
 Enable Native add-on shortcuts, pin a page, then optionally enable Home dashboard tile. It uses one free slot in the native shortcut grid if present; Spotify’s native Home feed is not a custom widget renderer. A separate optional Now Playing button is inserted beside the existing shuffle view only in a horizontal LinearLayout with enough measured space and no weighted/match-parent children. If unavailable, long-press shuffle as before. Both options are off by default. No stock playback click handler is replaced by the new button. Verify actual placement on supported devices.
+
+## API 23 preview: host-owned UI slots
+
+A JavaScript v23 package can declare one optional host contribution with `ui.slots`, `ui.pages`, `lyrics.read`, and `timeline.read`:
+
+```json
+"uiSlots": [
+  {"slot": "nowPlaying.lyrics", "title": "Lyrics focus", "appearance": "focus", "transitionMs": 140}
+]
+```
+
+Only `nowPlaying.lyrics` is recognized. The title is nonblank, contains no control characters and is limited to 60 UTF-16 units; appearance is `subtle` or `focus`, and transition is an integer from 0 to 300 milliseconds. Omitting both the scope and field leaves previous behavior unchanged. The manifest cannot supply a runtime view, rendering code, animation logic, text or additional Spotify actions. The loader only uses a host-owned presentation for supported and eligible local playback. Stock lyrics remain unchanged if mounting is unsupported or a sample is unavailable. The declaration does not add SDK methods/events, enable network or playback/account writes, or change existing lyrics access. Browser preview validates the metadata but does not simulate native mounting. Device validation is still required.

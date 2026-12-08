@@ -16,6 +16,23 @@ public final class AddonStore {
     private static final Object LOCK = new Object();
     private final SharedPreferences prefs;
 
+    private SharedPreferences.OnSharedPreferenceChangeListener uiEligibilityListener;
+
+    /** Watch eligibility only while a native UI slot is attached. */
+    public void watchUiEligibility(Runnable changed) {
+        if (uiEligibilityListener != null) throw new IllegalStateException("Already observing UI eligibility");
+        uiEligibilityListener = (p, key) -> {
+            if (key == null || "safeMode".equals(key) || key.startsWith(PREFIX)) changed.run();
+        };
+        prefs.registerOnSharedPreferenceChangeListener(uiEligibilityListener);
+    }
+
+    public void stopWatchingUiEligibility() {
+        if (uiEligibilityListener == null) return;
+        prefs.unregisterOnSharedPreferenceChangeListener(uiEligibilityListener);
+        uiEligibilityListener = null;
+    }
+
     public static final class Entry {
         public final AddonPackage addon;
         public final String source;

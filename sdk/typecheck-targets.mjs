@@ -27,7 +27,8 @@ const cases=[
     [19,"Spotify.Lists.page()?.items[0]?.editToken; Spotify.Playlists.removeReviewed(0,'x','y'); Spotify.Playlists.moveReviewedToEnd(0,'x','y');","Spotify.Playlists.moveReviewedBefore(0,'x','y',1,'x','z');"],
     [20,"Spotify.Playlists.moveReviewedBefore(0,'x','y',1,'x','z');","Spotify.Playlists.create('Test');"],
     [21,"Spotify.Playlists.create('Disposable test playlist');","Spotify.Lyrics.currentLine();"],
-    [22,"Spotify.Lyrics.currentLine()?.startMs;","Spotify.Lyrics.currentLine(0);"]
+    [22,"Spotify.Lyrics.currentLine()?.startMs;","Spotify.Lyrics.currentLine(0);"],
+    [23,"Spotify.Lyrics.currentLine()?.startMs;","Spotify.UiSlots.mount();"]
 ];
 try{
     for(const [api,valid,invalid] of cases){
@@ -55,5 +56,5 @@ try{
         if(result.error)throw result.error;
         if(result.status!==0)throw Error("Manifest type check failed for case "+i+"\n"+result.stdout+result.stderr);
     }
-    console.log("All twenty-two API targets and manifest-scoped type-check fixtures passed.");
+    console.log("All twenty-three API targets and manifest-scoped type-check fixtures passed.");
 }finally{rmSync(dir,{recursive:true,force:true});}

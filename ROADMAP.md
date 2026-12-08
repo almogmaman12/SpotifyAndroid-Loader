@@ -5,7 +5,7 @@ This is the project's living roadmap. All development is on `main`; use small, r
 **Last reviewed:** 2026-12-08
 
 **Published and device-tested baseline:** Loader 0.8 / bundle 1.8.0 (first API 5 preview).  
-**Current work:** source and local CI test builds are bundle 1.9.16 / API 22; the published beta is 1.9.15. The earlier 1.8.0 preview has the reported device-tested baseline. Newer targeted emulator checks are recorded in the [roadmap evidence ledger](validation/ROADMAP-EVIDENCE.md); they are not an exact-release stable validation report.
+**Current work:** source and local CI test builds are bundle 1.9.16 / experimental API 23; the published beta is 1.9.15. The earlier 1.8.0 preview has the reported device-tested baseline. Newer targeted emulator checks are recorded in the [roadmap evidence ledger](validation/ROADMAP-EVIDENCE.md); they are not an exact-release stable validation report.
 **Release gates:** [Check workflow](../../actions/workflows/check.yml) · [Publish preview](../../actions/workflows/release.yml) · [Releases](../../releases).
 
 ## Ground rules
@@ -34,7 +34,7 @@ Use the [evidence ledger](validation/ROADMAP-EVIDENCE.md) and [device matrix](va
 ### Desktop-style customization on Android
 
 - The loader already owns its theme, add-on pages, pinned pages, and selected native launcher placements. Android does not expose arbitrary desktop-style DOM/CSS replacement. Prefer explicit supported placements over replacing stock views globally.
-- The optional Lyrics panel preview in Add-on Manager settings animates only original sample text. The separate timing test add-on never reads or saves lyric words and shows unavailable when Spotify provides no valid observation.
+- [API 23 UI slots](docs/ui-slots.md) replace the hardcoded concept preview with a reusable host foundation. Animated Lyrics is a third-party package example, not a built-in feature; no verified Spotify lyric slot is mounted yet. The separate timing test add-on never reads or saves lyric words.
 - An optional live lyrics view remains gated on verified, already-rendered line timing for the exact current local track and eligible response. Unknown, stale, background, mismatched and restricted cases must preserve the original Spotify lyrics experience. Do not substitute private requests, generic screen text or guessed timings.
 
 ## Progress so far

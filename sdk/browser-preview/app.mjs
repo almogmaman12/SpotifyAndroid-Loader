@@ -1,3 +1,6 @@
+import { MAX_ADDON_API, validateUiSlots } from "./manifest-contract.mjs";
+import { parseStrictObject } from "./strict-json.mjs";
+
 const $=id=>document.getElementById(id);
 let pkg=null,storage={},index=0,worker=null,deadline=null,epoch=0;
 const status=s=>$("status").textContent=s;
@@ -7,8 +10,9 @@ function reset(){stop();pkg=null;storage={};index=0;$("page").replaceChildren();
 function parse(){
     const raw=$("manifest").value;
     if(new TextEncoder().encode(raw).length>32768)throw Error("Maximum package size: 32 KiB");
-    const p=JSON.parse(raw);
-    if(!Number.isInteger(p.api)||p.api<1||p.api>22||p.runtime!=="javascript-v"+p.api||typeof p.script!=="string"||!p.script.trim()||p.script.length>16000||typeof p.name!=="string"||p.name.length>80||!Array.isArray(p.permissions)||!p.permissions.includes("player.read"))throw Error("Invalid JavaScript package. Use SDK validator for full validation.");
+    const p=parseStrictObject(raw);
+    if(!Number.isInteger(p.api)||p.api<1||p.api>MAX_ADDON_API||p.runtime!=="javascript-v"+p.api||typeof p.script!=="string"||!p.script.trim()||p.script.length>16000||typeof p.name!=="string"||p.name.length>80||!Array.isArray(p.permissions)||!p.permissions.includes("player.read"))throw Error("Invalid JavaScript package. Use SDK validator for full validation.");
+    validateUiSlots(p);
     if(p.pages!==undefined&&(!Array.isArray(p.pages)||p.pages.length>3||p.pages.some(x=>!x||typeof x.title!=="string"||!Array.isArray(x.rows)||x.rows.length>8)))throw Error("Invalid page structure");
     if(p.actions!==undefined&&(!Array.isArray(p.actions)||p.actions.length>4||p.actions.some(x=>!x||typeof x.key!=="string"||typeof x.label!=="string"||!["track","artist","playlist","home","nowPlaying",...(p.api>=17?["album"]:[])].includes(x.surface))))throw Error("Invalid surface action");
     if(p.settings!==undefined&&(!Array.isArray(p.settings)||p.settings.length>8))throw Error("Invalid settings");

@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { validate } from "./validate-addon.mjs";
+import { MAX_ADDON_API } from "./manifest-contract.mjs";
 const source=readFileSync(new URL("./index.d.ts",import.meta.url),"utf8");
 const line=name=>{
     const found=source.split("\n").find(s=>s.trimStart().startsWith("readonly "+name+":"));
@@ -11,7 +12,7 @@ const part=(value,start,end)=>{
     if(i<0||j<0)throw Error("Type anchor missing: "+start);return value.slice(i,j);
 };
 function generate(api,manifest){
-    if(!Number.isInteger(api)||api<1||api>22)throw Error("API must be an integer 1–22");
+    if(!Number.isInteger(api)||api<1||api>MAX_ADDON_API)throw Error("API must be an integer 1-"+MAX_ADDON_API);
     const has=scope=>!manifest||manifest.permissions.includes(scope);
     const track=["readonly uri: string"];
     if(api>=2)track.push("readonly name?: string","readonly artist?: string","readonly album?: string","readonly artistUris?: readonly string[]");

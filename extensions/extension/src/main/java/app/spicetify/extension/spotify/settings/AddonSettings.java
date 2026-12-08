@@ -166,7 +166,6 @@ final class AddonSettings {
         AddonUi.toggleRow(controls,"Player action button","Where supported, show a dedicated button instead of relying on shuffle long-press.",app.spicetify.extension.spotify.extensions.NativeShortcutControls.playerEnabled(screen),(button,on)->change(screen,()->loaderSettings(screen,content,store),()->app.spicetify.extension.spotify.extensions.NativeShortcutControls.setPlayerEnabled(screen,on)));
         AddonUi.label(content,"Developer");
         LinearLayout tools=AddonUi.card(content);
-        AddonUi.actionRow(tools,"Lyrics panel preview","Preview animated sample lyrics without changing Spotify.",v->LyricsAppearancePreview.show(screen));
         AddonUi.actionRow(tools,"Developer tools","Source inspection and local logs",v->developer(screen,content,store));
         AddonUi.actionRow(tools,"Reload add-on runtime","Refresh active listeners",v->{AddonRuntime.reload(screen);Toast.makeText(screen,"Runtime reloaded",Toast.LENGTH_SHORT).show();});
         AddonUi.infoRow(tools,"Installed developer session",app.spicetify.extension.spotify.addons.InstalledDraftSession.status(screen));
@@ -1356,6 +1355,7 @@ final class AddonSettings {
             case "volume.read":return "Read this Android device’s media volume.";
             case "native.queue":return "Read a bounded Spotify core queue snapshot only on explicit custom-page actions; no editing.";
             case "native.options.write":return "Request shuffle or repeat changes during an explicit custom-page action on local playback; Spotify can refuse.";
+            case "ui.slots":return "Offer a reviewed appearance for supported native UI slots. Requires separate explicit selection on a compatible screen; never changes an unsupported screen.";
             case "lyrics.read":return "Read a current line from Spotify’s recently observed uncapped line-synced lyrics UI on explicit page actions. Requires local matching playback; no independent retrieval.";
             case "playlist.create":return "Request creating one empty playlist in your current Spotify account, with separate native name confirmation. Uses Spotify visibility defaults.";
             case "playlist.edit":return "Request removing or moving a reviewed owned playlist row (before another reviewed row in API 20). Fresh content/row checks and native confirmation required; Spotify can refuse.";
@@ -1386,6 +1386,7 @@ final class AddonSettings {
         java.util.List<String> scopes = new java.util.ArrayList<>(addon.permissions);
         java.util.Collections.sort(scopes);
         String result=android.text.TextUtils.join(", ", scopes);
+        for(app.spicetify.extension.spotify.addons.UiSlotContribution slot:addon.uiSlots)result+="\nUI slot (requires separate opt-in): "+slot.slot+" / "+slot.title;
         for(app.spicetify.extension.spotify.addons.NetworkResource resource:addon.resources)result+="\nResource · "+resource.action+": "+resource.url;
         return result;
     }
@@ -1465,6 +1466,7 @@ final class AddonSettings {
                     for(String scope:new java.util.TreeSet<>(addon.permissions))
                         AddonUi.infoRow(scopes,scope,(reviewed!=null&&!reviewed.addon.permissions.contains(scope)?"NEW PERMISSION · ":"")+permissionDescription(scope));
                     for(app.spicetify.extension.spotify.addons.NativePageRead read:addon.pageReads)AddonUi.infoRow(scopes,"Native page · "+read.action,read.source+" · offset setting "+read.offsetKey+" · limit "+read.limit);
+                    for(app.spicetify.extension.spotify.addons.UiSlotContribution slot:addon.uiSlots)AddonUi.infoRow(scopes,"Native UI slot: "+slot.slot,slot.title+" (separate opt-in required)");
                     for(app.spicetify.extension.spotify.addons.NetworkResource resource:addon.resources)AddonUi.infoRow(scopes,"HTTPS resource · "+resource.action,resource.url);
                     AddonUi.label(content,"Package details");
                     LinearLayout details=AddonUi.card(content);

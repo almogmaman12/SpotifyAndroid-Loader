@@ -74,6 +74,8 @@ An implementation commit, ABI inspection, mock test, CI build, and UI action ack
 
 - A separate Android 15 QA package exercised the opt-in Lyrics panel preview: the UI disclosed sample-only data, Play selected a timed original sample line, the sequence completed, and Close returned to Add-on Manager settings. The Android host suite passed 21 tests and the SDK suite passed 52. The separate unlisted timing panel retains only numeric observations and clears them when invalid. No live Spotify timing, Spotify screen replacement, or stable validation was established.
 
+- API 23 supersedes the built-in sample with a declarative third-party UI slot contract. Android JVM tests verify bounded parsing, mounting/restoring the same view, refusal on incompatible layouts, and restoration on Safe Mode changes; SDK tests verify the manifest and generated targets. Animated Lyrics remains a package example with no embedded timings. No stock Spotify layout is wired to the adapter and no live synchronized lyric timestamps were verified.
+
 ## Open milestone checks
 
 | Milestone | Concrete open scope | Evidence / test entry point |

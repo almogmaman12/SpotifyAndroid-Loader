@@ -7,6 +7,8 @@ const routes=new Map([
     ["/app.mjs",["./app.mjs","text/javascript; charset=utf-8"]],
     ["/worker.mjs",["./worker.mjs","text/javascript; charset=utf-8"]],
     ["/mock-program.mjs",["../mock-program.mjs","text/javascript; charset=utf-8"]],
+    ["/manifest-contract.mjs",["../manifest-contract.mjs","text/javascript; charset=utf-8"]],
+    ["/strict-json.mjs",["../strict-json.mjs","text/javascript; charset=utf-8"]],
     ["/style.css",["./style.css","text/css; charset=utf-8"]],
     ["/example.json",["../../examples/dynamic-page/addon.json","application/json; charset=utf-8"]]
 ]);
