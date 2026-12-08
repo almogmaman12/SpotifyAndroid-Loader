@@ -37,6 +37,7 @@ abstract class SharedExtensionTests : DefaultTask() {
                 "app/spicetify/extension/spotify/settings/CatalogActionsTest.java",
                 "app/spicetify/extension/spotify/settings/AddonInstalledSearchTest.java",
                 "app/spicetify/extension/spotify/extensions/UiSlotMountTest.java",
+                "app/spicetify/extension/spotify/extensions/NativeComposeSlotStyleTest.java",
                 "app/spicetify/extension/spotify/addons/UiSlotContributionTest.java",
                 "app/spicetify/extension/spotify/extensions/NativeLyricsTest.java",
             )

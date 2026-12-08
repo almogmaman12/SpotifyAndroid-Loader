@@ -228,8 +228,8 @@ val extensionsPatch = bytecodePatch(
         }
 
         // Observe the precise Compose tag application sites separately from lyric data access.
-        observeLyricsUi("Lp/pdt1;", "a", "#LyricsCardTag", "observeInline")
-        observeLyricsUi("Lp/jft1;", "g", "#LyricsFullscreenTag", "observeFullscreenFrame")
+        observeLyricsUi("Lp/pdt1;", "a", "#LyricsCardTag", "observeInline", "inline")
+        observeLyricsUi("Lp/jft1;", "g", "#LyricsFullscreenTag", "observeFullscreenFrame", "fullscreen")
         observeLyricsUi("Lp/uet1;", "b", "#LyricsFullscreenContentTag", "observeFullscreenContent")
 
         // Optional lyrics observation: only the verified state read in the lyrics renderer.
@@ -534,7 +534,7 @@ internal fun isLyricsObservation(instructions: List<Instruction>): Boolean {
 }
 
 /** Stock 9.2.4.2644: a unique typed tag invocation anchored to a constant in its own renderer. */
-private fun BytecodePatchContext.observeLyricsUi(type: String, name: String, tag: String, observer: String) {
+private fun BytecodePatchContext.observeLyricsUi(type: String, name: String, tag: String, observer: String, style: String? = null) {
     val definition = classDefByOrNull(type)?.methods?.singleOrNull { it.name == name && it.returnType == "V" }
         ?: return
     val instructions = definition.implementation?.instructions?.toList() ?: return
@@ -559,6 +559,12 @@ private fun BytecodePatchContext.observeLyricsUi(type: String, name: String, tag
     val target = mutableClassDefBy(type).methods.single { it.name == name && it.parameterTypes == definition.parameterTypes &&
         it.returnType == definition.returnType }
     // After move-result so execution reaching this point proves that the tagged modifier was built.
-    target.addInstructions(callIndex + 2,
-        "invoke-static {}, Lapp/spicetify/extension/spotify/extensions/NativeUiSlots;->$observer()V")
+    val diagnostic = "invoke-static {}, Lapp/spicetify/extension/spotify/extensions/NativeUiSlots;->$observer()V"
+    val result = (instructions[callIndex + 1] as OneRegisterInstruction).registerA
+    val styling = if (style == null) "" else """
+        invoke-static/range { v$result .. v$result }, Lapp/spicetify/extension/spotify/extensions/NativeComposeSlotStyle;->$style(Ljava/lang/Object;)Ljava/lang/Object;
+        move-result-object v$result
+        check-cast v$result, Lp/xzo0;
+    """.trimIndent()
+    target.addInstructions(callIndex + 2, listOf(diagnostic, styling).filter { it.isNotEmpty() }.joinToString("\n"))
 }
