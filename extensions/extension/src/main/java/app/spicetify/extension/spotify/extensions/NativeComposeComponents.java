@@ -68,7 +68,7 @@ public final class NativeComposeComponents {
             UiSlotContribution.Layout l = recipe.layout;
             key = recipe.mode + "\0" + recipe.title + "\0" + recipe.appearance + "\0" + recipe.transitionMs
                     + "\0" + l.direction + "\0" + l.font + "\0" + l.foreground + "\0" + l.background
-                    + "\0" + l.body + "\0" + l.titleSp + "\0" + l.animation
+                    + "\0" + l.body + "\0" + l.titleSp + "\0" + l.animation + "\0" + l.presentationKey()
                     + (l.control == null ? "" : "\0" + l.control.label + "\0" + l.control.activeLabel
                         + "\0" + l.control.activeBody + "\0" + l.control.gesture);
         }

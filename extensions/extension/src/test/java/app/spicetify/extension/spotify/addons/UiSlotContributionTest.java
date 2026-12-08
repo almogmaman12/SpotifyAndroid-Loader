@@ -128,4 +128,75 @@ public class UiSlotContributionTest {
         reject(withLayout(noBody.put("animation", "fade"), "replace"));
         reject(withLayout(layout().put("control", control()), "style"));
     }
+
+    private JSONObject leaf(String kind) throws JSONException { return new JSONObject().put("kind", kind); }
+
+    private JSONObject container(String kind, String align, int gap, JSONObject... nodes) throws JSONException {
+        JSONArray children=new JSONArray();
+        for (JSONObject node : nodes) children.put(node);
+        return new JSONObject().put("kind",kind).put("align",align).put("gap",gap).put("children",children);
+    }
+
+    private JSONObject nested(boolean withControl) throws JSONException {
+        JSONObject row=container("row","center",4,leaf("title"),leaf("body"));
+        return withControl ? container("column","start",8,row,leaf("control")) : container("column","start",8,row);
+    }
+
+    private UiSlotContribution.Layout acceptedLayout(JSONObject data) throws Exception {
+        return AddonPackage.parse(withLayout(data,"replace").toString()).uiSlots.get(0).layout;
+    }
+
+    @Test public void preservesLegacyDefaultsAndCanonicalizesBoundedNestedPresentation() throws Exception {
+        UiSlotContribution.Layout legacy=acceptedLayout(layout());
+        assertEquals("standard",legacy.easing);
+        assertEquals("none",legacy.scroll);
+        assertNull(legacy.overlay);
+        assertNull(legacy.tree);
+        assertEquals(legacy.presentationKey(),acceptedLayout(layout().put("scroll","none").put("easing","standard"))
+                .presentationKey());
+        JSONObject recipe=layout().put("control",control()).put("tree",nested(true))
+                .put("easing","decelerate").put("scroll","body")
+                .put("overlay",new JSONObject().put("color","#123ABC").put("opacity",30));
+        UiSlotContribution.Layout current=acceptedLayout(recipe);
+        assertEquals("body",current.scroll);
+        assertEquals("decelerate",current.easing);
+        assertEquals("#123ABC",current.overlay.color);
+        assertEquals(30,current.overlay.opacity);
+        assertEquals("column",current.tree.kind);
+        assertEquals("start",current.tree.align);
+        assertEquals(8,current.tree.gap);
+        assertEquals("title",current.tree.children.get(0).children.get(0).kind);
+        assertEquals("control",current.tree.children.get(1).kind);
+        assertNull(current.tree.children.get(1).align);
+        assertThrows(UnsupportedOperationException.class,()->current.tree.children.clear());
+        JSONObject differentlyOrdered=new JSONObject().put("opacity",30).put("color","#123abc");
+        recipe.put("overlay",differentlyOrdered).put("body","Different legacy text");
+        assertEquals(current.presentationKey(),acceptedLayout(recipe).presentationKey());
+        recipe.getJSONObject("tree").put("align","end");
+        assertNotEquals(current.presentationKey(),acceptedLayout(recipe).presentationKey());
+    }
+
+    @Test public void rejectsUnsupportedScrollOverlayAndTreeShapes() throws Exception {
+        for (JSONObject bad : new JSONObject[]{
+                leaf("title"),container("column","start",8),container("column","left",8,leaf("title"),leaf("body")),
+                container("column","center",3,leaf("title"),leaf("body")),
+                container("column","start",8,leaf("title"),leaf("body"),leaf("title")),
+                container("column","start",8,leaf("title"),leaf("body"),leaf("control")),
+                container("column","start",8,leaf("title"),leaf("body").put("html","x")),
+                container("column","start",8,leaf("title"),
+                        container("row","start",4,container("row","start",4,leaf("body"))))})
+            reject(withLayout(layout().put("tree",bad),"replace"));
+        reject(withLayout(layout().put("tree",nested(false)).put("control",control()),"replace"));
+        for (Object opacity : new Object[]{-1,31,1.5,"5"}) {
+            reject(withLayout(layout().put("overlay",new JSONObject().put("color","#112233").put("opacity",opacity)),
+                    "replace"));
+        }
+        reject(withLayout(layout().put("overlay",new JSONObject().put("color","#00112233").put("opacity",5)),
+                "replace"));
+        reject(withLayout(layout().put("easing","bounce"),"replace"));
+        reject(withLayout(layout().put("scroll","body"),"insert"));
+        JSONObject inline=withLayout(layout().put("scroll","body"),"replace");
+        inline.getJSONArray("uiSlots").getJSONObject(0).put("slot",UiSlotContribution.INLINE_LYRICS);
+        reject(inline);
+    }
 }

@@ -34,12 +34,17 @@ public final class UiSlotContribution {
     }
 
     public static final class Layout {
-        public final String direction, font, foreground, background, body, animation;
+        public final String direction, font, foreground, background, body, animation, easing, scroll;
         public final int titleSp;
         public final Control control;
+        public final Overlay overlay;
+        public final Node tree;
+        private final String presentationKey;
 
-        private Layout(JSONObject row) throws JSONException {
-            int expected = 6 + (row.has("animation") ? 1 : 0) + (row.has("control") ? 1 : 0);
+        private Layout(JSONObject row, String slot, Mode mode) throws JSONException {
+            int expected = 6;
+            for (String field : new String[]{"animation", "control", "easing", "scroll", "overlay", "tree"})
+                if (row.has(field)) expected++;
             if (row.length() != expected) throw new JSONException("Invalid host layout fields");
             direction = option(row, "direction", new HashSet<>(java.util.Arrays.asList("stack", "row")));
             font = option(row, "font", new HashSet<>(java.util.Arrays.asList("sans", "serif", "mono")));
@@ -54,7 +59,26 @@ public final class UiSlotContribution {
                     ? option(row, "animation", new HashSet<>(java.util.Arrays.asList("none", "fade", "rise")))
                     : "rise";
             control = row.has("control") ? new Control(row.getJSONObject("control")) : null;
+            easing = row.has("easing")
+                    ? option(row, "easing", new HashSet<>(java.util.Arrays.asList("standard", "linear", "decelerate")))
+                    : "standard";
+            scroll = row.has("scroll") ? option(row, "scroll", new HashSet<>(java.util.Arrays.asList("none", "body"))) : "none";
+            if ("body".equals(scroll) && (mode != Mode.REPLACE || !FULLSCREEN_LYRICS.equals(slot)))
+                throw new JSONException("Body scrolling is fullscreen replacement only");
+            overlay = row.has("overlay") ? new Overlay(row.getJSONObject("overlay")) : null;
+            Set<String> leaves = new HashSet<>();
+            tree = row.has("tree") ? new Node(row.getJSONObject("tree"), 1, new int[1], leaves) : null;
+            if (tree != null && (!leaves.contains("title") || !leaves.contains("body")
+                    || leaves.contains("control") != (control != null)))
+                throw new JSONException("Missing or unexpected host UI layout leaf");
+            StringBuilder key = new StringBuilder().append(easing).append('|').append(scroll).append('|');
+            if (overlay != null) key.append(overlay.color.toUpperCase(java.util.Locale.ROOT)).append(':').append(overlay.opacity);
+            key.append('|');
+            if (tree != null) tree.appendKey(key);
+            presentationKey = key.toString();
         }
+
+        public String presentationKey() { return presentationKey; }
 
         private static String option(JSONObject row, String key, Set<String> options) throws JSONException {
             Object value = row.get(key);
@@ -67,6 +91,59 @@ public final class UiSlotContribution {
             if (!(value instanceof String) || !((String) value).matches("#[0-9A-Fa-f]{6}"))
                 throw new JSONException("Expected an opaque #RRGGBB layout color");
             return (String) value;
+        }
+    }
+
+    public static final class Overlay {
+        public final String color;
+        public final int opacity;
+
+        private Overlay(JSONObject row) throws JSONException {
+            if (row.length() != 2) throw new JSONException("Invalid host UI layout overlay");
+            color = Layout.color(row, "color");
+            Object value = row.get("opacity");
+            if (!(value instanceof Integer) || (Integer) value < 0 || (Integer) value > 30)
+                throw new JSONException("Invalid host UI layout overlay opacity");
+            opacity = (Integer) value;
+        }
+    }
+
+    public static final class Node {
+        public final String kind, align;
+        public final int gap;
+        public final List<Node> children;
+
+        private Node(JSONObject row, int depth, int[] total, Set<String> leaves) throws JSONException {
+            if (depth > 3 || ++total[0] > 12) throw new JSONException("Invalid host UI layout tree bounds");
+            kind = Layout.option(row, "kind", new HashSet<>(java.util.Arrays.asList("row", "column", "title", "body", "control")));
+            if ("row".equals(kind) || "column".equals(kind)) {
+                if (row.length() != 4) throw new JSONException("Invalid host UI layout container");
+                align = Layout.option(row, "align", new HashSet<>(java.util.Arrays.asList("start", "center", "end")));
+                Object value = row.get("gap");
+                if (!(value instanceof Integer) || !java.util.Arrays.asList(0, 4, 8, 12, 16).contains(value))
+                    throw new JSONException("Invalid host UI layout gap");
+                gap = (Integer) value;
+                JSONArray items = row.getJSONArray("children");
+                if (items.length() < 1 || items.length() > 4) throw new JSONException("Invalid host UI layout child count");
+                List<Node> parsed = new ArrayList<>(items.length());
+                for (int i = 0; i < items.length(); i++)
+                    parsed.add(new Node(items.getJSONObject(i), depth + 1, total, leaves));
+                children = java.util.Collections.unmodifiableList(parsed);
+            } else {
+                if (depth == 1 || row.length() != 1 || !leaves.add(kind))
+                    throw new JSONException("Invalid or duplicate host UI layout leaf");
+                align = null;
+                gap = 0;
+                children = java.util.Collections.emptyList();
+            }
+        }
+
+        private void appendKey(StringBuilder key) {
+            key.append(kind);
+            if (children.isEmpty()) { key.append(';'); return; }
+            key.append(':').append(align).append(':').append(gap).append('[');
+            for (Node child : children) child.appendKey(key);
+            key.append(']');
         }
     }
 
@@ -117,7 +194,7 @@ public final class UiSlotContribution {
             if (!(transition instanceof Integer) || (Integer) transition < 0 || (Integer) transition > 300)
                 throw new JSONException("Invalid slot transition");
             result.add(new UiSlotContribution(canonical, checkedText(row.get("title"), 60), (String) appearance,
-                    (Integer) transition, mode, hasLayout ? new Layout(row.getJSONObject("layout")) : null));
+                    (Integer) transition, mode, hasLayout ? new Layout(row.getJSONObject("layout"), canonical, mode) : null));
         }
         return result;
     }

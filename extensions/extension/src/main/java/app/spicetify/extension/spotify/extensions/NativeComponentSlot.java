@@ -11,6 +11,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import app.spicetify.extension.spotify.addons.UiSlotContribution;
 
@@ -27,6 +28,9 @@ final class NativeComponentSlot {
         UiSlotContribution.Layout data = recipe.layout;
         boolean replace = recipe.mode == UiSlotContribution.Mode.REPLACE;
         int background = Color.parseColor(data.background);
+        if (data.overlay != null) {
+            background = tint(background, Color.parseColor(data.overlay.color), data.overlay.opacity);
+        }
         int foreground = readable(Color.parseColor(data.foreground), background);
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -55,31 +59,49 @@ final class NativeComponentSlot {
         body.setTextSize(14);
         body.setTextColor(foreground);
         body.setTypeface(family);
-        body.setMaxLines(4);
+        body.setMaxLines("body".equals(data.scroll) ? 12 : 4);
         body.setLineSpacing(dp(context, 2), 1f);
 
-        LinearLayout content = new LinearLayout(context);
-        boolean row = "row".equals(data.direction)
-                && context.getResources().getConfiguration().fontScale <= 1.3f;
-        content.setOrientation(row ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
-        content.setGravity(Gravity.CENTER_VERTICAL);
-        if (row) {
-            LinearLayout.LayoutParams first = new LinearLayout.LayoutParams(0, -2, 1);
-            first.setMarginEnd(dp(context, 12));
-            content.addView(title, first);
-            content.addView(body, new LinearLayout.LayoutParams(0, -2, 1));
+        Button toggle = data.control == null ? null : createToggle(context, body, family, foreground, background, data);
+        View content;
+        if (data.tree != null) {
+            content = buildTree(context, data.tree, title, body, toggle, large);
         } else {
-            if (large && replace) {
-                title.setGravity(Gravity.CENTER);
-                body.setGravity(Gravity.CENTER);
+            LinearLayout flat = new LinearLayout(context);
+            boolean row = "row".equals(data.direction)
+                    && context.getResources().getConfiguration().fontScale <= 1.3f;
+            flat.setOrientation(row ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+            flat.setGravity(Gravity.CENTER_VERTICAL);
+            if (row) {
+                LinearLayout.LayoutParams first = new LinearLayout.LayoutParams(0, -2, 1);
+                first.setMarginEnd(dp(context, 12));
+                flat.addView(title, first);
+                flat.addView(body, new LinearLayout.LayoutParams(0, -2, 1));
+            } else {
+                if (large && replace) {
+                    title.setGravity(Gravity.CENTER);
+                    body.setGravity(Gravity.CENTER);
+                }
+                flat.addView(title, new LinearLayout.LayoutParams(-1, -2));
+                LinearLayout.LayoutParams description = new LinearLayout.LayoutParams(-1, -2);
+                description.topMargin = dp(context, 6);
+                flat.addView(body, description);
             }
-            content.addView(title, new LinearLayout.LayoutParams(-1, -2));
-            LinearLayout.LayoutParams description = new LinearLayout.LayoutParams(-1, -2);
-            description.topMargin = dp(context, 6);
-            content.addView(body, description);
+            content = flat;
         }
-        root.addView(content, new LinearLayout.LayoutParams(-1, -2));
-        if (data.control != null) addToggle(context, root, body, family, foreground, background, data);
+        if (large && replace && "body".equals(data.scroll)) {
+            ScrollView scroll = new ScrollView(context);
+            scroll.setFillViewport(true);
+            scroll.addView(content, new ScrollView.LayoutParams(-1, -2));
+            root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        } else {
+            root.addView(content, new LinearLayout.LayoutParams(-1, -2));
+        }
+        if (data.tree == null && toggle != null) {
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, -2);
+            params.topMargin = dp(context, 8);
+            root.addView(toggle, params);
+        }
         if (replace) {
             Button restore = new Button(context);
             restore.setText("Show Spotify's original");
@@ -113,7 +135,12 @@ final class NativeComponentSlot {
             if ("rise".equals(data.animation)) root.setTranslationY(dp(context, 6));
             root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
                 @Override public void onViewAttachedToWindow(View view) {
-                    view.animate().alpha(1f).translationY(0f).setDuration(recipe.transitionMs).start();
+                    android.animation.TimeInterpolator curve =
+                            "linear".equals(data.easing) ? new android.view.animation.LinearInterpolator()
+                            : "decelerate".equals(data.easing) ? new android.view.animation.DecelerateInterpolator()
+                            : new android.view.animation.AccelerateDecelerateInterpolator();
+                    view.animate().alpha(1f).translationY(0f).setInterpolator(curve)
+                            .setDuration(recipe.transitionMs).start();
                 }
                 @Override public void onViewDetachedFromWindow(View view) {
                     view.animate().cancel();
@@ -127,8 +154,8 @@ final class NativeComponentSlot {
     }
 
     // A declarative toggle updates only its mounted host view, not preferences or playback.
-    private static void addToggle(Context context, LinearLayout root, TextView body, Typeface family,
-                                  int foreground, int background, UiSlotContribution.Layout layout) {
+    private static Button createToggle(Context context, TextView body, Typeface family,
+                                       int foreground, int background, UiSlotContribution.Layout layout) {
         UiSlotContribution.Control control = layout.control;
         Button toggle = new Button(context);
         toggle.setAllCaps(false);
@@ -150,9 +177,48 @@ final class NativeComponentSlot {
         } else {
             toggle.setOnClickListener(v -> update.run());
         }
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, -2);
-        params.topMargin = dp(context, 8);
-        root.addView(toggle, params);
+        return toggle;
+    }
+
+    private static View buildTree(Context context, UiSlotContribution.Node node, TextView title,
+                                  TextView body, Button toggle, boolean large) {
+        if ("title".equals(node.kind)) return title;
+        if ("body".equals(node.kind)) return body;
+        if ("control".equals(node.kind)) return toggle;
+        LinearLayout root = new LinearLayout(context);
+        // The inline surface can occupy only one pane even on a wide device.
+        boolean row = "row".equals(node.kind) && large
+                && context.getResources().getConfiguration().screenWidthDp >= 360
+                && context.getResources().getConfiguration().fontScale <= 1.3f;
+        root.setOrientation(row ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        int align = "center".equals(node.align) ? Gravity.CENTER_HORIZONTAL
+                : "end".equals(node.align) ? Gravity.END : Gravity.START;
+        root.setGravity(align | Gravity.CENTER_VERTICAL);
+        int gap = dp(context, node.gap);
+        for (int i = 0; i < node.children.size(); i++) {
+            View child = buildTree(context, node.children.get(i), title, body, toggle, large);
+            LinearLayout.LayoutParams params;
+            if (row) {
+                params = new LinearLayout.LayoutParams(0, -2, 1f);
+                if (i > 0) params.setMarginStart(gap);
+            } else {
+                params = new LinearLayout.LayoutParams(child instanceof Button ? -2 : -1, -2);
+                params.topMargin = i == 0 ? 0 : gap;
+                params.gravity = align;
+            }
+            if (child instanceof TextView && !(child instanceof Button)) {
+                ((TextView) child).setGravity(align | Gravity.CENTER_VERTICAL);
+            }
+            root.addView(child, params);
+        }
+        return root;
+    }
+
+    private static int tint(int background, int overlay, int percent) {
+        int stock = 100 - percent;
+        return Color.rgb((Color.red(background) * stock + Color.red(overlay) * percent + 50) / 100,
+                (Color.green(background) * stock + Color.green(overlay) * percent + 50) / 100,
+                (Color.blue(background) * stock + Color.blue(overlay) * percent + 50) / 100);
     }
 
     private static int dp(Context context, int value) {

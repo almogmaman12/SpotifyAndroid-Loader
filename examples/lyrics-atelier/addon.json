@@ -1,0 +1,117 @@
+{
+  "api": 23,
+  "runtime": "javascript-v23",
+  "id": "lyrics-atelier",
+  "name": "Lyrics Atelier",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "ui.pages",
+    "ui.slots"
+  ],
+  "uiSlots": [
+    {
+      "mode": "replace",
+      "slot": "nowPlaying.lyrics.inline",
+      "title": "Lyrics Atelier",
+      "appearance": "subtle",
+      "transitionMs": 180,
+      "layout": {
+        "direction": "stack",
+        "font": "sans",
+        "foreground": "#D8FFE9",
+        "background": "#112B28",
+        "body": "A calmer lyrics card with its own layout. Open the listening room to see the fullscreen design.",
+        "titleSp": 21,
+        "animation": "rise",
+        "easing": "decelerate",
+        "scroll": "none",
+        "overlay": {
+          "color": "#46CFA6",
+          "opacity": 9
+        },
+        "tree": {
+          "kind": "column",
+          "align": "start",
+          "gap": 12,
+          "children": [
+            {
+              "kind": "title"
+            },
+            {
+              "kind": "row",
+              "align": "start",
+              "gap": 8,
+              "children": [
+                {
+                  "kind": "body"
+                },
+                {
+                  "kind": "control"
+                }
+              ]
+            }
+          ]
+        },
+        "control": {
+          "label": "Panel info",
+          "activeLabel": "Close info",
+          "activeBody": "This custom layout does not read or invent lyrics. Use the original view for synchronized lines.",
+          "gesture": "tap"
+        }
+      }
+    },
+    {
+      "mode": "replace",
+      "slot": "nowPlaying.lyrics.fullscreen",
+      "title": "Lyrics Atelier: Listening Room",
+      "appearance": "focus",
+      "transitionMs": 240,
+      "layout": {
+        "direction": "stack",
+        "font": "serif",
+        "foreground": "#F1E8FF",
+        "background": "#20162B",
+        "body": "A quieter space for the song. Choose Panel notes to learn what this add-on changes.",
+        "titleSp": 30,
+        "animation": "fade",
+        "easing": "decelerate",
+        "scroll": "body",
+        "overlay": {
+          "color": "#BD7AFF",
+          "opacity": 9
+        },
+        "tree": {
+          "kind": "column",
+          "align": "center",
+          "gap": 12,
+          "children": [
+            {
+              "kind": "title"
+            },
+            {
+              "kind": "row",
+              "align": "center",
+              "gap": 8,
+              "children": [
+                {
+                  "kind": "body"
+                },
+                {
+                  "kind": "control"
+                }
+              ]
+            }
+          ]
+        },
+        "control": {
+          "label": "Hold for panel notes",
+          "activeLabel": "Hold to close notes",
+          "activeBody": "This custom layout does not read or invent lyrics. Use the original view for synchronized lines.",
+          "gesture": "longPress"
+        }
+      }
+    }
+  ],
+  "script": "void 0;"
+}

@@ -11,6 +11,34 @@ function textWithin(value,max){
     return typeof value==="string"&&!!value.trim()&&value.length<=max&&!/\p{C}/u.test(value);
 }
 
+function exactObject(value,keys){
+    return !!value&&typeof value==="object"&&!Array.isArray(value)&&
+        Object.keys(value).length===keys.length&&keys.every(k=>Object.hasOwn(value,k));
+}
+
+function validateLayoutTree(root,hasControl){
+    let count=0;
+    const leaves=new Set();
+    function visit(node,depth){
+        if(depth>3||++count>12||!node||typeof node!=="object"||Array.isArray(node))
+            throw Error("Invalid host UI layout tree bounds");
+        if(["row","column"].includes(node.kind)){
+            if(!exactObject(node,["kind","align","gap","children"])||
+               !["start","center","end"].includes(node.align)||![0,4,8,12,16].includes(node.gap)||
+               !Array.isArray(node.children)||node.children.length<1||node.children.length>4)
+                throw Error("Invalid host UI layout container");
+            for(const child of node.children)visit(child,depth+1);
+            return;
+        }
+        if(depth===1||!exactObject(node,["kind"])||!["title","body","control"].includes(node.kind)||
+           leaves.has(node.kind))throw Error("Invalid or duplicate host UI layout leaf");
+        leaves.add(node.kind);
+    }
+    visit(root,1);
+    if(!leaves.has("title")||!leaves.has("body")||leaves.has("control")!==hasControl)
+        throw Error("Missing or unexpected host UI layout leaf");
+}
+
 export function validateUiSlots(p){
     const declared=Object.hasOwn(p,"uiSlots"), permitted=p.permissions.includes("ui.slots");
     if(declared!==permitted||permitted&&p.api<23)throw Error("Host UI slots require API 23 and ui.slots");
@@ -35,7 +63,7 @@ export function validateUiSlots(p){
             keys.push("layout");
             const l=item.layout, fields=["direction","font","foreground","background","body","titleSp"];
             if(!l||typeof l!=="object"||Array.isArray(l)||
-               !Object.keys(l).every(k=>fields.includes(k)||k==="animation"||k==="control")||
+               !Object.keys(l).every(k=>fields.includes(k)||["animation","control","easing","scroll","overlay","tree"].includes(k))||
                !fields.every(k=>Object.hasOwn(l,k))||
                !["stack","row"].includes(l.direction)||!["sans","serif","mono"].includes(l.font)||
                ![l.foreground,l.background].every(c=>typeof c==="string"&&/^#[0-9A-Fa-f]{6}$/.test(c))||
@@ -49,6 +77,16 @@ export function validateUiSlots(p){
                    !textWithin(c.activeBody,120)||!["tap","longPress"].includes(c.gesture))
                     throw Error("Invalid host UI layout control");
             }
+            if(Object.hasOwn(l,"easing")&&!["standard","linear","decelerate"].includes(l.easing))
+                throw Error("Invalid host UI layout easing");
+            if(Object.hasOwn(l,"scroll")&&l.scroll!=="none"&&
+               !(l.scroll==="body"&&item.mode==="replace"&&key==="nowPlaying.lyrics.fullscreen"))
+                throw Error("Invalid host UI layout scrolling");
+            if(Object.hasOwn(l,"overlay")&&(!exactObject(l.overlay,["color","opacity"])||
+               typeof l.overlay.color!=="string"||!/^#[0-9A-Fa-f]{6}$/.test(l.overlay.color)||
+               !Number.isInteger(l.overlay.opacity)||l.overlay.opacity<0||l.overlay.opacity>30))
+                throw Error("Invalid host UI layout overlay");
+            if(Object.hasOwn(l,"tree"))validateLayoutTree(l.tree,Object.hasOwn(l,"control"));
         }
         if(Object.keys(item).length!==keys.length||!keys.every(key=>Object.hasOwn(item,key))||
            typeof item.title!=="string"||!item.title.trim()||item.title.length>60||/\p{C}/u.test(item.title)||

@@ -63,3 +63,66 @@ test("rejects malformed animations, gestures and dynamic control text",()=>{
     p.uiSlots[0].layout.animation="fade";
     assert.throws(()=>validateUiSlots(p),/layout/);
 });
+
+const leaf=(kind)=>({kind});
+const container=(kind,align,gap,children)=>({kind,align,gap,children});
+const nested=(hasControl=false)=>container("column","start",8,[
+    container("row","center",4,[leaf("title"),leaf("body")]),
+    ...(hasControl?[leaf("control")]:[])
+]);
+function layoutCase(slot="nowPlaying.lyrics.fullscreen",mode="replace"){
+    const p=example("lyrics-studio"), l=p.uiSlots[0].layout;
+    for(const key of ["control","tree","overlay","scroll","easing"])delete l[key];
+    p.uiSlots=[{...p.uiSlots[0],slot,mode}];
+    return [p,l];
+}
+
+test("accepts exact bounded nested lyrics layouts and fullscreen body scrolling",()=>{
+    for(const slot of ["nowPlaying.lyrics.fullscreen","nowPlaying.lyrics"]){
+        const [p,l]=layoutCase(slot);
+        for(const easing of ["standard","linear","decelerate"]){
+            Object.assign(l,{tree:nested(true),control:control(),overlay:{color:"#50aBeF",opacity:30},scroll:"body",easing});
+            assert.doesNotThrow(()=>validateUiSlots(p));
+        }
+        delete l.control;
+        l.tree=nested();
+        assert.doesNotThrow(()=>validateUiSlots(p));
+    }
+    const [p,l]=layoutCase("nowPlaying.lyrics.inline","insert");
+    Object.assign(l,{tree:nested(),scroll:"none",overlay:{color:"#123456",opacity:0}});
+    assert.doesNotThrow(()=>validateUiSlots(p));
+});
+
+test("rejects invalid topology, overlay, easing and scroll combinations",()=>{
+    for(const tree of [
+        null,leaf("title"),container("column","start",8,[]),container("column","left",8,[leaf("title"),leaf("body")]),
+        container("column","start",3,[leaf("title"),leaf("body")]),
+        container("column","start",8,[leaf("title"),leaf("body"),leaf("title")]),
+        container("column","start",8,[leaf("title"),leaf("body"),leaf("control")]),
+        container("column","start",8,[leaf("title"),{kind:"body",html:"x"}]),
+        container("column","start",8,[leaf("title"),leaf("body"),leaf("control"),leaf("title"),leaf("body")]),
+        container("column","start",8,[leaf("title"),container("row","start",4,[
+            container("row","start",0,[leaf("body")])])])
+    ]){
+        const [p,l]=layoutCase();
+        l.tree=tree;
+        assert.throws(()=>validateUiSlots(p),/layout/);
+    }
+    const [withControl,l]=layoutCase();
+    Object.assign(l,{tree:nested(),control:control()});
+    assert.throws(()=>validateUiSlots(withControl),/layout/);
+    for(const [field,value] of [
+        ["overlay",{color:"#112233",opacity:31}],["overlay",{color:"#00112233",opacity:5}],
+        ["overlay",{color:"#112233",opacity:1.5}],["overlay",{color:"#112233",opacity:5,alpha:1}],
+        ["easing","bounce"],["scroll","native"],["scroll",null]
+    ]){
+        const [p,layout]=layoutCase();
+        layout[field]=value;
+        assert.throws(()=>validateUiSlots(p),/layout/);
+    }
+    for(const [slot,mode] of [["nowPlaying.lyrics.inline","replace"],["nowPlaying.lyrics.fullscreen","insert"]]){
+        const [p,layout]=layoutCase(slot,mode);
+        layout.scroll="body";
+        assert.throws(()=>validateUiSlots(p),/layout/);
+    }
+});
