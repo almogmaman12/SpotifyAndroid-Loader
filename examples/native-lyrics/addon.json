@@ -2,8 +2,8 @@
   "api": 22,
   "runtime": "javascript-v22",
   "id": "native-lyrics-test",
-  "name": "Native Lyrics Test",
-  "version": 2,
+  "name": "Lyrics Timing Panel",
+  "version": 3,
   "permissions": [
     "player.read",
     "ui.pages",
@@ -13,22 +13,28 @@
   ],
   "pages": [
     {
-      "title": "Current rendered line",
+      "title": "Lyrics timing",
       "rows": [
         {
           "type": "info",
-          "label": "Native observation",
-          "text": "Open Spotify's own lyrics UI for the current local track, then return promptly. This fixture reports availability and timing only; it never saves words."
+          "label": "Stock lyrics stay unchanged",
+          "text": "Open Spotify's own synced lyrics, return promptly, then sample timing for the same locally playing track. Timing only; lyric words are never stored."
         },
         {
           "type": "action",
           "key": "inspect",
-          "label": "Inspect current line"
+          "label": "Sample timing"
         },
         {
           "type": "value",
           "key": "status",
           "label": "Status"
+        },
+        {
+          "type": "progress",
+          "key": "progress",
+          "label": "Sampled line progress",
+          "max": 100
         },
         {
           "type": "value",
@@ -44,9 +50,14 @@
           "type": "value",
           "key": "next",
           "label": "Next line start (ms)"
+        },
+        {
+          "type": "action",
+          "key": "clear",
+          "label": "Clear sample"
         }
       ]
     }
   ],
-  "script": "const fields=['text','start','position','next','status'];\nconst clear=()=>{for(const key of fields)Spotify.Storage.remove(key);};\nSpotify.Events.on('pageAction',t=>{\n  if(t.actionKey!=='inspect')return;\n  clear();\n  const line=Spotify.Lyrics.currentLine();\n  if(!line){Spotify.Storage.set('status',\"Unavailable. Open Spotify's lyrics for the current local track, then return promptly.\");return;}\n  Spotify.Storage.set('status','Recently observed native line. This fixture stores timing only.');\n  Spotify.Storage.set('start',String(line.startMs));\n  Spotify.Storage.set('position',String(line.positionMs));\n  Spotify.Storage.set('next',line.nextStartMs===null?'Unknown':String(line.nextStartMs));\n});\nSpotify.Events.on('trackChanged',clear);\n"
+  "script": "const sampleKeys = ['text', 'status', 'progress', 'start', 'position', 'next'];\nconst clear = () => {\n  for (const key of sampleKeys) Spotify.Storage.remove(key);\n};\nconst timestamp = value => Number.isSafeInteger(value) && value >= 0 && value <= 999999999;\n\nSpotify.Events.on('pageAction', event => {\n  if (event.actionKey === 'clear') {\n    clear();\n    return;\n  }\n  if (event.actionKey !== 'inspect') return;\n  clear();\n  const line = Spotify.Lyrics.currentLine();\n  if (!line || line.source !== 'spotifyRenderedLyrics'\n      || !timestamp(line.startMs) || !timestamp(line.positionMs) || line.positionMs < line.startMs\n      || (line.nextStartMs !== null && (!timestamp(line.nextStartMs) || line.nextStartMs <= line.positionMs))) {\n    Spotify.Storage.set('status', \"Timing unavailable. Open Spotify's synced lyrics for the matching local track, then return promptly. Some layouts do not expose a compatible renderer.\");\n    return;\n  }\n  Spotify.Storage.set('status', line.nextStartMs === null\n    ? 'Timing sampled. The next line time is unavailable; progress cannot be calculated.'\n    : 'Timing sampled. The bar is a snapshot, not live playback.');\n  Spotify.Storage.set('start', String(line.startMs));\n  Spotify.Storage.set('position', String(line.positionMs));\n  if (line.nextStartMs !== null) {\n    Spotify.Storage.set('next', String(line.nextStartMs));\n    const percentage = Math.floor(100 * (line.positionMs - line.startMs) / (line.nextStartMs - line.startMs));\n    Spotify.Storage.set('progress', String(percentage));\n  }\n});\n\nfor (const event of ['startup', 'trackChanged', 'contextChanged', 'occurrenceChanged']) {\n  Spotify.Events.on(event, clear);\n}\n"
 }

@@ -31,6 +31,12 @@ Use the [evidence ledger](validation/ROADMAP-EVIDENCE.md) and [device matrix](va
 | P1 | **Reliability and performance:** exercise recovery across versions, quotas, cancellation and permission changes; measure startup latency, responsiveness and dropped events under repeatable fixture load. | Record reproducible baselines and negative results without private state or raw logs. |
 | P2 | **Developer tools, marketplace and release operations:** verify preview invalidation, media/history and support flows; finish SDK/event docs, API compatibility and production catalog review. | Use test catalogs and read-only preview sessions; keep test fixtures out of production and do not infer release readiness from CI alone. |
 
+### Desktop-style customization on Android
+
+- The loader already owns its theme, add-on pages, pinned pages, and selected native launcher placements. Android does not expose arbitrary desktop-style DOM/CSS replacement. Prefer explicit supported placements over replacing stock views globally.
+- The optional Lyrics panel preview in Add-on Manager settings animates only original sample text. The separate timing test add-on never reads or saves lyric words and shows unavailable when Spotify provides no valid observation.
+- An optional live lyrics view remains gated on verified, already-rendered line timing for the exact current local track and eligible response. Unknown, stale, background, mismatched and restricted cases must preserve the original Spotify lyrics experience. Do not substitute private requests, generic screen text or guessed timings.
+
 ## Progress so far
 
 | Milestone | Status | Evidence / scope |

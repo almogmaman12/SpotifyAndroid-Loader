@@ -72,6 +72,8 @@ An implementation commit, ABI inspection, mock test, CI build, and UI action ack
 
 - In the Android 15 QA package, cached the pinned project catalog while online, then disconnected only that emulator. Android reported no active default network: a fresh fetch failed, the saved catalog details opened, and package review explicitly required an online refresh. No package was installed while offline. Confirmed the original network settings and active default connection were restored. In a separate app process on the same AVD, the clean Spotify 9.2.4.2644 engineering baseline from 32f8973 clean-installed and reached its signed-out welcome screen. No Spotify account state was imported. These results establish disconnected shared-code catalog behavior and a signed-out Spotify launch only.
 
+- A separate Android 15 QA package exercised the opt-in Lyrics panel preview: the UI disclosed sample-only data, Play selected a timed original sample line, the sequence completed, and Close returned to Add-on Manager settings. The Android host suite passed 21 tests and the SDK suite passed 52. The separate unlisted timing panel retains only numeric observations and clears them when invalid. No live Spotify timing, Spotify screen replacement, or stable validation was established.
+
 ## Open milestone checks
 
 | Milestone | Concrete open scope | Evidence / test entry point |

@@ -166,6 +166,7 @@ final class AddonSettings {
         AddonUi.toggleRow(controls,"Player action button","Where supported, show a dedicated button instead of relying on shuffle long-press.",app.spicetify.extension.spotify.extensions.NativeShortcutControls.playerEnabled(screen),(button,on)->change(screen,()->loaderSettings(screen,content,store),()->app.spicetify.extension.spotify.extensions.NativeShortcutControls.setPlayerEnabled(screen,on)));
         AddonUi.label(content,"Developer");
         LinearLayout tools=AddonUi.card(content);
+        AddonUi.actionRow(tools,"Lyrics panel preview","Preview animated sample lyrics without changing Spotify.",v->LyricsAppearancePreview.show(screen));
         AddonUi.actionRow(tools,"Developer tools","Source inspection and local logs",v->developer(screen,content,store));
         AddonUi.actionRow(tools,"Reload add-on runtime","Refresh active listeners",v->{AddonRuntime.reload(screen);Toast.makeText(screen,"Runtime reloaded",Toast.LENGTH_SHORT).show();});
         AddonUi.infoRow(tools,"Installed developer session",app.spicetify.extension.spotify.addons.InstalledDraftSession.status(screen));
