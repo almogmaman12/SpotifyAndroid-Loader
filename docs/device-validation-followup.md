@@ -23,3 +23,11 @@ The exact successful [Check build](https://github.com/almogmaman12/SpotifyAndroi
 The signed-in live test verifies native replacements, not synchronized timing, cross-device compatibility, insertion, or forced renderer-failure recovery.
 
 In the same test process, enabling Lyrics Frame v2 while Lyrics Studio v1 was active caused both overlapping slots to use stock, without either style border or custom layout. Turning Frame off let Studio's small replacement return. Turning Studio off restored the original card and fullscreen again; both examples were left disabled. No restart or repatch was needed for these switches.
+
+### Lyrics Controls Lab and renderer recovery
+
+On the exact signed-in MSI Android 13 app built from `2400ad6`, Lyrics Controls Lab inserted one visible listening-tip panel inside Now Playing alongside one working stock Lyrics card. Tapping its button changed the local text. The stock card then opened the actual Tome fullscreen replacement; a physical 750 ms hold changed that control's text. Three fullscreen reopen cycles restored the initial state and each showed one panel. Disabling the example returned both originals in the same process.
+
+The separate fault-only artifact from Check 48050171830 forced one Android view creation failure on Lyrics Studio's small card. The catch-path log and the visible stock card proved recovery without a tap or process restart. The independent custom fullscreen remained visible in that same process. The Studio test was disabled, the normal same-signer artifact was reinstalled in place, and both stock paths and Back were rechecked. The original install timestamp remained unchanged. This demonstrates recovery from a scoped renderer exception, not arbitrary process or Compose corruption.
+
+The direct fullscreen route, nested Lyrics Atelier visuals, exact motion characteristics, track transitions, larger fonts and longer frame-time/memory testing are separate gates. No stable release was published.
