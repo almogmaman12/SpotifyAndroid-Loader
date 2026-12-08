@@ -41,12 +41,15 @@ def stage(repo, relative, expected, check_only):
     for attempt in range(4):
         tmp = None
         try:
-            with urlopen(url, timeout=30) as response, tempfile.NamedTemporaryFile(
+            deadline = time.monotonic() + 70
+            with urlopen(url, timeout=20) as response, tempfile.NamedTemporaryFile(
                 dir=file.parent, delete=False
             ) as output:
                 tmp = Path(output.name)
                 total = 0
-                while block := response.read(1024 * 1024):
+                while block := response.read1(1024 * 1024):
+                    if time.monotonic() >= deadline:
+                        raise TimeoutError(f"Maven artifact exceeded its download deadline: {file.name}")
                     total += len(block)
                     if total > 256 * 1024 * 1024:
                         raise RuntimeError(f"Oversized Maven artifact: {file.name}")
@@ -64,7 +67,8 @@ def stage(repo, relative, expected, check_only):
             delay = (5, 15, 30)[attempt]
             if isinstance(error, HTTPError) and (retry := error.headers.get("Retry-After")):
                 if retry.isdecimal():
-                    delay = max(delay, int(retry))
+                    # Bound the wait even if an upstream service asks for a longer deferral.
+                    delay = min(30, max(delay, int(retry[:8])))
             print(f"{file.name}: {error}; retry after {delay}s", flush=True)
             time.sleep(delay)
         finally:

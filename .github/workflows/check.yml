@@ -36,7 +36,13 @@ jobs:
         run: |
           npm install --no-save --ignore-scripts --no-audit --no-fund typescript@5.9.3
           node sdk/typecheck-targets.mjs ./node_modules/.bin/tsc
+      - name: Restore pinned Android test runtime cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric/android-all-instrumented
+          key: pinned-robolectric-${{ runner.os }}-${{ hashFiles('scripts/prepare-robolectric.py') }}
       - name: Prepare pinned Android test runtimes
+        timeout-minutes: 7
         run: python3 scripts/prepare-robolectric.py
       - name: Test and build
         env:
