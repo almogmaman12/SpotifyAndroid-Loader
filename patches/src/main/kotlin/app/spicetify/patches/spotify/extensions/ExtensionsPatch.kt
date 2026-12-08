@@ -231,10 +231,10 @@ val extensionsPatch = bytecodePatch(
         observeLyricsUi("Lp/pdt1;", "a", "#LyricsCardTag", "observeInline", "inline")
         observeLyricsUi("Lp/jft1;", "g", "#LyricsFullscreenTag", "observeFullscreenFrame", "fullscreen")
         observeLyricsUi("Lp/uet1;", "b", "#LyricsFullscreenContentTag", "observeFullscreenContent")
-        // Hook only the same two ABI-verified composable entries in the stock version.
-        routeLyricsComponent("Lp/pdt1;", "a", "inline", 6, 9, 56, 14, 6, 7, "move-object/from16 v7, p6")
-        routeLyricsComponent("Lp/jft1;", "g", "fullscreen", 9, 11, 41, 6, 3, 4,
-            "move-object/from16 v10, p0\nmove-object/from16 v5, p8\nmove-object/from16 v8, p9")
+        // The fullscreen shell may compose off-screen while Tome draws its own content.
+        // Replace only the verified content region; keep Spotify's shell, playback controls and navigation.
+        routeLyricsComponent("Lp/pdt1;", "a", "inline", 6, 9, 56, 14, 14, 6, 7, "move-object/from16 v7, p6")
+        routeLyricsComponent("Lp/uet1;", "b", "fullscreen", 3, 6, 35, 0, 10, 5, 9, "move-object v10, v0")
 
         // Optional lyrics observation: only the verified state read in the lyrics renderer.
         // The renderer remains untouched if the exact instruction sequence is unavailable.
@@ -575,7 +575,7 @@ private fun BytecodePatchContext.observeLyricsUi(type: String, name: String, tag
 
 /** Keep both branches within Spotify's own restart scope and close it with its original continuation. */
 private fun BytecodePatchContext.routeLyricsComponent(type: String, name: String, adapter: String,
-    modifierIndex: Int, composerIndex: Int, registerCount: Int, composerRegister: Int,
+    modifierIndex: Int, composerIndex: Int, registerCount: Int, composerRegister: Int, finishComposerRegister: Int,
     resultRegister: Int, modifierRegister: Int, continuationRegisters: String) {
     val original = classDefByOrNull(type)?.methods?.singleOrNull {
         it.name == name && it.returnType == "V" && com.android.tools.smali.dexlib2.AccessFlags.STATIC.isSet(it.accessFlags) &&
@@ -587,19 +587,18 @@ private fun BytecodePatchContext.routeLyricsComponent(type: String, name: String
     val instructions = implementation.instructions.toList()
     if (implementation.registerCount != registerCount || instructions.firstOrNull()?.opcode != Opcode.MOVE_OBJECT_FROM16) return
 
-    fun matches(ins: Instruction, target: String, parameters: List<String>, result: String): Boolean {
-        if (ins.opcode != Opcode.INVOKE_VIRTUAL || (ins as FiveRegisterInstruction).registerC != composerRegister)
+    fun matches(ins: Instruction, register: Int, target: String, parameters: List<String>, result: String): Boolean {
+        if (ins.opcode != Opcode.INVOKE_VIRTUAL || (ins as FiveRegisterInstruction).registerC != register)
             return false
         val call = (ins as? ReferenceInstruction)?.reference as? MethodReference ?: return false
         return call.definingClass == "Lp/sw50;" && call.name == target && call.returnType == result &&
             call.parameterTypes == parameters
     }
 
-    val begin = instructions.withIndex().singleOrNull { matches(it.value, "k0", listOf("I"), "Lp/sw50;") }?.index ?: return
-    val finish = instructions.withIndex().singleOrNull { matches(it.value, "v", emptyList(), "Lp/qd41;") }?.index ?: return
+    val begin = instructions.withIndex().singleOrNull { matches(it.value, composerRegister, "k0", listOf("I"), "Lp/sw50;") }?.index ?: return
+    val finish = instructions.withIndex().singleOrNull { matches(it.value, finishComposerRegister, "v", emptyList(), "Lp/qd41;") }?.index ?: return
     val stock = instructions.getOrNull(begin + 1) ?: return
-    val stockOpcode = if (adapter == "inline") Opcode.IGET_OBJECT else Opcode.AND_INT_LIT8
-    if (begin > 15 || finish <= begin + 1 || stock.opcode != stockOpcode ||
+    if (begin > 15 || finish <= begin + 1 || stock.opcode != Opcode.IGET_OBJECT ||
         (stock as OneRegisterInstruction).registerA != resultRegister ||
         instructions.getOrNull(finish + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) return
 
