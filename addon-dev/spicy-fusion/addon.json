@@ -1,0 +1,58 @@
+{
+  "api": 23,
+  "runtime": "javascript-v23",
+  "id": "spicy-fusion",
+  "name": "Spicy Fusion",
+  "version": 1,
+  "permissions": [
+    "player.read",
+    "ui.pages",
+    "storage.local",
+    "timeline.read",
+    "lyrics.read",
+    "ui.slots"
+  ],
+  "uiSlots": [
+    {
+      "slot": "nowPlaying.lyrics.inline",
+      "title": "Spicy Fusion",
+      "appearance": "subtle",
+      "transitionMs": 180
+    },
+    {
+      "slot": "nowPlaying.lyrics.fullscreen",
+      "title": "Spicy Fusion",
+      "appearance": "focus",
+      "transitionMs": 240
+    }
+  ],
+  "pages": [
+    {
+      "title": "Engine availability",
+      "rows": [
+        {
+          "type": "info",
+          "label": "Development candidate",
+          "text": "Native timing and rendering depend on the loader. Original lyrics stay available if the synchronized adapter cannot render."
+        },
+        {
+          "type": "action",
+          "label": "Check native timing",
+          "key": "check"
+        },
+        {
+          "type": "value",
+          "label": "Timing availability",
+          "key": "status"
+        },
+        {
+          "type": "progress",
+          "label": "Sampled line progress",
+          "key": "progress",
+          "max": 100
+        }
+      ]
+    }
+  ],
+  "script": "const clear=()=>{Spotify.Storage.remove('status');Spotify.Storage.remove('progress');};\nfor(const event of ['startup','trackChanged','contextChanged','occurrenceChanged'])Spotify.Events.on(event,clear);\nSpotify.Events.on('pageAction',event=>{if(event.actionKey!=='check')return;clear();const l=Spotify.Lyrics.currentLine();if(!l||l.source!=='spotifyRenderedLyrics'||!Number.isSafeInteger(l.startMs)||!Number.isSafeInteger(l.positionMs)||l.positionMs<l.startMs){Spotify.Storage.set('status','Native timing unavailable; original Spotify lyrics remain the fallback.');return;}Spotify.Storage.set('status','One native timing sample available. Full engine integration is pending.');if(Number.isSafeInteger(l.nextStartMs)&&l.nextStartMs>l.positionMs&&l.nextStartMs>l.startMs){const p=(l.positionMs-l.startMs)/(l.nextStartMs-l.startMs);Spotify.Storage.set('progress',String(Math.floor(100*p*p*(3-2*p))));}});"
+}
