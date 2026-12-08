@@ -84,3 +84,14 @@ test("style-only mode needs no lyrics access and does not grant synced mode", ()
     assert.throws(()=>parse({...base,permissions,uiSlots:[{...style,mode:null}]}));
     assert.throws(()=>parse({...base,permissions:["player.read","ui.slots"],uiSlots:[style]}));
 });
+
+test("the inline card and fullscreen views support independent style-only recipes", () => {
+    const permissions=["player.read","ui.pages","ui.slots"];
+    const inline={...slot,slot:"nowPlaying.lyrics.inline",mode:"style"};
+    const fullscreen={...slot,slot:"nowPlaying.lyrics.fullscreen",mode:"style"};
+    assert.doesNotThrow(()=>parse({...base,permissions,uiSlots:[inline]}));
+    assert.doesNotThrow(()=>parse({...base,permissions,uiSlots:[fullscreen]}));
+    assert.doesNotThrow(()=>parse({...base,permissions,uiSlots:[inline,fullscreen]}));
+    assert.throws(()=>parse({...base,permissions,uiSlots:[fullscreen,{...slot,mode:"style"}]}));
+    assert.throws(()=>parse({...base,permissions,uiSlots:[inline,slot]}));
+});

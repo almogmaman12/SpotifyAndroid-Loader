@@ -10,7 +10,6 @@ import org.json.JSONObject;
 
 /** Native slot adapters invoked only by explicitly supported, verified Spotify view adapters. */
 public final class NativeUiSlots {
-    private static final String LYRICS = UiSlotContribution.NOW_PLAYING_LYRICS;
 
     private NativeUiSlots() {}
 
@@ -19,9 +18,21 @@ public final class NativeUiSlots {
      * wired to this adapter until its granted renderer and exact owned mount point are verified.
      */
     public static LyricsLease lyrics(FrameLayout verifiedHost, View original, String selectedId) {
+        return fullscreenLyrics(verifiedHost, original, selectedId);
+    }
+
+    public static LyricsLease inlineLyrics(FrameLayout verifiedHost, View original, String selectedId) {
+        return bind(verifiedHost, original, selectedId, UiSlotContribution.INLINE_LYRICS);
+    }
+
+    public static LyricsLease fullscreenLyrics(FrameLayout verifiedHost, View original, String selectedId) {
+        return bind(verifiedHost, original, selectedId, UiSlotContribution.FULLSCREEN_LYRICS);
+    }
+
+    private static LyricsLease bind(FrameLayout verifiedHost, View original, String selectedId, String slot) {
         if (verifiedHost == null || original == null || selectedId == null
                 || Looper.myLooper() != Looper.getMainLooper()) return null;
-        return new LyricsLease(verifiedHost, original, selectedId);
+        return new LyricsLease(verifiedHost, original, selectedId, slot);
     }
 
     public static final class LyricsLease implements Runnable, View.OnAttachStateChangeListener, AutoCloseable {
@@ -39,13 +50,13 @@ public final class NativeUiSlots {
         private boolean eligible;
         private boolean closed;
 
-        private LyricsLease(FrameLayout host, View original, String id) {
+        private LyricsLease(FrameLayout host, View original, String id, String slot) {
             this.host = host;
             mount = new UiSlotMount(host, original);
             store = new AddonStore(host.getContext());
             selected = store.list().stream().filter(e -> id.equals(e.addon.id)).findFirst().orElse(null);
             recipe = selected == null ? null : selected.addon.uiSlots.stream()
-                    .filter(s -> LYRICS.equals(s.slot)).findFirst().orElse(null);
+                    .filter(s -> slot.equals(s.slot)).findFirst().orElse(null);
             host.addOnAttachStateChangeListener(this);
             store.watchUiEligibility(registryChanged);
             if (host.isAttachedToWindow()) watchFocus();

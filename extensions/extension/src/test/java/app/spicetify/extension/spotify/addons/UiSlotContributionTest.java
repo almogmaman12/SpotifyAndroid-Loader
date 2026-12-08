@@ -31,7 +31,7 @@ public class UiSlotContributionTest {
     @Test public void acceptsBoundedImmutableOptInDeclaration() throws Exception {
         AddonPackage pkg = AddonPackage.parse(addon().toString());
         UiSlotContribution slot = pkg.uiSlots.get(0);
-        assertEquals(UiSlotContribution.NOW_PLAYING_LYRICS, slot.slot);
+        assertEquals(UiSlotContribution.FULLSCREEN_LYRICS, slot.slot);
         assertEquals("Animated Lyrics",slot.title);
         assertEquals("focus",slot.appearance);
         assertEquals(180,slot.transitionMs);
@@ -40,6 +40,21 @@ public class UiSlotContributionTest {
             JSONObject p = addon().put("uiSlots", new JSONArray().put(entry().put("transitionMs",ms).put("appearance","subtle")));
             assertEquals(ms,AddonPackage.parse(p.toString()).uiSlots.get(0).transitionMs);
         }
+    }
+
+    @Test public void inlineAndFullscreenAcceptIndependentStyleWithoutTimingPermissions() throws Exception {
+        JSONObject inline = entry().put("slot", UiSlotContribution.INLINE_LYRICS).put("mode", "style");
+        JSONObject fullscreen = entry().put("slot", UiSlotContribution.FULLSCREEN_LYRICS).put("mode", "style");
+        JSONObject p = addon().put("permissions", new JSONArray()
+                .put("player.read").put("ui.pages").put("ui.slots"));
+        p.put("uiSlots", new JSONArray().put(inline).put(fullscreen));
+        AddonPackage both = AddonPackage.parse(p.toString());
+        assertEquals(UiSlotContribution.INLINE_LYRICS, both.uiSlots.get(0).slot);
+        assertEquals(UiSlotContribution.FULLSCREEN_LYRICS, both.uiSlots.get(1).slot);
+        p.put("uiSlots", new JSONArray().put(fullscreen).put(entry().put("mode","style")));
+        reject(p); // legacy ID is an alias, not a third surface.
+        p.put("uiSlots", new JSONArray().put(inline).put(entry()));
+        reject(p); // a mixed package cannot opt out of the synced entry's read permissions.
     }
 
     @Test public void requiresExactSlotShapeAndExistingLyricsPermissions() throws Exception {
