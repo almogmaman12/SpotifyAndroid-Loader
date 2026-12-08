@@ -65,3 +65,9 @@ Use `tap` or `longPress` (native accessible long-click action). The control togg
 | Album artwork and navigation bar | No verified mount point. | Leave stock; require exact lifecycle, accessibility and restoration evidence. |
 
 These names are research areas, not accepted slot IDs. Only the two documented lyrics slot IDs are supported. Prefer additive native rows before touching stock playback or navigation controls.
+
+## Reliability gate before adding more slots
+
+On the signed-in MSI Android 13 installation, engineering build `efe4a86` passed three small-card scroll cycles and five fullscreen open/Back cycles. Each pass counted exactly one custom view. Switching off Lyrics Studio returned both surfaces to stock in the same Spotify process. A short process-memory sample did not show growth; this is not a frame-time or leak test. An enabled insertion recipe targeting the same slot correctly hid the replacement until the conflict was cleared.
+
+Keep the focus on these two surfaces. Before calling this framework reliable, complete live tap/hold, safe insertion, injected renderer-failure recovery, track transitions on a disposable queue, font-scale/viewport changes, and a longer measured scroll/navigation run. Use the exact built artifact and distinguish in-app evidence from parser and test-app checks. The inline example still requires restoring Spotify's existing card to enter fullscreen; a direct route must preserve Spotify's own navigation and eligibility logic. Timing and arbitrary add-on view code are not part of the replacement API.
