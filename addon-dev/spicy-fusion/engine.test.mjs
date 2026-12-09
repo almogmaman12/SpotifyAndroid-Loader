@@ -9,7 +9,7 @@ test("offset and blank boundary",()=>{assert.equal(parseLrc('[offset:500]\\n[00:
 test("relay preserves base spelling",()=>{assert.equal(relayExact('Blue, light!',a.lines[0].words).map(w=>w.text).join(''),'Blue, light!');});
 test("verified recording only",()=>{assert.equal(blendExact(b,a,{sameRecording:true}).lines[0].words.length,2);assert.equal(blendExact(b,a).lines[0].words.length,0);});
 test("wrong donor rejected",()=>{assert.equal(blendExact(b,{...a,lines:a.lines.map(l=>({...l,startMs:l.startMs+1000}))},{sameRecording:true}).lines[0].words.length,0);});
-test("ordered repeated lines",()=>{assert.deepEqual(matchingBlocks(['a','b','a'],['x','a','b','a']),[[0,1,3],[3,4,0]]);assert.equal(ratio('abc','abc'),1);});
+test("ordered repeated lines",()=>{assert.deepEqual(matchingBlocks(['a','b','a'],['x','a','b','a']),[[0,1,3],[3,4,0]]);assert.equal(ratio(['a','b','a'],['a','b','a']),1);assert.equal(ratio(['a','b','a'],['x','a','b','a']),6/7);});
 test("seek backwards",()=>{assert.equal(activeIndex(a.lines,5500),1);assert.equal(activeIndex(a.lines,2100),0);assert.equal(activeIndex(a.lines,0),-1);});
 test("unknown progress",()=>{assert.equal(progress(2000,1000,null),null);});
 test("pause seek and identity",()=>{const s={identity:'x',positionMs:2000,observedAtMs:100,state:'paused'};assert.equal(clockPosition(s,500,'x'),2000);assert.equal(clockPosition(s,5200,'x'),null);assert.equal(clockPosition(s,500,'y'),null);assert.equal(clockPosition({...s,state:'playing'},500,'x'),2400);});
